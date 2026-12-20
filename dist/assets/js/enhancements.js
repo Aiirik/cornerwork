@@ -1964,22 +1964,17 @@
     return el;
   }
   function historyStats(history) {
-    const total = history.reduce((n, x) => n + (x.duration || x.plannedDuration || 0), 0),
+    const total = history.reduce((n, x) => n + (x.duration ?? x.plannedDuration ?? 0), 0),
       rounds = history.reduce((n, x) => n + (x.rounds || 0), 0),
       moves = history.reduce((n, x) => n + (x.moves || 0), 0),
-      days = [...new Set(history.map((x) => new Date(x.date).toISOString().slice(0, 10)))]
-        .sort()
-        .reverse();
-    let streak = 0,
-      cursor = new Date();
-    cursor.setHours(0, 0, 0, 0);
-    for (const day of days) {
-      const d = new Date(day + 'T00:00:00');
-      const delta = Math.round((cursor - d) / 86400000);
-      if (delta === 0 || delta === 1) {
-        streak++;
-        cursor = d;
-      } else break;
+      // Calendar dates here must match the local dates displayed in the history list.
+      days = new Set(history.map((x) => new Date(x.date).toDateString()));
+    const cursor = new Date();
+    let streak = 0;
+    if (!days.has(cursor.toDateString())) cursor.setDate(cursor.getDate() - 1);
+    while (days.has(cursor.toDateString())) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
     }
     return { total, rounds, moves, streak };
   }
@@ -2009,6 +2004,7 @@
       s = historyStats(history),
       month = history.filter((x) => Date.now() - x.date < 2592000000).length,
       week = history.filter((x) => Date.now() - x.date < 604800000).length;
+    el.querySelector('#clearHistory').hidden = !history.length;
     el.querySelector('#historyContent').innerHTML =
       '<div class="stats-grid"><div class="stat-card"><strong>' +
       history.length +
@@ -2020,9 +2016,9 @@
       s.streak +
       '</strong><span>Day streak</span></div></div><p class="feature-note">' +
       week +
-      ' this week · ' +
+      ' in the last 7 days · ' +
       month +
-      ' this month · ' +
+      ' in the last 30 days · ' +
       s.moves +
       ' total moves</p><div class="history-list">' +
       (history.length
@@ -2033,22 +2029,24 @@
                 '<div class="history-item"><div><strong>' +
                 safe(
                   x.workoutName ||
-                    new Date(x.date).toLocaleDateString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    }),
+                    (x.mode === 'bag'
+                      ? 'Bag workout'
+                      : x.mode === 'shadow'
+                        ? 'Shadowboxing'
+                        : 'Workout'),
                 ) +
                 '</strong><span>' +
-                new Date(x.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
+                new Date(x.date).toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                }) +
                 ' · ' +
                 safe(x.skill) +
-                ' ' +
-                safe(x.mode) +
                 ' · ' +
                 x.rounds +
-                ' rounds · ' +
-                fmt(x.duration || x.plannedDuration) +
+                (x.rounds === 1 ? ' round · ' : ' rounds · ') +
+                fmt(x.duration ?? x.plannedDuration) +
                 '</span></div><b>' +
                 (x.mode === 'Endless' && Number.isFinite(Number(x.points))
                   ? Number(x.points) + ' point' + (Number(x.points) === 1 ? '' : 's')
@@ -2762,8 +2760,7 @@
   );
   function installPanelAccordions() {
     const setup = $('#setup'),
-      launch = setup.querySelector('.feature-launch'),
-      shortcuts = $('#sidebarShortcuts');
+      launch = setup.querySelector('.feature-launch');
     const sectionNamed = (name) =>
       [...setup.querySelectorAll(':scope>section')].find(
         (section) => section.querySelector(':scope .eyebrow')?.textContent.trim() === name,
@@ -2775,6 +2772,7 @@
       details.open = open;
       const head = document.createElement('summary');
       head.innerHTML =
+        uiIcon({ workout: 'watch', combos: 'glove', focus: 'target' }[id]) +
         '<span><strong>' +
         title +
         '</strong><small data-fold-summary></small></span><i class="collapse-indicator" aria-hidden="true"></i>';
@@ -2785,9 +2783,7 @@
       return details;
     };
     const timing = sectionNamed('Workout'),
-      focus = sectionNamed('Round focuses'),
-      saved = sectionNamed('Saved workouts'),
-      account = sectionNamed('Account');
+      focus = sectionNamed('Round focuses');
     const advanced = document.createElement('details');
     advanced.className = 'advanced-fold';
     advanced.innerHTML =
@@ -2808,20 +2804,15 @@
           : lastTabs && typeof lastTabs[id] === 'boolean'
             ? lastTabs[id]
             : fallback;
-    const workout = makeGroup('Workout', 'workout', [timing], shouldOpen('workout', true)),
+    const workout = makeGroup('Timing', 'workout', [timing], shouldOpen('workout', true)),
       combos = makeGroup(
         'Combo setup',
         'combos',
         [...basic.slice(0, 3), advanced, basic[3]],
-        shouldOpen('combos', true),
+        shouldOpen('combos', false),
       ),
-      rounds = makeGroup('Round focuses', 'focus', [focus], shouldOpen('focus', false)),
-      library = document.createElement('div');
-    library.className = 'saved-workouts-static';
-    library.append(saved, account);
+      rounds = makeGroup('Round focuses', 'focus', [focus], shouldOpen('focus', false));
     launch.after(workout, combos, rounds);
-    if (shortcuts) setup.append(shortcuts);
-    setup.append(library);
     [workout, combos, rounds].forEach((fold) =>
       fold.addEventListener('toggle', () => {
         if (api.settings.rememberWorkoutTabs) return;
@@ -2900,8 +2891,14 @@
     api = window.CornerworkApp;
     const launch = document.createElement('section');
     launch.className = 'feature-launch';
-    launch.innerHTML =
-      '<div class="eyebrow">Workout type</div><div class="workout-authoring-grid"><button class="custom-workout" id="customWorkout">Custom</button><button class="custom-workout" id="programStudio">Program Studio</button></div><div class="feature-grid"><button id="quickStart">Quick Start</button><button id="workoutPresets">Presets</button><button id="programs">Programs</button></div>';
+    launch.innerHTML = `<div class="eyebrow">Workout type</div>
+      <div class="feature-grid">
+        <button id="customWorkout">${uiIcon('sliders')}Custom</button>
+        <button id="quickStart">${uiIcon('bolt')}Quick Start</button>
+        <button id="workoutPresets">${uiIcon('layers')}Presets</button>
+        <button id="programStudio" aria-label="Program Studio">${uiIcon('studio')}Studio</button>
+        <button id="programs">${uiIcon('programs')}Programs</button>
+      </div>`;
     $('#setup').prepend(launch);
     launch.after($('#rounds').closest('section'));
     const quick = buildQuickStart(),
@@ -2984,6 +2981,7 @@
       for (const section of sections) {
         if (
           section === launch ||
+          section.classList.contains('endless-setup') ||
           section.classList.contains('shortcut-card') ||
           section.contains($('#cloudAccount'))
         )
@@ -2994,8 +2992,11 @@
           .forEach((control) => (control.disabled = lockedMode));
       }
     }
-    setSetupMode(read('cornerwork-setup-mode', 'custom'));
+    window.addEventListener('cornerwork-endless-mode', () => {
+      if (!api.settings.endlessMode) setSetupMode(read('cornerwork-setup-mode', 'custom'));
+    });
     $('#customWorkout').onclick = () => {
+      if (read('cornerwork-setup-mode', 'custom') === 'custom') return;
       const saved = read('cornerwork-custom-workout', null);
       const currentDisplay = Object.fromEntries(
         [
@@ -3044,14 +3045,7 @@
       const combo = api.customCombos.find((item) => item.id === event.detail?.id);
       if (combo) creator.openFor(combo);
     });
-    const account = $('#cloudAccount'),
-      savedSection = account.closest('section'),
-      manage = document.createElement('div');
-    manage.className = 'preset-launch';
-    manage.style.marginTop = '8px';
-    manage.innerHTML = '<button id="openHistory">Workout history</button>';
-    savedSection.append(manage);
-    $('#openHistory').onclick = () => {
+    $('#historyShortcut').onclick = $('#openHistory').onclick = () => {
       renderHistory(history);
       open(history);
     };
@@ -3059,20 +3053,23 @@
       history.close();
       open(backup);
     };
-    const accountSection = document.createElement('section');
-    accountSection.className = 'account-section';
-    accountSection.innerHTML = '<div class="eyebrow">Account</div>';
-    accountSection.append(account);
-    $('#sidebarShortcuts').before(accountSection);
     const fullscreen = document.createElement('button');
     fullscreen.className = 'top-feature-button';
     fullscreen.title = 'Full screen';
     fullscreen.setAttribute('aria-label', 'Toggle full screen');
     fullscreen.innerHTML = uiIcon('fullscreen');
-    fullscreen.onclick = () =>
-      document.fullscreenElement
-        ? document.exitFullscreen()
-        : document.documentElement.requestFullscreen?.();
+    fullscreen.onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        showUndoMessage('Full screen is unavailable in this browser');
+      }
+    };
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.title = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+      fullscreen.setAttribute('aria-pressed', String(!!document.fullscreenElement));
+    });
     $('#preferences').before(fullscreen);
     injectSettings();
     injectAppearanceSettings();
@@ -3080,6 +3077,8 @@
     injectWorkoutTabMemorySettings();
     injectUtilities(techniquesEl, backup, about, privacy);
     installPanelAccordions();
+    // Lock the finished groups so switching modes clears the lock on every child.
+    setSetupMode(read('cornerwork-setup-mode', 'custom'));
     installTitleHelp();
     installCustomSelects();
     enhanceSavedWorkouts(qr);
@@ -3107,7 +3106,9 @@
         shared.close();
         showUndoMessage('Workout saved');
       };
-      shared.querySelector('#loadSharedWorkout').onclick = () => api.applyConfig(pending.config);
+      shared.querySelector('#loadSharedWorkout').onclick = () => {
+        api.loadEditableWorkout(pending.config, pending.name || 'Shared workout', 'Shared workout');
+      };
       open(shared);
     }
     const saveModal = $('#savePresetModal .preset-create');
@@ -3132,12 +3133,14 @@
       });
     }
     window.addEventListener('cornerwork-complete', (e) => {
-      const selected = read('cornerwork-active-selection', null),
-        detail = { ...e.detail, workoutName: selected?.name || '' },
-        endlessCompletion = detail.mode === 'Endless';
+      const endlessCompletion = e.detail.mode === 'Endless',
+        selected = endlessCompletion ? null : read('cornerwork-active-selection', null),
+        detail = { ...e.detail, workoutName: endlessCompletion ? 'Endless' : selected?.name || '' };
+      completion.querySelector('#completionSave').hidden = completionShare.hidden =
+        endlessCompletion;
       api.addWorkoutHistory(detail);
       const active = readSession('cornerwork-active-program');
-      if (active) {
+      if (active && !endlessCompletion) {
         const progress = read('cornerwork-program-progress', {}),
           trackedProgram = programs.find((item) => item.id === active.id);
         if (trackedProgram) {
@@ -3159,7 +3162,7 @@
         '</strong><span>' +
         (endlessCompletion ? 'Points' : 'Moves') +
         '</span></div><div><strong>' +
-        fmt(e.detail.duration || e.detail.plannedDuration) +
+        fmt(e.detail.duration ?? e.detail.plannedDuration) +
         '</strong><span>Time</span></div><div><strong>' +
         safe(e.detail.skill) +
         '</strong><span>Level</span></div><div><strong>' +

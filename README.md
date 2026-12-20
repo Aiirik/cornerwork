@@ -18,6 +18,12 @@ Cornerwork combines a flexible round timer with spoken, randomized combination c
 
 Workouts can be as simple as a few timed rounds or as detailed as a complete training plan with technique filters, round focuses, structured blocks, coaching cues, custom sounds, and saved progress. Cornerwork works in a desktop browser, on mobile, and as an installable Progressive Web App.
 
+## Version 2.0 and rollback
+
+Open [version 1.0](https://cornerwork.ca/v1/) for comparison, or use **Settings → View v1**. Both versions share browser storage on the same origin and the same optional Google account. Changes to workouts, history and settings can affect both versions. Finish the active session before switching. To keep a separate data copy, use **Settings → Backup / export**.
+
+The tag [cornerwork-1.0](https://github.com/Aiirik/cornerwork/tree/cornerwork-1.0) preserves the exact live revision `39dab78`. To restore it at the root without rewriting Git history, start from a clean, up-to-date main branch, create a rollback branch, run `git restore --source=cornerwork-1.0 --staged --worktree -- dist/`, review the staged diff, and commit it. Merging that change to main redeploys the old site via Pages. This rolls back code only. Relaunch an installed app online to pick up the previous service worker.
+
 ## Ways to train
 
 | Workout type       | What it does                                                                                                                                                                          |
@@ -71,7 +77,7 @@ The main workout view prioritizes the current phase, countdown, combination, and
 - Pause, resume, previous phase, and next phase controls
 - Hold-to-restart protection while paused
 - Wake Lock support to help keep compatible screens awake
-- Standard and Compact layouts
+- Big clock by default, with Circle, Compact and Landscape available under **Settings → Display**. Phones offer Big clock and Circle upright and switch to Landscape when rotated.
 - Adjustable clock font, clock size, and callout size
 - Responsive desktop and mobile layouts that keep the clock and controls visible
 

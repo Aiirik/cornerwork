@@ -1,0 +1,4906 @@
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithCredential,
+  signOut,
+} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
+import {
+  collection,
+  doc,
+  getFirestore,
+  onSnapshot,
+  setDoc,
+} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js';
+import {
+  createIconTheme,
+  isIconThemeId,
+  loadIconThemes,
+  renderIconThemeOptions,
+} from './icon-themes.js?v=186';
+import { createVoiceEngine } from './voice-engine.js?v=234';
+(() => {
+  // Core combo library and workout defaults.
+  const $ = (s) => document.querySelector(s),
+    $$ = (s) => [...document.querySelectorAll(s)];
+  const names = {
+    1: 'Jab',
+    2: 'Cross',
+    3: 'Lead hook',
+    4: 'Rear hook',
+    5: 'Lead uppercut',
+    6: 'Rear uppercut',
+  };
+  const combos = [
+    { id: 'jab', n: 'Jab', m: [1], types: ['punch'], level: 1 },
+    {
+      id: 'endless-jab-feint',
+      n: 'Jab feint',
+      m: ['jab feint'],
+      types: ['punch'],
+      level: 1,
+      endlessOnly: true,
+    },
+    {
+      id: 'endless-jab-feint-one-two',
+      n: 'Jab feint one two',
+      m: ['jab feint', 1, 2],
+      types: ['punch'],
+      level: 1,
+      endlessOnly: true,
+    },
+    {
+      id: 'endless-cross',
+      n: 'Cross',
+      m: [2],
+      types: ['punch'],
+      level: 1,
+      endlessOnly: true,
+    },
+    { id: 'double-jab-only', n: 'Double jab', m: [1, 1], types: ['punch'], level: 1 },
+    { id: 'one-two', n: 'One two', m: [1, 2], types: ['punch'], level: 1 },
+    { id: 'double-jab', n: 'Double jab cross', m: [1, 1, 2], types: ['punch'], level: 1 },
+    { id: 'triple-jab', n: 'Triple jab', m: [1, 1, 1], types: ['punch'], level: 1 },
+    { id: 'jab-reset', n: 'Jab cross jab', m: [1, 2, 1], types: ['punch'], level: 1 },
+    { id: 'jab-rear-hook', n: 'Jab rear hook', m: [1, 4], types: ['punch'], level: 1 },
+    { id: 'jab-rear-uppercut', n: 'Jab rear uppercut', m: [1, 6], types: ['punch'], level: 1 },
+    {
+      id: 'long-jab-hook',
+      n: 'Double jab cross hook',
+      m: [1, 1, 2, 3],
+      types: ['punch'],
+      level: 2,
+    },
+    {
+      id: 'body-jab-cross',
+      n: 'Body jab cross',
+      m: ['body 1', 2],
+      types: ['punch', 'body'],
+      level: 1,
+    },
+    { id: 'body-cross', n: 'Jab body cross', m: [1, 'body 2'], types: ['punch', 'body'], level: 1 },
+    {
+      id: 'jab-cross-body-hook',
+      n: 'Jab cross body hook',
+      m: [1, 2, 'body 3'],
+      types: ['punch', 'body'],
+      level: 1,
+    },
+    {
+      id: 'double-jab-body-hook',
+      n: 'Double jab rear body hook',
+      m: [1, 1, 'body 4'],
+      types: ['punch', 'body'],
+      level: 1,
+    },
+    {
+      id: 'triple-jab-body-cross',
+      n: 'Triple jab body cross',
+      m: [1, 1, 1, 'body 2'],
+      types: ['punch', 'body'],
+      level: 2,
+    },
+    {
+      id: 'jab-body-cross-hook',
+      n: 'Jab body cross lead hook',
+      m: [1, 'body 2', 3],
+      types: ['punch', 'body'],
+      level: 2,
+    },
+    {
+      id: 'rear-hook-body-jab',
+      n: 'Rear hook body jab',
+      m: [4, 'body 1'],
+      types: ['punch', 'body'],
+      level: 2,
+    },
+    {
+      id: 'basic-slip',
+      n: 'Jab slip cross',
+      m: [1, 'slip', 2],
+      types: ['punch', 'defense'],
+      level: 1,
+    },
+    { id: 'hook-finish', n: 'One two hook', m: [1, 2, 3], types: ['punch'], level: 1 },
+    { id: 'hook-cross', n: 'Jab hook cross', m: [1, 3, 2], types: ['punch'], level: 1 },
+    {
+      id: 'slip-return',
+      n: 'Slip and return',
+      m: [1, 2, 'slip outside', 2],
+      types: ['punch', 'defense'],
+      level: 2,
+    },
+    {
+      id: 'roll-return',
+      n: 'Hook roll hook cross',
+      m: [1, 3, 'roll', 3, 2],
+      types: ['punch', 'defense'],
+      level: 2,
+    },
+    {
+      id: 'pull-counter',
+      n: 'Pull counter',
+      m: [1, 2, 'pull', 2],
+      types: ['punch', 'defense'],
+      level: 2,
+    },
+    {
+      id: 'one-two-slip-six',
+      n: 'One two slip rear uppercut',
+      m: [1, 2, 'slip lead', 6],
+      types: ['punch', 'defense'],
+      level: 2,
+    },
+    {
+      id: 'one-two-pull-six',
+      n: 'One two pull rear uppercut',
+      m: [1, 2, 'pull', 6],
+      types: ['punch', 'defense'],
+      level: 2,
+    },
+    {
+      id: 'slip-slip-body-upper-hook',
+      n: 'Slip slip body hook uppercut hook',
+      m: ['slip lead', 'slip rear', 'body 3', 6, 3],
+      types: ['punch', 'body', 'defense'],
+      level: 2,
+    },
+    {
+      id: 'roll-counter-chain',
+      n: 'Cross hook roll counter chain',
+      m: [2, 3, 'roll lead', 3, 2, 'roll rear'],
+      types: ['punch', 'defense'],
+      level: 3,
+    },
+    {
+      id: 'full-defense-chain',
+      n: 'Punches into defensive flow',
+      m: [1, 2, 3, 'slip lead', 'slip rear', 'roll lead', 'roll rear'],
+      types: ['punch', 'defense'],
+      level: 3,
+    },
+    {
+      id: 'step-out',
+      n: 'One two step out',
+      m: [1, 2, 'step out'],
+      types: ['punch', 'footwork'],
+      level: 1,
+    },
+    {
+      id: 'step-in-jab',
+      n: 'Step in jab',
+      m: ['step in', 1],
+      types: ['punch', 'footwork'],
+      level: 1,
+    },
+    {
+      id: 'pivot-exit',
+      n: 'One two hook pivot',
+      m: [1, 2, 3, 'pivot'],
+      types: ['punch', 'footwork'],
+      level: 2,
+    },
+    {
+      id: 'angle-out',
+      n: 'Combination angle out',
+      m: [2, 3, 2, 'angle out'],
+      types: ['punch', 'footwork'],
+      level: 2,
+    },
+    {
+      id: 'step-back-cross',
+      n: 'Cross hook cross step back cross',
+      m: [2, 3, 2, 'step back', 2],
+      types: ['punch', 'footwork'],
+      level: 2,
+    },
+    {
+      id: 'movement-flow',
+      n: 'Defensive movement flow',
+      m: ['slip lead', 'slip rear', 'roll lead', 'roll rear', 'shuffle back', 'shuffle forward'],
+      types: ['defense', 'footwork'],
+      level: 2,
+    },
+    { id: 'uppercuts', n: 'Uppercut combination', m: [1, 6, 3, 2], types: ['punch'], level: 2 },
+    {
+      id: 'close-body-return',
+      n: 'Rear body hook uppercut hook cross',
+      m: ['body 4', 6, 3, 2],
+      types: ['punch', 'body'],
+      level: 3,
+    },
+    {
+      id: 'body-hooks-return',
+      n: 'Body hooks cross jab cross',
+      m: ['body 4', 'body 3', 2, 1, 2],
+      types: ['punch', 'body'],
+      level: 3,
+    },
+    {
+      id: 'body-hooks-uppercut',
+      n: 'Jab body hooks uppercut jab',
+      m: [1, 'body 4', 'body 3', 6, 1],
+      types: ['punch', 'body'],
+      level: 3,
+    },
+    {
+      id: 'advanced-box',
+      n: 'Slip roll exit',
+      m: [1, 'slip', 2, 3, 'roll', 3, 2, 'angle out'],
+      types: ['punch', 'defense', 'footwork'],
+      level: 3,
+    },
+    {
+      id: 'defense-only',
+      n: 'Slip roll reset',
+      m: ['slip', 'roll', 'guard'],
+      types: ['defense'],
+      level: 1,
+    },
+    {
+      id: 'movement-only',
+      n: 'Step pivot reset',
+      m: ['step in', 'pivot', 'step out'],
+      types: ['footwork'],
+      level: 1,
+    },
+    {
+      id: 'kick-only',
+      n: 'Lead rear kick',
+      m: ['lead kick', 'rear kick'],
+      types: ['kick'],
+      level: 1,
+    },
+    {
+      id: 'rear-kick',
+      n: 'Cross lead hook rear kick',
+      m: [2, 3, 'rear kick'],
+      types: ['punch', 'kick'],
+      level: 2,
+    },
+    {
+      id: 'jab-kick',
+      n: 'Jab cross lead kick',
+      m: [1, 2, 'lead kick'],
+      types: ['punch', 'kick'],
+      level: 1,
+    },
+    {
+      id: 'jab-cross-hook-rear-kick',
+      n: 'Jab cross hook rear kick',
+      m: [1, 2, 3, 'rear kick'],
+      types: ['punch', 'kick'],
+      level: 1,
+    },
+    {
+      id: 'double-jab-double-kick',
+      n: 'Double jab lead kick rear kick',
+      m: [1, 1, 'lead kick', 'rear kick'],
+      types: ['punch', 'kick'],
+      level: 2,
+    },
+    {
+      id: 'cross-hook-cross-lead-kick',
+      n: 'Cross hook cross lead kick',
+      m: [2, 3, 2, 'lead kick'],
+      types: ['punch', 'kick'],
+      level: 2,
+    },
+    {
+      id: 'jab-cross-jab-rear-kick',
+      n: 'Jab cross jab rear kick',
+      m: [1, 2, 1, 'rear kick'],
+      types: ['punch', 'kick'],
+      level: 2,
+    },
+    {
+      id: 'mixed-kick-chain',
+      n: 'Jab lead kick cross rear hook rear kick',
+      m: [1, 'lead kick', 2, 4, 'rear kick'],
+      types: ['punch', 'kick'],
+      level: 3,
+    },
+    {
+      id: 'advanced-kick-chain',
+      n: 'Front kick step punches elbow hook rear kick',
+      m: ['front kick', 'step in', 2, 3, 'rear elbow', 3, 'rear kick'],
+      types: ['punch', 'kick', 'knee', 'footwork'],
+      level: 3,
+    },
+    {
+      id: 'kick-return',
+      n: 'Check and return',
+      m: ['check kick', 2, 3, 'rear kick'],
+      types: ['defense', 'punch', 'kick'],
+      level: 3,
+    },
+    {
+      id: 'uppercut-speed',
+      n: 'Jab cross lead uppercut rear uppercut',
+      m: [1, 2, 5, 6],
+      types: ['punch'],
+      level: 2,
+    },
+    {
+      id: 'knees-only',
+      n: 'Lead rear knee',
+      m: ['lead knee', 'rear knee'],
+      types: ['knee'],
+      level: 1,
+    },
+    {
+      id: 'knee-entry',
+      n: 'Punches to knee',
+      m: [1, 2, 3, 'rear knee'],
+      types: ['punch', 'knee'],
+      level: 2,
+    },
+    {
+      id: 'elbow-exit',
+      n: 'Elbow and exit',
+      m: [2, 'lead elbow', 'step out'],
+      types: ['punch', 'knee', 'footwork'],
+      level: 2,
+    },
+    {
+      id: 'clinch-work',
+      n: 'Knee elbow combination',
+      m: ['lead knee', 'rear knee', 'lead elbow'],
+      types: ['knee'],
+      level: 3,
+    },
+  ];
+  let customCombos = [];
+  try {
+    const stored = JSON.parse(localStorage.getItem('cornerwork-custom-combos'));
+    if (Array.isArray(stored))
+      customCombos = stored.filter(
+        (c) => c && c.id && c.n && Array.isArray(c.m) && Array.isArray(c.types),
+      );
+  } catch (e) {}
+  combos.push(...customCombos);
+  const bodyComboIds = [
+    'body-jab-cross',
+    'body-cross',
+    'jab-cross-body-hook',
+    'double-jab-body-hook',
+    'triple-jab-body-cross',
+    'jab-body-cross-hook',
+    'rear-hook-body-jab',
+    'close-body-return',
+    'body-hooks-return',
+    'body-hooks-uppercut',
+  ];
+  const catalogAdditions = [
+    'one-two-slip-six',
+    'one-two-pull-six',
+    'slip-slip-body-upper-hook',
+    'roll-counter-chain',
+    'full-defense-chain',
+    'step-in-jab',
+    'step-back-cross',
+    'movement-flow',
+    'jab-cross-hook-rear-kick',
+    'double-jab-double-kick',
+    'cross-hook-cross-lead-kick',
+    'jab-cross-jab-rear-kick',
+    'mixed-kick-chain',
+    'advanced-kick-chain',
+    'uppercut-speed',
+  ];
+  const clockFonts = {
+    league: '"Cornerwork League Spartan"',
+    montserrat: '"Cornerwork Montserrat"',
+    barlow: '"Cornerwork Barlow Condensed"',
+    allerta: '"Allerta Stencil"',
+    keania: '"Keania One"',
+  };
+  // Each bundled font has different visible numeral proportions. These caps let the
+  // largest setting approach the phone edges while retaining a small clipping margin.
+  const mobileClockWidthLimits = {
+    league: 46,
+    montserrat: 41,
+    barlow: 61,
+    allerta: 41,
+    keania: 42,
+  };
+  let iconThemes = new Map([['default', createIconTheme('default')]]);
+  const displayDefaults = {
+    clockSize: 100,
+    calloutSize: 100,
+    clockFont: 'league',
+  };
+  const soundDefaults = {
+    warning: {
+      warningSound: 'wood',
+      warningVolume: 150,
+      warningHits: 2,
+      warningSpacing: 200,
+      warningPitch: 75,
+    },
+    start: {
+      roundStartSound: 'classic',
+      roundStartVolume: 100,
+      roundStartHits: 1,
+      roundStartSpacing: 300,
+      roundStartPitch: 100,
+      roundStartDecay: 1000,
+    },
+    end: {
+      roundEndSound: 'boxing',
+      roundEndVolume: 100,
+      roundEndHits: 2,
+      roundEndSpacing: 300,
+      roundEndPitch: 100,
+      roundEndDecay: 1100,
+    },
+  };
+  let settings = {
+    comboCatalogVersion: 3,
+    roundStartDefaultV2: true,
+    brandLayoutHeaderV3: true,
+    wordSpeechRateScaleV2: true,
+    speechGapControlsV2: true,
+    voiceSourceDeviceDefaultV1: true,
+    trainingMode: 'bag',
+    structured: 'off',
+    focusedDrill: null,
+    skill: 'basic',
+    complexity: 'low',
+    repeats: 'none',
+    movementBetween: 'off',
+    progressiveCombos: false,
+    technicalThemes: false,
+    roundFocusPlan: null,
+    variationSeed: '',
+    unique: 'yes',
+    focusEnabled: 'no',
+    focuses: ['jabs', 'short', 'mixed'],
+    stance: 'orthodox',
+    format: 'numbers',
+    displayMode: 'standard',
+    autoLayout: false,
+    landscapeSide: 'clock-left',
+    appIconTheme: 'default',
+    headerIconShape: 'square',
+    brandLayout: 'default',
+    compactRoundLabels: false,
+    shortcutLabels: true,
+    sidebarShortcuts: false,
+    showFullscreen: false,
+    voice: true,
+    voiceSource: 'device',
+    bundledVoice: 'bella',
+    deviceVoice: '',
+    speechRate: 5,
+    wordSpeechRate: 5,
+    targetGap: 0,
+    wordMoveGap: 90,
+    volume: 80,
+    ...displayDefaults,
+    clapperEnabled: true,
+    clapperTime: '10',
+    ...soundDefaults.warning,
+    ...soundDefaults.start,
+    ...soundDefaults.end,
+    showTimeLeft: true,
+    secondary: false,
+    coachCues: false,
+    cueFrequency: 5,
+    recoveryInstructions: false,
+    guidedBeginner: false,
+    highContrast: false,
+    endlessMode: false,
+    endlessWarmup: 30,
+    endlessDifficulty: 'basic',
+    buttonTextBrightness: 98,
+    whiteOutlineText: false,
+    accentColor: 'red',
+    includeTypes: ['punch'],
+    workout: { rounds: 6, warmupTime: 45, roundTime: 180, restTime: 30, pace: 6 },
+    allowedCombos: null,
+    shortcuts: { start: 'Space', next: 'N', restart: 'R', mute: 'M' },
+  };
+  const appleMobile =
+    /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let running = false,
+    phase = 'ready',
+    round = 1,
+    time = 180,
+    tick = null,
+    comboTick = null,
+    primaryHoldTimer = null,
+    primaryHoldTriggered = false,
+    primaryHoldResetTimer = null,
+    wakeLock = null,
+    wakeLockPending = false,
+    audioContext = null,
+    audioSessionClassified = false,
+    speechTimers = [],
+    deviceSpeechStartTimer = null,
+    activeDeviceUtterances = new Set(),
+    speechSequence = 0,
+    soundTimers = [],
+    current = [],
+    focusedAssignment = null,
+    focusedAssignmentIndex = -1,
+    focusedAssignmentDeck = [],
+    focusedAssignmentDrillId = '',
+    betweenCue = '',
+    pendingMovement = '',
+    comboVisible = true,
+    roundAnnouncementActive = false,
+    lastKey = '',
+    roundUsed = new Set(),
+    repeatLeft = 0,
+    comboTotal = 0,
+    moveTotal = 0,
+    scoreTotal = 0,
+    locked = new Set(combos.map((c) => c.id)),
+    focusPlan = {},
+    blockPlan = {},
+    blockIndex = 0,
+    combosSinceCue = 0,
+    punchOutActive = false,
+    punchOutAt = -1,
+    punchOutUntil = -1,
+    workoutStartedAt = 0,
+    activeSeconds = 0,
+    completionReported = false;
+  let endlessLevelsCompleted = 0,
+    endlessRoundFocus = '',
+    endlessLastFocusRound = 0,
+    endlessPreviousFocus = '',
+    endlessRepeatCombo = null;
+  let sessionRandomState = 0;
+  function createVariationSeed() {
+    if (globalThis.crypto?.getRandomValues) {
+      const values = new Uint32Array(2);
+      globalThis.crypto.getRandomValues(values);
+      return values[0].toString(36) + values[1].toString(36);
+    }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function seedNumber(value) {
+    let hash = 2166136261;
+    for (const character of String(value)) {
+      hash ^= character.charCodeAt(0);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0 || 1;
+  }
+  function resetSessionRandom() {
+    sessionRandomState = seedNumber(settings.variationSeed || createVariationSeed());
+  }
+  function sessionRandom() {
+    sessionRandomState += 0x6d2b79f5;
+    let value = sessionRandomState;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  }
+  function endlessLevelProfile(level = round) {
+    const currentLevel = Math.max(1, Math.floor(Number(level) || 1)),
+      workTier = Math.floor((currentLevel - 1) / 3),
+      restTier = Math.floor((currentLevel - 1) / 4),
+      cadenceTier = Math.floor((currentLevel - 1) / 4),
+      progression = settings.endlessDifficulty === 'advanced' ? 'advanced' : 'basic',
+      skill =
+        progression === 'advanced'
+          ? currentLevel <= 2
+            ? 'basic'
+            : currentLevel <= 6
+              ? 'intermediate'
+              : 'advanced'
+          : currentLevel <= 5
+            ? 'basic'
+            : currentLevel <= 11
+              ? 'intermediate'
+              : 'advanced',
+      includeTypes = ['punch'];
+    if (currentLevel >= 3) includeTypes.push('body');
+    if (currentLevel >= 5) includeTypes.push('defense');
+    if (currentLevel >= 7) includeTypes.push('footwork');
+    return {
+      level: currentLevel,
+      roundTime: Math.min(300, 60 + workTier * 15),
+      restTime: Math.min(60, 20 + restTier * 5),
+      pace: Math.max(3, 7 - cadenceTier),
+      skill,
+      maxMoves: Math.min(8, 2 + workTier),
+      includeTypes,
+    };
+  }
+  function resetEndlessFocuses() {
+    endlessRoundFocus = '';
+    endlessLastFocusRound = 0;
+    endlessPreviousFocus = '';
+    endlessRepeatCombo = null;
+  }
+  function planEndlessRoundFocus(level = round) {
+    endlessRoundFocus = '';
+    endlessRepeatCombo = null;
+    if (!settings.endlessMode || level < 3 || level - endlessLastFocusRound < 3) return;
+    if (sessionRandom() >= 0.28) return;
+    const choices = ['endless-jabs', 'endless-crosses', 'endless-repeat'];
+    if (level >= 4) choices.push('endless-hooks');
+    if (level >= 5) choices.push('body');
+    const fresh = choices.filter((focus) => focus !== endlessPreviousFocus),
+      pool = fresh.length ? fresh : choices;
+    endlessRoundFocus = pool[Math.floor(sessionRandom() * pool.length)];
+    endlessPreviousFocus = endlessRoundFocus;
+    endlessLastFocusRound = level;
+  }
+  function val(id) {
+    if (settings.endlessMode) {
+      const profile = endlessLevelProfile();
+      if (id === 'warmupTime') return Math.max(0, Number(settings.endlessWarmup) || 0);
+      if (id === 'roundTime') return profile.roundTime;
+      if (id === 'restTime') return profile.restTime;
+      if (id === 'pace') return profile.pace;
+    }
+    const el = $('#' + id);
+    return el.classList.contains('time-input') ? +(el.dataset.seconds || 0) : +el.value;
+  }
+  function restAfterRound(roundNumber) {
+    if (settings.endlessMode) return endlessLevelProfile(roundNumber).restTime;
+    const schedule = settings.workout?.restSchedule,
+      value = Array.isArray(schedule) ? +schedule[roundNumber - 1] : NaN;
+    return Number.isFinite(value) ? Math.max(0, value) : val('restTime');
+  }
+  function restTotal(firstRound = 1, lastRound = val('rounds') - 1) {
+    let total = 0;
+    for (
+      let currentRound = Math.max(1, firstRound);
+      currentRound <= Math.min(lastRound, val('rounds') - 1);
+      currentRound++
+    )
+      total += restAfterRound(currentRound);
+    return total;
+  }
+  function saveSettings() {
+    try {
+      localStorage.setItem('cornerwork-settings', JSON.stringify(settings));
+    } catch (e) {}
+  }
+  const presetFields = [
+    'trainingMode',
+    'structured',
+    'focusedDrill',
+    'skill',
+    'complexity',
+    'repeats',
+    'movementBetween',
+    'progressiveCombos',
+    'technicalThemes',
+    'roundFocusPlan',
+    'variationSeed',
+    'unique',
+    'focusEnabled',
+    'stance',
+    'format',
+    'displayMode',
+    'compactRoundLabels',
+    'speechRate',
+    'wordSpeechRate',
+    'targetGap',
+    'wordMoveGap',
+    'clockSize',
+    'clockFont',
+    'calloutSize',
+    'clapperEnabled',
+    'clapperTime',
+    'warningSound',
+    'warningVolume',
+    'warningHits',
+    'warningSpacing',
+    'warningPitch',
+    'roundStartSound',
+    'roundStartVolume',
+    'roundStartHits',
+    'roundStartSpacing',
+    'roundStartPitch',
+    'roundStartDecay',
+    'roundEndSound',
+    'roundEndVolume',
+    'roundEndHits',
+    'roundEndSpacing',
+    'roundEndPitch',
+    'roundEndDecay',
+    'coachCues',
+    'cueFrequency',
+    'recoveryInstructions',
+    'guidedBeginner',
+    'highContrast',
+  ];
+  let presets = [];
+  try {
+    const stored = JSON.parse(localStorage.getItem('cornerwork-presets'));
+    if (Array.isArray(stored))
+      presets = stored.map((p) => ({ ...p, updatedAt: Number(p.updatedAt) || 0 }));
+  } catch (e) {}
+  // Optional account sync and saved workout persistence.
+  const firebaseConfig = {
+    apiKey: 'AIzaSyBauaNiL69nGyj_ZJiZB91ienhipHGjU1M',
+    authDomain: 'cornerwork-c8e9b.firebaseapp.com',
+    projectId: 'cornerwork-c8e9b',
+    storageBucket: 'cornerwork-c8e9b.firebasestorage.app',
+    messagingSenderId: '420962558840',
+    appId: '1:420962558840:web:91b294b3e3db551fe49e8d',
+  };
+  const googleClientId = '420962558840-fisu6dai881btckmoi34pqg5a6f7j678.apps.googleusercontent.com';
+  let auth = null,
+    db = null,
+    cloudUser = null,
+    cloudReady = false,
+    cloudUnsubscribe = null,
+    googleButtonReady = false,
+    cloudWritePending = false,
+    cloudWriteQueued = false,
+    cloudRetryTimer = null;
+  const syncDocument = 'cornerwork-sync',
+    programProgressDocument = '__program_progress__',
+    workoutHistoryDocument = '__workout_history__',
+    studioProgramsDocument = 'cornerwork-studio-programs',
+    legacyStudioProgramsDocument = '__studio_programs__',
+    userDataDocument = 'cornerwork-user-data',
+    studioProgramsKey = 'cornerwork-studio-programs',
+    studioDeletionsKey = 'cornerwork-studio-program-deletions',
+    workoutHistoryKey = 'cornerwork-history',
+    workoutHistoryClearedAtKey = 'cornerwork-history-cleared-at',
+    customCombosKey = 'cornerwork-custom-combos',
+    programVariationsKey = 'cornerwork-program-variations',
+    customWorkoutKey = 'cornerwork-custom-workout',
+    userDataMetaKey = 'cornerwork-user-data-meta',
+    presetDeletionsKey = 'cornerwork-preset-deletions';
+  function workoutSnapshot() {
+    const config = {};
+    presetFields.forEach((k) => (config[k] = settings[k]));
+    config.focuses = [...settings.focuses];
+    config.includeTypes = [...settings.includeTypes];
+    config.roundFocusPlan = Array.isArray(settings.roundFocusPlan)
+      ? settings.roundFocusPlan.map((focuses) =>
+          Array.isArray(focuses) ? [...focuses] : [focuses],
+        )
+      : null;
+    config.workout = { ...settings.workout };
+    config.allowedCombos = Array.isArray(settings.allowedCombos)
+      ? [...settings.allowedCombos]
+      : null;
+    return config;
+  }
+  function applyWorkout(config) {
+    if (!config || typeof config !== 'object') return false;
+    if (!('focusedDrill' in config)) settings.focusedDrill = null;
+    if (!('roundFocusPlan' in config)) settings.roundFocusPlan = null;
+    if (!('variationSeed' in config)) settings.variationSeed = '';
+    presetFields.forEach((k) => {
+      if (k in config) settings[k] = config[k];
+    });
+    if (Array.isArray(config.focuses)) settings.focuses = [...config.focuses];
+    if (config.roundFocusPlan === null || Array.isArray(config.roundFocusPlan))
+      settings.roundFocusPlan = Array.isArray(config.roundFocusPlan)
+        ? config.roundFocusPlan.map((focuses) =>
+            Array.isArray(focuses) ? [...focuses] : [focuses],
+          )
+        : null;
+    if (config.punchOuts) {
+      settings.focuses = [
+        ...new Set([
+          ...(settings.focuses || []),
+          Number(config.punchOutDuration) >= 30 ? 'punchout30' : 'punchout15',
+        ]),
+      ];
+      settings.focusEnabled = 'yes';
+    }
+    if (Array.isArray(config.includeTypes) && config.includeTypes.length)
+      settings.includeTypes = [...config.includeTypes];
+    if (config.workout && typeof config.workout === 'object') {
+      settings.workout = { ...settings.workout, ...config.workout };
+      if (!Array.isArray(config.workout.restSchedule)) delete settings.workout.restSchedule;
+    }
+    if (config.allowedCombos === null || Array.isArray(config.allowedCombos))
+      settings.allowedCombos = config.allowedCombos === null ? null : [...config.allowedCombos];
+    saveSettings();
+    return true;
+  }
+  function savePresets() {
+    try {
+      localStorage.setItem('cornerwork-presets', JSON.stringify(presets));
+    } catch (e) {}
+  }
+  function normalizeProgramProgress(value) {
+    const normalized = {};
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return normalized;
+    Object.entries(value).forEach(([programId, sessions]) => {
+      const indexes = Array.isArray(sessions)
+        ? sessions.map(Number)
+        : Array.from({ length: Math.max(0, Number(sessions) || 0) }, (_, index) => index);
+      normalized[programId] = [
+        ...new Set(indexes.filter((index) => Number.isInteger(index) && index >= 0)),
+      ].sort((a, b) => a - b);
+    });
+    return normalized;
+  }
+  function mergeProgramProgress(local, remote) {
+    const merged = normalizeProgramProgress(local);
+    Object.entries(normalizeProgramProgress(remote)).forEach(([programId, sessions]) => {
+      merged[programId] = [...new Set([...(merged[programId] || []), ...sessions])].sort(
+        (a, b) => a - b,
+      );
+    });
+    return merged;
+  }
+  function readProgramProgressLocal() {
+    try {
+      return normalizeProgramProgress(
+        JSON.parse(localStorage.getItem('cornerwork-program-progress')),
+      );
+    } catch (e) {
+      return {};
+    }
+  }
+  function sameProgramProgress(left, right) {
+    left = normalizeProgramProgress(left);
+    right = normalizeProgramProgress(right);
+    const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+    return [...keys].every((key) => (left[key] || []).join(',') === (right[key] || []).join(','));
+  }
+  function saveProgramProgressLocal(progress) {
+    const normalized = normalizeProgramProgress(progress);
+    try {
+      localStorage.setItem('cornerwork-program-progress', JSON.stringify(normalized));
+    } catch (e) {}
+    return normalized;
+  }
+  function historyEntryId(entry) {
+    if (entry?.id) return String(entry.id);
+    return [
+      'history',
+      Number(entry?.date) || 0,
+      Number(entry?.duration || entry?.plannedDuration) || 0,
+      Number(entry?.rounds) || 0,
+      Number(entry?.combos) || 0,
+      Number(entry?.moves) || 0,
+      String(entry?.workoutName || entry?.mode || ''),
+    ].join('-');
+  }
+  function normalizeHistoryEntries(value, clearedAt = 0) {
+    if (!Array.isArray(value)) return [];
+    const entries = new Map();
+    value.forEach((entry) => {
+      if (!entry || typeof entry !== 'object') return;
+      const date = Number(entry.date) || 0;
+      if (!date || date <= clearedAt) return;
+      const normalized = { ...entry, id: historyEntryId(entry), date };
+      entries.set(normalized.id, normalized);
+    });
+    return [...entries.values()].sort((a, b) => b.date - a.date).slice(0, 500);
+  }
+  function readHistoryStateLocal() {
+    try {
+      const clearedAt = Math.max(0, Number(localStorage.getItem(workoutHistoryClearedAtKey)) || 0);
+      return {
+        entries: normalizeHistoryEntries(
+          JSON.parse(localStorage.getItem(workoutHistoryKey) || '[]'),
+          clearedAt,
+        ),
+        clearedAt,
+      };
+    } catch (e) {
+      return { entries: [], clearedAt: 0 };
+    }
+  }
+  function readHistoryStateCloud(value) {
+    const payload = value?.config?.payload ?? value?.payload;
+    if (typeof payload === 'string') {
+      try {
+        return JSON.parse(payload);
+      } catch (e) {}
+    }
+    return {
+      entries: value?.history ?? value?.entries,
+      clearedAt: value?.clearedAt,
+    };
+  }
+  function mergeHistoryState(local, remote) {
+    const clearedAt = Math.max(0, Number(local?.clearedAt) || 0, Number(remote?.clearedAt) || 0),
+      entries = normalizeHistoryEntries(
+        [
+          ...(Array.isArray(remote?.entries) ? remote.entries : []),
+          ...(Array.isArray(local?.entries) ? local.entries : []),
+        ],
+        clearedAt,
+      );
+    return { entries, clearedAt };
+  }
+  function saveHistoryStateLocal(state) {
+    const normalized = mergeHistoryState(state, {});
+    try {
+      localStorage.setItem(workoutHistoryKey, JSON.stringify(normalized.entries));
+      localStorage.setItem(workoutHistoryClearedAtKey, String(normalized.clearedAt));
+    } catch (e) {}
+    window.dispatchEvent(
+      new CustomEvent('cornerwork-history-sync', { detail: normalized.entries }),
+    );
+    return normalized;
+  }
+  function sameHistoryState(left, right) {
+    const normalize = (state) => {
+      const merged = mergeHistoryState(state, {});
+      return JSON.stringify({
+        clearedAt: merged.clearedAt,
+        entries: merged.entries.map((entry) => entry.id).sort(),
+      });
+    };
+    return normalize(left) === normalize(right);
+  }
+  function normalizeStudioPrograms(value) {
+    if (!Array.isArray(value)) return [];
+    return value
+      .filter(
+        (program) =>
+          program &&
+          typeof program === 'object' &&
+          program.id &&
+          program.name &&
+          program.config?.workout,
+      )
+      .map((program) => ({
+        ...program,
+        id: String(program.id),
+        name: String(program.name).slice(0, 48),
+        updatedAt: Number(program.updatedAt) || 0,
+      }));
+  }
+  function normalizeStudioDeletions(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value)
+        .map(([id, timestamp]) => [String(id), Number(timestamp) || 0])
+        .filter(([, timestamp]) => timestamp > 0),
+    );
+  }
+  function readStudioStateLocal() {
+    try {
+      return {
+        programs: normalizeStudioPrograms(JSON.parse(localStorage.getItem(studioProgramsKey))),
+        deletions: normalizeStudioDeletions(JSON.parse(localStorage.getItem(studioDeletionsKey))),
+      };
+    } catch (e) {
+      return { programs: [], deletions: {} };
+    }
+  }
+  function readStudioStateCloud(value) {
+    const payload = value?.config?.payload ?? value?.payload;
+    if (typeof payload === 'string') {
+      try {
+        const parsed = JSON.parse(payload);
+        return {
+          programs: parsed?.programs,
+          deletions: parsed?.deletions,
+        };
+      } catch (e) {}
+    }
+    return {
+      programs: value?.programs,
+      deletions: value?.deletions,
+    };
+  }
+  function mergeStudioState(local, remote) {
+    const deletions = { ...normalizeStudioDeletions(local?.deletions) };
+    Object.entries(normalizeStudioDeletions(remote?.deletions)).forEach(([id, timestamp]) => {
+      deletions[id] = Math.max(deletions[id] || 0, timestamp);
+    });
+    const programs = new Map();
+    [
+      ...normalizeStudioPrograms(remote?.programs),
+      ...normalizeStudioPrograms(local?.programs),
+    ].forEach((program) => {
+      const current = programs.get(program.id);
+      if (!current || program.updatedAt >= current.updatedAt) programs.set(program.id, program);
+    });
+    return {
+      programs: [...programs.values()]
+        .filter((program) => (deletions[program.id] || 0) < program.updatedAt)
+        .sort((a, b) => b.updatedAt - a.updatedAt),
+      deletions,
+    };
+  }
+  function saveStudioStateLocal(state) {
+    const normalized = mergeStudioState(state, {});
+    try {
+      localStorage.setItem(studioProgramsKey, JSON.stringify(normalized.programs));
+      localStorage.setItem(studioDeletionsKey, JSON.stringify(normalized.deletions));
+    } catch (e) {}
+    window.dispatchEvent(
+      new CustomEvent('cornerwork-studio-programs-sync', { detail: normalized.programs }),
+    );
+    return normalized;
+  }
+  function sameStudioState(left, right) {
+    const normalize = (state) => {
+      const merged = mergeStudioState(state, {});
+      return JSON.stringify({
+        programs: [...merged.programs].sort((a, b) => a.id.localeCompare(b.id)),
+        deletions: Object.fromEntries(Object.entries(merged.deletions).sort()),
+      });
+    };
+    return normalize(left) === normalize(right);
+  }
+  function readProgramProgressCloud(value) {
+    const payload = value?.config?.payload ?? value?.payload;
+    if (typeof payload === 'string') {
+      try {
+        return normalizeProgramProgress(JSON.parse(payload)?.progress);
+      } catch (e) {}
+    }
+    return normalizeProgramProgress(value?.progress);
+  }
+  function readJsonLocal(key, fallback) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key));
+      return value ?? fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function normalizeCustomCombos(value) {
+    if (!Array.isArray(value)) return [];
+    return value
+      .filter(
+        (combo) =>
+          combo && combo.id && combo.n && Array.isArray(combo.m) && Array.isArray(combo.types),
+      )
+      .map((combo) => ({
+        ...combo,
+        id: String(combo.id),
+        n: String(combo.n).slice(0, 60),
+        m: combo.m.slice(0, 12),
+        types: [...new Set(combo.types)],
+        level: Math.min(3, Math.max(1, Number(combo.level) || 1)),
+        custom: true,
+      }));
+  }
+  function normalizeProgramVariations(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key, seed]) => key && typeof seed === 'string')
+        .map(([key, seed]) => [String(key), seed]),
+    );
+  }
+  function normalizeCustomWorkout(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const clean = JSON.parse(JSON.stringify(value));
+    [
+      'displayMode',
+      'autoLayout',
+      'landscapeSide',
+      'compactRoundLabels',
+      'clockSize',
+      'clockFont',
+      'calloutSize',
+      'highContrast',
+    ].forEach((key) => delete clean[key]);
+    return clean;
+  }
+  function userDataSectionEmpty(section, value) {
+    if (section === 'customCombos') return !Array.isArray(value) || !value.length;
+    if (section === 'programVariations')
+      return !value || typeof value !== 'object' || !Object.keys(value).length;
+    return !value || typeof value !== 'object';
+  }
+  function normalizeUserData(value) {
+    const meta =
+        value?.updatedAt && typeof value.updatedAt === 'object' && !Array.isArray(value.updatedAt)
+          ? value.updatedAt
+          : {},
+      normalized = {
+        customCombos: normalizeCustomCombos(value?.customCombos),
+        programVariations: normalizeProgramVariations(value?.programVariations),
+        customWorkout: normalizeCustomWorkout(value?.customWorkout),
+        updatedAt: {},
+      };
+    ['customCombos', 'programVariations', 'customWorkout'].forEach((section) => {
+      const timestamp = Math.max(0, Number(meta[section]) || 0);
+      normalized.updatedAt[section] =
+        timestamp || (userDataSectionEmpty(section, normalized[section]) ? 0 : 1);
+    });
+    return normalized;
+  }
+  function readUserDataLocal() {
+    return normalizeUserData({
+      customCombos,
+      programVariations: readJsonLocal(programVariationsKey, {}),
+      customWorkout: readJsonLocal(customWorkoutKey, null),
+      updatedAt: readJsonLocal(userDataMetaKey, {}),
+    });
+  }
+  function readUserDataCloud(value) {
+    const payload = value?.config?.payload ?? value?.payload;
+    if (typeof payload === 'string') {
+      try {
+        return normalizeUserData(JSON.parse(payload));
+      } catch (e) {}
+    }
+    return normalizeUserData(value);
+  }
+  function mergeUserData(local, remote) {
+    local = normalizeUserData(local);
+    remote = normalizeUserData(remote);
+    const merged = { updatedAt: {} };
+    ['customCombos', 'programVariations', 'customWorkout'].forEach((section) => {
+      const localTime = local.updatedAt[section] || 0,
+        remoteTime = remote.updatedAt[section] || 0,
+        useRemote =
+          remoteTime > localTime ||
+          (remoteTime === localTime &&
+            userDataSectionEmpty(section, local[section]) &&
+            !userDataSectionEmpty(section, remote[section]));
+      merged[section] = useRemote ? remote[section] : local[section];
+      merged.updatedAt[section] = Math.max(localTime, remoteTime);
+    });
+    return normalizeUserData(merged);
+  }
+  function sameUserData(left, right) {
+    return JSON.stringify(normalizeUserData(left)) === JSON.stringify(normalizeUserData(right));
+  }
+  function saveUserDataLocal(state) {
+    const normalized = normalizeUserData(state),
+      previousCustomIds = new Set(customCombos.map((combo) => combo.id));
+    customCombos = normalized.customCombos;
+    try {
+      localStorage.setItem(customCombosKey, JSON.stringify(customCombos));
+      localStorage.setItem(programVariationsKey, JSON.stringify(normalized.programVariations));
+      if (normalized.customWorkout)
+        localStorage.setItem(customWorkoutKey, JSON.stringify(normalized.customWorkout));
+      else localStorage.removeItem(customWorkoutKey);
+      localStorage.setItem(userDataMetaKey, JSON.stringify(normalized.updatedAt));
+    } catch (e) {}
+    for (let index = combos.length - 1; index >= 0; index--)
+      if (combos[index].custom) combos.splice(index, 1);
+    combos.push(...customCombos);
+    previousCustomIds.forEach((id) => locked.delete(id));
+    customCombos.forEach((combo) => locked.add(combo.id));
+    if (Array.isArray(settings.allowedCombos)) {
+      settings.allowedCombos = settings.allowedCombos.filter(
+        (id) => !previousCustomIds.has(id) || customCombos.some((combo) => combo.id === id),
+      );
+      customCombos.forEach((combo) => {
+        if (!settings.allowedCombos.includes(combo.id)) settings.allowedCombos.push(combo.id);
+      });
+      saveSettings();
+    }
+    renderComboList();
+    return normalized;
+  }
+  function updateUserDataSection(section, value, syncNow = true) {
+    if (!['customCombos', 'programVariations', 'customWorkout'].includes(section)) return;
+    const state = readUserDataLocal();
+    state[section] = value;
+    state.updatedAt[section] = Date.now();
+    const saved = saveUserDataLocal(state);
+    if (syncNow) saveUserDataToCloud(saved, true);
+    return saved;
+  }
+  function normalizePresetDeletions(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value)
+        .map(([id, timestamp]) => [String(id), Math.max(0, Number(timestamp) || 0)])
+        .filter(([, timestamp]) => timestamp > 0)
+        .sort((left, right) => right[1] - left[1])
+        .slice(0, 1000),
+    );
+  }
+  function readPresetDeletionsLocal() {
+    return normalizePresetDeletions(readJsonLocal(presetDeletionsKey, {}));
+  }
+  function savePresetDeletionsLocal(value) {
+    const normalized = normalizePresetDeletions(value);
+    try {
+      localStorage.setItem(presetDeletionsKey, JSON.stringify(normalized));
+    } catch (e) {}
+    return normalized;
+  }
+  function normalizeSyncedPresets(value) {
+    if (!Array.isArray(value)) return [];
+    return value
+      .filter((preset) => preset && preset.id && preset.name && preset.config)
+      .map((preset) => ({
+        ...preset,
+        id: String(preset.id),
+        name: String(preset.name).slice(0, 80),
+        updatedAt: Math.max(0, Number(preset.updatedAt) || 0),
+      }));
+  }
+  function mergePresetState(localPresets, localDeletions, remotePresets, remoteDeletions) {
+    const deletions = { ...normalizePresetDeletions(localDeletions) };
+    Object.entries(normalizePresetDeletions(remoteDeletions)).forEach(([id, timestamp]) => {
+      deletions[id] = Math.max(deletions[id] || 0, timestamp);
+    });
+    const merged = new Map();
+    [...normalizeSyncedPresets(remotePresets), ...normalizeSyncedPresets(localPresets)].forEach(
+      (preset) => {
+        const current = merged.get(preset.id);
+        if (!current || preset.updatedAt >= current.updatedAt) merged.set(preset.id, preset);
+      },
+    );
+    return {
+      presets: [...merged.values()]
+        .filter((preset) => !deletions[preset.id] || deletions[preset.id] < preset.updatedAt)
+        .sort(
+          (left, right) =>
+            Number(Boolean(right.favorite)) - Number(Boolean(left.favorite)) ||
+            right.updatedAt - left.updatedAt,
+        ),
+      deletions,
+    };
+  }
+  function normalizeCloudBundle(value = {}) {
+    const presetState = mergePresetState(value.presets, value.presetDeletions, [], {});
+    return {
+      schemaVersion: 2,
+      presets: presetState.presets,
+      presetDeletions: presetState.deletions,
+      progress: normalizeProgramProgress(value.progress),
+      history: mergeHistoryState(value.history, {}),
+      studio: mergeStudioState(value.studio, {}),
+      userData: normalizeUserData(value.userData),
+    };
+  }
+  function readCloudBundle(value) {
+    const payload = value?.config?.payload ?? value?.payload;
+    if (typeof payload !== 'string') return null;
+    try {
+      const parsed = JSON.parse(payload);
+      return Number(parsed?.schemaVersion) >= 2 ? normalizeCloudBundle(parsed) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function readLocalCloudBundle() {
+    return normalizeCloudBundle({
+      presets,
+      presetDeletions: readPresetDeletionsLocal(),
+      progress: readProgramProgressLocal(),
+      history: readHistoryStateLocal(),
+      studio: readStudioStateLocal(),
+      userData: readUserDataLocal(),
+    });
+  }
+  function mergeCloudBundles(local, remote) {
+    local = normalizeCloudBundle(local);
+    remote = normalizeCloudBundle(remote);
+    const presetState = mergePresetState(
+      local.presets,
+      local.presetDeletions,
+      remote.presets,
+      remote.presetDeletions,
+    );
+    return normalizeCloudBundle({
+      presets: presetState.presets,
+      presetDeletions: presetState.deletions,
+      progress: mergeProgramProgress(local.progress, remote.progress),
+      history: mergeHistoryState(local.history, remote.history),
+      studio: mergeStudioState(local.studio, remote.studio),
+      userData: mergeUserData(local.userData, remote.userData),
+    });
+  }
+  function stableStringify(value) {
+    if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+    if (value && typeof value === 'object')
+      return (
+        '{' +
+        Object.keys(value)
+          .sort()
+          .map((key) => JSON.stringify(key) + ':' + stableStringify(value[key]))
+          .join(',') +
+        '}'
+      );
+    return JSON.stringify(value);
+  }
+  function sameCloudBundle(left, right) {
+    return (
+      stableStringify(normalizeCloudBundle(left)) === stableStringify(normalizeCloudBundle(right))
+    );
+  }
+  function applyCloudBundle(bundle) {
+    const normalized = normalizeCloudBundle(bundle);
+    presets = normalized.presets;
+    sortPresets();
+    savePresets();
+    savePresetDeletionsLocal(normalized.presetDeletions);
+    renderPresets();
+    saveProgramProgressLocal(normalized.progress);
+    saveHistoryStateLocal(normalized.history);
+    saveStudioStateLocal(normalized.studio);
+    saveUserDataLocal(normalized.userData);
+    window.dispatchEvent(
+      new CustomEvent('cornerwork-program-progress-sync', { detail: normalized.progress }),
+    );
+    return normalized;
+  }
+  function cloudStatus(title, detail, error = false) {
+    const el = $('#cloudStatus');
+    el.classList.toggle('cloud-error', error);
+    $('#cloudAccount').classList.toggle('connected', !!cloudUser && !error);
+    el.innerHTML = '<strong>' + safeText(title) + '</strong>' + safeText(detail);
+  }
+  function queueCloudSync() {
+    if (!cloudUser || !db) return;
+    cloudWriteQueued = true;
+    if (cloudReady) flushCloudSync();
+  }
+  async function flushCloudSync() {
+    if (
+      !cloudUser ||
+      !db ||
+      !cloudReady ||
+      cloudWritePending ||
+      cloudRetryTimer ||
+      !cloudWriteQueued
+    )
+      return;
+    cloudWritePending = true;
+    cloudWriteQueued = false;
+    const user = cloudUser,
+      bundle = readLocalCloudBundle();
+    try {
+      await setDoc(doc(db, 'users', user.uid, 'workouts', syncDocument), {
+        name: 'Cornerwork synced data',
+        config: {
+          type: 'cornerwork-sync',
+          formatVersion: 2,
+          payload: JSON.stringify(bundle),
+        },
+        note: '',
+        favorite: false,
+        updatedAt: Date.now(),
+      });
+      clearTimeout(cloudRetryTimer);
+      cloudRetryTimer = null;
+      if (cloudUser?.uid === user.uid)
+        cloudStatus('All data synced', user.email || 'Google account connected');
+    } catch (error) {
+      console.error('Cornerwork cloud sync failed', error);
+      cloudWriteQueued = true;
+      cloudStatus('Sync retrying', 'Your data is safe on this device', true);
+      clearTimeout(cloudRetryTimer);
+      cloudRetryTimer = setTimeout(() => {
+        cloudRetryTimer = null;
+        flushCloudSync();
+      }, 5000);
+    } finally {
+      cloudWritePending = false;
+      if (cloudWriteQueued && !cloudRetryTimer) queueMicrotask(flushCloudSync);
+    }
+  }
+  function savePresetToCloud(preset) {
+    const deletions = readPresetDeletionsLocal();
+    delete deletions[preset.id];
+    savePresetDeletionsLocal(deletions);
+    queueCloudSync();
+  }
+  function saveProgramProgressToCloud() {
+    queueCloudSync();
+  }
+  function saveHistoryToCloud() {
+    queueCloudSync();
+  }
+  function saveStudioProgramsToCloud() {
+    queueCloudSync();
+  }
+  function saveUserDataToCloud() {
+    queueCloudSync();
+  }
+  function deletePresetFromCloud(id) {
+    const deletions = readPresetDeletionsLocal();
+    deletions[id] = Date.now();
+    savePresetDeletionsLocal(deletions);
+    queueCloudSync();
+  }
+  function beginCloudSync(user) {
+    if (cloudUnsubscribe) cloudUnsubscribe();
+    clearTimeout(cloudRetryTimer);
+    cloudRetryTimer = null;
+    cloudUser = user;
+    cloudReady = false;
+    cloudWritePending = false;
+    cloudWriteQueued = false;
+    cloudStatus('Syncing…', user.email || 'Google account connected');
+    const ref = collection(db, 'users', user.uid, 'workouts');
+    cloudUnsubscribe = onSnapshot(
+      ref,
+      (snapshot) => {
+        const unifiedSnapshot = snapshot.docs.find((item) => item.id === syncDocument);
+        let remoteBundle = readCloudBundle(unifiedSnapshot?.data());
+        if (!remoteBundle) {
+          const progressSnapshot = snapshot.docs.find(
+              (item) => item.id === programProgressDocument,
+            ),
+            historySnapshot = snapshot.docs.find((item) => item.id === workoutHistoryDocument),
+            studioSnapshot =
+              snapshot.docs.find((item) => item.id === studioProgramsDocument) ||
+              snapshot.docs.find((item) => item.id === legacyStudioProgramsDocument),
+            userDataSnapshot = snapshot.docs.find((item) => item.id === userDataDocument),
+            legacyPresets = snapshot.docs
+              .filter(
+                (item) =>
+                  item.id !== syncDocument &&
+                  item.id !== programProgressDocument &&
+                  item.id !== workoutHistoryDocument &&
+                  item.id !== studioProgramsDocument &&
+                  item.id !== legacyStudioProgramsDocument &&
+                  item.id !== userDataDocument,
+              )
+              .map((item) => ({
+                id: item.id,
+                ...item.data(),
+                updatedAt: Number(item.data().updatedAt) || 0,
+              }))
+              .filter((preset) => preset.name && preset.config);
+          remoteBundle = normalizeCloudBundle({
+            presets: legacyPresets,
+            progress: readProgramProgressCloud(progressSnapshot?.data()),
+            history: readHistoryStateCloud(historySnapshot?.data()),
+            studio: readStudioStateCloud(studioSnapshot?.data()),
+            userData: readUserDataCloud(userDataSnapshot?.data()),
+          });
+        }
+        const merged = mergeCloudBundles(readLocalCloudBundle(), remoteBundle);
+        applyCloudBundle(merged);
+        cloudReady = true;
+        if (!unifiedSnapshot || !sameCloudBundle(remoteBundle, merged)) queueCloudSync();
+        else cloudStatus('All data synced', user.email || 'Google account connected');
+      },
+      (error) => {
+        console.error('Cornerwork cloud listener failed', error);
+        cloudReady = false;
+        cloudStatus('Sync unavailable', 'Your data is safe on this device', true);
+      },
+    );
+  }
+  async function acceptGoogleCredential(response) {
+    if (!response?.credential || !auth) return;
+    cloudStatus('Signing in…', 'Connecting workouts, history, Studio programs, and progress');
+    try {
+      const result = await signInWithCredential(
+        auth,
+        GoogleAuthProvider.credential(response.credential),
+      );
+      if (result.user) beginCloudSync(result.user);
+    } catch (e) {
+      cloudStatus('Could not sign in', 'Please try again', true);
+    }
+  }
+  function initGoogleSignIn() {
+    if (googleButtonReady || !auth) return;
+    if (!window.google?.accounts?.id) {
+      $('#googleIdentityScript').addEventListener('load', initGoogleSignIn, { once: true });
+      return;
+    }
+    google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: acceptGoogleCredential,
+      auto_select: false,
+      cancel_on_tap_outside: true,
+    });
+    google.accounts.id.renderButton($('#googleSignIn'), {
+      type: 'standard',
+      theme: 'outline',
+      size: 'large',
+      shape: 'rectangular',
+      text: 'signin_with',
+      logo_alignment: 'left',
+      width: 250,
+    });
+    googleButtonReady = true;
+  }
+  function initCloud() {
+    try {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      initGoogleSignIn();
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          $('#googleSignIn').classList.add('hidden');
+          $('#googleSignOut').classList.remove('hidden');
+          beginCloudSync(user);
+        } else {
+          if (cloudUnsubscribe) {
+            cloudUnsubscribe();
+            cloudUnsubscribe = null;
+          }
+          cloudUser = null;
+          cloudReady = false;
+          cloudWriteQueued = false;
+          clearTimeout(cloudRetryTimer);
+          cloudRetryTimer = null;
+          $('#googleSignIn').classList.remove('hidden');
+          $('#googleSignOut').classList.add('hidden');
+          cloudStatus('Saved on this device', 'Google sign-in is optional');
+          initGoogleSignIn();
+        }
+      });
+    } catch (e) {
+      cloudStatus(
+        'Cloud sync unavailable',
+        'Workouts, history, and progress still save on this device',
+        true,
+      );
+    }
+  }
+  function shareCode(value) {
+    const bytes = new TextEncoder().encode(JSON.stringify(value));
+    let binary = '';
+    bytes.forEach((b) => (binary += String.fromCharCode(b)));
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function readShare(code) {
+    try {
+      const binary = atob(code.replace(/-/g, '+').replace(/_/g, '/')),
+        bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) {
+      return null;
+    }
+  }
+  function safeText(value) {
+    return String(value).replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    );
+  }
+  function uiIcon(name, className = '') {
+    const classes = className ? 'ui-icon ' + className : 'ui-icon';
+    return (
+      '<svg class="' +
+      classes +
+      '" aria-hidden="true" focusable="false"><use href="assets/icons/ui-icons.svg#icon-' +
+      name +
+      '"></use></svg>'
+    );
+  }
+  function renderVolumeIcon() {
+    const name =
+      settings.volume === 0 ? 'volume-off' : settings.volume < 50 ? 'volume-low' : 'volume-high';
+    $('#volumeIcon').innerHTML = uiIcon(name);
+  }
+  function sortPresets() {
+    presets.sort(
+      (a, b) =>
+        Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)) ||
+        (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0),
+    );
+    return presets;
+  }
+  function renderPresets() {
+    const list = $('#presetList');
+    sortPresets();
+    if (!presets.length) {
+      list.innerHTML = '<div class="preset-empty">Your saved workouts will appear here.</div>';
+      return;
+    }
+    list.innerHTML = presets
+      .map(
+        (p) =>
+          '<div class="preset-item"><span class="preset-name" title="' +
+          safeText(p.name) +
+          '">' +
+          safeText(p.name) +
+          '</span><span class="preset-actions"><button data-load="' +
+          p.id +
+          '">Load</button><button data-share="' +
+          p.id +
+          '">Share</button><button class="delete-preset" data-delete="' +
+          p.id +
+          '" aria-label="Delete ' +
+          safeText(p.name) +
+          '">' +
+          uiIcon('trash', 'small-icon') +
+          '</button></span></div>',
+      )
+      .join('');
+    list.querySelectorAll('[data-load]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const p = presets.find((x) => x.id === b.dataset.load);
+          if (p && applyWorkout(p.config)) location.reload();
+        }),
+    );
+    list.querySelectorAll('[data-share]').forEach(
+      (b) =>
+        (b.onclick = async () => {
+          const p = presets.find((x) => x.id === b.dataset.share);
+          if (!p) return;
+          const url =
+            location.origin +
+            location.pathname +
+            '#workout=' +
+            shareCode({ name: p.name, config: p.config });
+          try {
+            await navigator.clipboard.writeText(url);
+            const old = b.textContent;
+            b.textContent = 'Copied';
+            setTimeout(() => (b.textContent = old), 1400);
+          } catch (e) {
+            prompt('Copy this workout link', url);
+          }
+        }),
+    );
+    list.querySelectorAll('[data-delete]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const p = presets.find((x) => x.id === b.dataset.delete);
+          if (p && confirm('Delete "' + p.name + '"?')) {
+            presets = presets.filter((x) => x.id !== p.id);
+            savePresets();
+            deletePresetFromCloud(p.id);
+            renderPresets();
+            render();
+          }
+        }),
+    );
+  }
+  async function syncWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    if (running && document.visibilityState === 'visible') {
+      if (wakeLock || wakeLockPending) return;
+      wakeLockPending = true;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (running && document.visibilityState === 'visible') {
+          wakeLock = lock;
+          lock.addEventListener('release', () => {
+            if (wakeLock === lock) wakeLock = null;
+          });
+        } else await lock.release();
+      } catch (e) {
+      } finally {
+        wakeLockPending = false;
+      }
+    } else if (wakeLock) {
+      const lock = wakeLock;
+      wakeLock = null;
+      try {
+        await lock.release();
+      } catch (e) {}
+    }
+  }
+  function fmt(s) {
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function parseTime(raw) {
+    const text = String(raw).trim();
+    if (/^\d+:\d{1,2}$/.test(text)) {
+      const [m, s] = text.split(':').map(Number);
+      return m * 60 + s;
+    }
+    const n = Number(text);
+    return Number.isFinite(n) ? n : null;
+  }
+  function totalFmt(s) {
+    const h = Math.floor(s / 3600),
+      m = Math.floor((s % 3600) / 60),
+      sec = s % 60;
+    return h
+      ? h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0')
+      : m + ':' + String(sec).padStart(2, '0');
+  }
+  function isOn(id) {
+    return $('#' + id).classList.contains('on');
+  }
+  function orient(text) {
+    const lead = settings.stance === 'southpaw' ? 'Right' : 'Left',
+      rear = settings.stance === 'southpaw' ? 'Left' : 'Right';
+    return text.replace(/\bLead\b/g, lead).replace(/\bRear\b/g, rear);
+  }
+  function phrase(x) {
+    let text;
+    if (typeof x === 'number') text = names[x];
+    else if (x.startsWith('body ')) text = names[+x.slice(-1)] + ' to body';
+    else text = x.replace(/\b\w/g, (c) => c.toUpperCase());
+    return orient(text);
+  }
+  function numbered(x) {
+    if (typeof x === 'number') return String(x);
+    if (x === 'jab feint') return '1 Feint';
+    if (x.startsWith('body ')) return x.slice(-1) + ' Body';
+    if (x.startsWith('head ')) return x.slice(-1) + ' Head';
+    return phrase(x);
+  }
+  function spoken(c) {
+    return c.map(settings.format === 'numbers' ? numbered : phrase).join(', ');
+  }
+  function displayKey(k) {
+    return k === 'Space' ? 'Space' : k.replace('Arrow', '');
+  }
+  function keyOf(c) {
+    return c.join('|');
+  }
+  function included() {
+    if (settings.endlessMode) return new Set(endlessLevelProfile().includeTypes);
+    return new Set($$('#include .active').map((b) => b.dataset.type));
+  }
+  function selectedLevel() {
+    if (settings.endlessMode)
+      return { basic: 1, intermediate: 2, advanced: 3 }[endlessLevelProfile().skill];
+    return { basic: 1, intermediate: 2, advanced: 3 }[settings.skill];
+  }
+  function visibleCombos() {
+    const inc = included(),
+      level = selectedLevel();
+    return combos.filter(
+      (c) =>
+        c.level <= level &&
+        (!c.endlessOnly || settings.endlessMode) &&
+        c.types.every((t) => inc.has(t)),
+    );
+  }
+  const defenseMove = (x) =>
+      typeof x === 'string' && /(slip|roll|pull|block|parry|check|catch)/i.test(x),
+    footworkMove = (x) =>
+      typeof x === 'string' && /(step|pivot|circle|angle|shuffle|cut off)/i.test(x),
+    bodyMove = (x) => typeof x === 'string' && x.startsWith('body '),
+    punchMove = (x) =>
+      typeof x === 'number' || bodyMove(x) || (typeof x === 'string' && x.startsWith('head '));
+  function movementCompatible(c, movement) {
+    if (!movement) return true;
+    if (movement === 'circle' || movement === 'angle') return c.types.includes('footwork');
+    if (movement === 'head') return c.types.includes('defense');
+    if (movement === 'attack' || movement === 'feint') return c.types.includes('punch');
+    return true;
+  }
+  function equipmentWeight(c) {
+    if (settings.trainingMode === 'bag') {
+      let weight = 1;
+      if (c.types.includes('body')) weight += 2;
+      if (c.m.some((x) => [2, 3, 4, 5, 6, 'body 2', 'body 3', 'body 4'].includes(x))) weight += 1.2;
+      if (matchesFocus(c, 'inside')) weight += 0.8;
+      if (c.types.includes('footwork')) weight *= 0.65;
+      if (c.types.includes('defense')) weight *= 0.8;
+      return Math.max(0.25, weight);
+    }
+    if (settings.trainingMode === 'shadow') {
+      let weight = 1;
+      if (c.types.includes('defense')) weight += 2;
+      if (c.types.includes('footwork')) weight += 2;
+      if (matchesFocus(c, 'enterexit') || matchesFocus(c, 'finishfootwork')) weight += 1;
+      if (matchesFocus(c, 'inside')) weight *= 0.7;
+      return Math.max(0.3, weight);
+    }
+    return 1;
+  }
+  function equipmentSubset(pool) {
+    if (settings.endlessMode) return pool;
+    if (settings.trainingMode === 'general' || pool.length < 2) return pool;
+    const preferred = pool.filter((c) =>
+        settings.trainingMode === 'bag'
+          ? c.types.includes('body') ||
+            matchesFocus(c, 'inside') ||
+            (!c.types.includes('defense') && !c.types.includes('footwork'))
+          : c.types.includes('defense') || c.types.includes('footwork'),
+      ),
+      other = pool.filter((c) => !preferred.includes(c));
+    if (preferred.length < 2 || !other.length) return pool;
+    return sessionRandom() < 0.75 ? preferred : other;
+  }
+  function endlessPick(pool) {
+    const profile = endlessLevelProfile(),
+      progress = Math.min(1, (profile.level - 1) / 10),
+      easyChance = 0.7 - progress * 0.45,
+      hardChance = 0.05 + progress * 0.4,
+      easy = pool.filter((combo) => combo.m.length <= 2),
+      hard = pool.filter((combo) => combo.m.length >= Math.max(3, profile.maxMoves - 1)),
+      middle = pool.filter((combo) => !easy.includes(combo) && !hard.includes(combo)),
+      roll = sessionRandom();
+    let band = roll < easyChance ? easy : roll < easyChance + hardChance ? hard : middle;
+    if (!band.length)
+      band = middle.length ? middle : easy.length ? easy : hard.length ? hard : pool;
+    return band[Math.floor(sessionRandom() * band.length)];
+  }
+  function weightedPick(pool) {
+    if (settings.endlessMode) return endlessPick(pool);
+    const weights = pool.map(equipmentWeight),
+      total = weights.reduce((sum, value) => sum + value, 0);
+    let roll = sessionRandom() * total;
+    for (let i = 0; i < pool.length; i++) {
+      roll -= weights[i];
+      if (roll <= 0) return pool[i];
+    }
+    return pool[pool.length - 1];
+  }
+  // Combo filtering, weighting, and focus planning.
+  function available() {
+    const inc = included(),
+      level = selectedLevel(),
+      max = settings.endlessMode
+        ? endlessLevelProfile().maxMoves
+        : { low: 3, medium: 5, high: 9 }[settings.complexity];
+    let pool = combos.filter(
+      (c) =>
+        c.level <= level &&
+        c.m.length <= max &&
+        (!c.endlessOnly || settings.endlessMode) &&
+        c.types.every((t) => inc.has(t)) &&
+        (settings.endlessMode || locked.has(c.id)),
+    );
+    if (!pool.length)
+      pool = combos.filter(
+        (c) =>
+          (!c.endlessOnly || settings.endlessMode) &&
+          c.types.every((t) => inc.has(t)) &&
+          (settings.endlessMode || locked.has(c.id)),
+      );
+    const focuses = activeFocuses();
+    if (focuses.length && !focuses.includes('freestyle')) {
+      const focused = pool.filter((c) => focuses.some((f) => matchesFocus(c, f)));
+      if (focused.length) pool = focused;
+    }
+    if (!settings.endlessMode && settings.progressiveCombos) {
+      const total = Math.max(1, val('rounds')),
+        cap = Math.min(
+          max,
+          2 + Math.floor(((round - 1) * Math.max(0, max - 2)) / Math.max(1, total - 1)),
+        ),
+        floor = Math.max(1, cap - 1),
+        progressive = pool.filter((c) => c.m.length >= floor && c.m.length <= cap);
+      if (progressive.length) pool = progressive;
+    }
+    if (pendingMovement) {
+      const compatible = pool.filter((c) => movementCompatible(c, pendingMovement));
+      if (compatible.length) pool = compatible;
+    }
+    return pool;
+  }
+  function activeFocuses() {
+    if (settings.endlessMode) return endlessRoundFocus ? [endlessRoundFocus] : [];
+    if (settings.structured !== 'off' && phase === 'work')
+      return blockPlan[round]?.[blockIndex] || [];
+    return focusPlan[round] || [];
+  }
+  function matchesFocus(c, f) {
+    const firstBody = c.m.findIndex(bodyMove),
+      lastBody = c.m.findLastIndex
+        ? c.m.findLastIndex(bodyMove)
+        : c.m.map(bodyMove).lastIndexOf(true),
+      firstDefense = c.m.findIndex(defenseMove),
+      last = c.m[c.m.length - 1];
+    if (f === 'endless-jabs')
+      return c.m.some((x) => x === 1 || x === 'body 1' || x === 'jab feint');
+    if (f === 'endless-crosses') return c.m.some((x) => x === 2 || x === 'body 2');
+    if (f === 'endless-hooks') return c.m.some((x) => [3, 4, 'body 3', 'body 4'].includes(x));
+    if (f === 'endless-repeat') return true;
+    if (f === 'jabs') return c.m.filter((x) => x === 1 || x === 'body 1').length >= 2;
+    if (f === 'straight')
+      return c.m.some((x) => x === 1 || x === 2 || x === 'body 1' || x === 'body 2');
+    if (f === 'hooks')
+      return c.m.some((x) => x === 3 || x === 4 || x === 'body 3' || x === 'body 4');
+    if (f === 'short' || f === 'speed') return c.m.length <= 3;
+    if (f === 'mixed') return c.types.length > 1 || c.m.length >= 3;
+    if (f === 'explosive' || f === 'punchout15' || f === 'punchout30')
+      return c.m.length >= 2 && c.m.length <= 3 && c.types.includes('punch');
+    if (f === 'high') return c.m.length >= 3;
+    if (f === 'power')
+      return c.m.some((x) => [2, 3, 4, 'body 3', 'body 4', 'rear kick'].includes(x));
+    if (f === 'defense') return c.types.includes('defense');
+    if (f === 'footwork' || f === 'movement') return c.types.includes('footwork');
+    if (f === 'body') return firstBody >= 0;
+    if (f === 'headbody') return firstBody > 0 && c.m.slice(0, firstBody).some(punchMove);
+    if (f === 'bodyhead') return lastBody >= 0 && c.m.slice(lastBody + 1).some(punchMove);
+    if (f === 'enterexit')
+      return (
+        c.m.some((x) => typeof x === 'string' && /step in/i.test(x)) &&
+        c.m.some((x) => typeof x === 'string' && /(step out|pivot|angle)/i.test(x))
+      );
+    if (f === 'counterdefense')
+      return firstDefense >= 0 && c.m.slice(firstDefense + 1).some(punchMove);
+    if (f === 'finishdefense') return defenseMove(last);
+    if (f === 'finishfootwork') return footworkMove(last);
+    if (f === 'doublelead')
+      return c.m.filter((x) => [1, 3, 5, 'body 1', 'body 3'].includes(x)).length >= 2;
+    if (f === 'rearcounter')
+      return (
+        firstDefense >= 0 &&
+        c.m.slice(firstDefense + 1).some((x) => [2, 4, 6, 'body 2', 'body 4'].includes(x))
+      );
+    if (f === 'backward')
+      return (
+        c.m.some((x) => typeof x === 'string' && /(step back|step out)/i.test(x)) &&
+        c.types.includes('punch')
+      );
+    if (f === 'cutoff')
+      return (
+        c.m.some(
+          (x) => typeof x === 'string' && /(pivot|circle|angle|step (left|right))/i.test(x),
+        ) && c.types.includes('punch')
+      );
+    if (f === 'longrange')
+      return c.m.some((x) => x === 1 || x === 2) && !c.m.some((x) => [3, 4, 5, 6].includes(x));
+    if (f === 'uppercuts') return c.m.some((x) => x === 5 || x === 6);
+    if (f === 'inside')
+      return c.m.some((x) =>
+        [
+          3,
+          4,
+          5,
+          6,
+          'body 3',
+          'body 4',
+          'lead knee',
+          'rear knee',
+          'lead elbow',
+          'rear elbow',
+        ].includes(x),
+      );
+    if (f === 'kicks') return c.types.includes('kick');
+    if (f === 'kickmix') return c.types.includes('kick') && c.types.includes('punch');
+    if (f === 'knees') return c.types.includes('knee');
+    if (f === 'kickflow') return c.types.includes('kick') && c.m.length >= 3;
+    if (f === 'freestyle') return true;
+    return false;
+  }
+  function focusName(f) {
+    return (
+      {
+        'endless-jabs': 'Jab variations',
+        'endless-crosses': 'Cross focus',
+        'endless-hooks': 'Hook focus',
+        'endless-repeat': 'Repeat combination',
+        jabs: 'Focus jabs',
+        straight: 'Straight punches',
+        hooks: 'Hooks',
+        short: 'Short combos',
+        mixed: 'Mix up combos',
+        explosive: 'Explosive bursts',
+        punchout15: 'Punch-out · 15 sec',
+        punchout30: 'Punch-out · 30 sec',
+        high: 'High intensity',
+        speed: 'Speed',
+        power: 'Power',
+        defense: 'Defense & counters',
+        footwork: 'Footwork & angles',
+        movement: 'Movement',
+        body: 'Body work',
+        headbody: 'Head-to-body',
+        bodyhead: 'Body-to-head',
+        enterexit: 'Enter and exit',
+        counterdefense: 'Counter after defense',
+        finishdefense: 'Finish with defense',
+        finishfootwork: 'Finish with footwork',
+        doublelead: 'Double lead hand',
+        rearcounter: 'Rear-hand counters',
+        backward: 'Moving backward',
+        cutoff: 'Cut off the ring',
+        longrange: 'Long-range boxing',
+        uppercuts: 'Uppercuts',
+        inside: 'Inside fighting',
+        kicks: 'Kicks',
+        kickmix: 'Punch-to-kick',
+        knees: 'Knees and elbows',
+        kickflow: 'Kickboxing flow',
+        freestyle: 'Freestyle',
+      }[f] || f
+    );
+  }
+  function shortFocusName(f) {
+    return (
+      {
+        'endless-jabs': 'Jabs',
+        'endless-crosses': 'Crosses',
+        'endless-hooks': 'Hooks',
+        'endless-repeat': 'Repeat',
+        jabs: 'Jabs',
+        straight: 'Straights',
+        hooks: 'Hooks',
+        short: 'Short',
+        mixed: 'Mix',
+        explosive: 'Burst',
+        punchout15: '15s PO',
+        punchout30: '30s PO',
+        high: 'High',
+        speed: 'Speed',
+        power: 'Power',
+        defense: 'Defense',
+        footwork: 'Angles',
+        movement: 'Move',
+        body: 'Body',
+        headbody: 'Head/body',
+        bodyhead: 'Body/head',
+        enterexit: 'In/out',
+        counterdefense: 'Counter',
+        finishdefense: 'Def. finish',
+        finishfootwork: 'Move finish',
+        doublelead: 'Lead hand',
+        rearcounter: 'Rear counter',
+        backward: 'Back foot',
+        cutoff: 'Cut ring',
+        longrange: 'Long range',
+        uppercuts: 'Uppers',
+        inside: 'Inside',
+        kicks: 'Kicks',
+        kickmix: 'Kick mix',
+        knees: 'Knees',
+        kickflow: 'Kick flow',
+        freestyle: 'Free',
+      }[f] || f
+    );
+  }
+  function callCombo(combo, options) {
+    comboTotal++;
+    moveTotal += combo.length;
+    scoreTotal += combo.reduce((total, move) => total + endlessMovePoints(move), 0);
+    $('#comboTotal').textContent = comboTotal;
+    $('#moveTotal').textContent = moveTotal;
+    sayCombo(combo, options);
+  }
+  function endlessMovePoints(move) {
+    const text = String(move).toLowerCase(),
+      punchNumber =
+        typeof move === 'number' ? move : Number(text.match(/(?:body |head )?([1-6])$/)?.[1] || 0);
+    if (punchNumber) {
+      const powerPunch = [3, 4, 5, 6].includes(punchNumber),
+        bodyBonus = text.startsWith('body ') ? 1 : 0;
+      return (powerPunch ? 2 : 1) + bodyBonus;
+    }
+    if (/(hook|uppercut|kick|knee|elbow)/.test(text)) return 2;
+    return 1;
+  }
+  function pointsLabel(points) {
+    return points + ' point' + (points === 1 ? '' : 's');
+  }
+  const standardCues = [
+      'Hands back to guard',
+      'Move after the combination',
+      'Change levels',
+      'Relax your shoulders',
+      'Breathe with every punch',
+      'Finish with an angle',
+    ],
+    bagCues = [
+      'Turn the punch over',
+      'Drive through the target',
+      'Do not push the bag',
+      'Reset after the power shot',
+      'Keep the bag under control',
+    ],
+    shadowCues = [
+      'Visualize your opponent',
+      'Stay balanced while moving',
+      'Finish at an angle',
+      'Keep your feet under you',
+      'Make the defense small',
+    ],
+    beginnerCues = [
+      'Keep your chin tucked',
+      'Return every punch to guard',
+      'Stay balanced',
+      'Exhale on each punch',
+      'Keep your hands relaxed',
+    ],
+    movementCues = [
+      ['Circle left', 'circle'],
+      ['Circle right', 'circle'],
+      ['Reset your stance', 'reset'],
+      ['Move your head', 'head'],
+      ['Step out', 'attack'],
+      ['Change angle', 'angle'],
+      ['Feint', 'feint'],
+      ['Keep your guard up', 'guard'],
+    ],
+    recoveryCues = [
+      'Breathe slowly',
+      'Shake out your shoulders',
+      'Reset your stance',
+      'Stay loose',
+      'Deep breath and recover',
+      'Keep moving lightly',
+    ],
+    endlessCues = [
+      'Keep the pace',
+      'Stay sharp and keep going',
+      'Strong work. Stay with it',
+      'One combination at a time',
+      'Breathe and keep moving',
+      'Good rhythm. Do not fade',
+      'Stay composed as the level builds',
+    ],
+    endlessRecoveryCues = [
+      'Level cleared. Breathe and reset',
+      'Good work. Recover for the next level',
+      'Stay loose. The next level is coming',
+      'Control your breathing and keep moving',
+      'Reset your guard and get ready',
+    ];
+  // Spoken coaching, cadence, and workout audio.
+  function deliverCombo(combo, options = {}) {
+    combosSinceCue++;
+    const frequency = Math.max(2, +settings.cueFrequency || 5),
+      modeCues =
+        settings.trainingMode === 'bag'
+          ? bagCues
+          : settings.trainingMode === 'shadow'
+            ? shadowCues
+            : standardCues,
+      cuePool = settings.endlessMode
+        ? endlessCues
+        : settings.guidedBeginner
+          ? beginnerCues
+          : modeCues,
+      probability =
+        { off: 0, occasional: 0.2, balanced: 0.4, often: 0.65 }[settings.movementBetween] || 0,
+      canSpeak = speechAvailable(),
+      movement =
+        canSpeak && sessionRandom() < probability
+          ? movementCues[Math.floor(sessionRandom() * movementCues.length)]
+          : null,
+      cueDue = !movement && settings.coachCues && combosSinceCue >= frequency && canSpeak,
+      post = movement
+        ? movement[0]
+        : cueDue
+          ? cuePool[Math.floor(sessionRandom() * cuePool.length)]
+          : '';
+    if (movement) pendingMovement = movement[1];
+    if (cueDue) combosSinceCue = 0;
+    callCombo(combo, {
+      ...options,
+      onend: () => {
+        options.onend?.();
+        const finish = () => {
+          if (options.schedule !== false && running && phase === 'work') beginComboCadence();
+        };
+        if (post && running && phase === 'work') {
+          betweenCue = post;
+          renderCombo();
+          say(post, finish);
+        } else finish();
+      },
+    });
+  }
+  function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(sessionRandom() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+  function buildFocusPlan() {
+    focusPlan = {};
+    blockPlan = {};
+    blockIndex = 0;
+    if (
+      settings.endlessMode ||
+      activeFocusedDrill() ||
+      settings.focusEnabled !== 'yes' ||
+      !settings.focuses.length
+    )
+      return;
+    const inc = included(),
+      level = selectedLevel(),
+      max = { low: 3, medium: 5, high: 9 }[settings.complexity],
+      valid = settings.focuses.filter(
+        (f) =>
+          (f !== 'power' || settings.trainingMode !== 'shadow') &&
+          (f === 'freestyle' ||
+            combos.some(
+              (c) =>
+                c.level <= level &&
+                c.m.length <= max &&
+                c.types.every((t) => inc.has(t)) &&
+                locked.has(c.id) &&
+                matchesFocus(c, f),
+            )),
+      );
+    if (!valid.length) return;
+    const total = Math.max(1, val('rounds'));
+    if (Array.isArray(settings.roundFocusPlan) && settings.roundFocusPlan.length) {
+      for (let r = 1; r <= total; r++) {
+        const requested = Array.isArray(settings.roundFocusPlan[r - 1])
+          ? settings.roundFocusPlan[r - 1]
+          : [settings.roundFocusPlan[r - 1]];
+        const planned = requested.filter((focus) => valid.includes(focus));
+        if (planned.length) focusPlan[r] = planned;
+      }
+      return;
+    }
+    if (settings.technicalThemes) {
+      const themes = shuffle([...valid]);
+      for (let r = 1; r <= total; r++) focusPlan[r] = [themes[(r - 1) % themes.length]];
+      return;
+    }
+    if (settings.structured !== 'off') {
+      const size = +settings.structured,
+        count = Math.max(1, Math.ceil(val('roundTime') / size)),
+        slots = shuffle(Array.from({ length: total * count }, (_, i) => i));
+      for (let r = 1; r <= total; r++) blockPlan[r] = Array.from({ length: count }, () => []);
+      valid.forEach((f, i) => {
+        const slot = slots[i % slots.length],
+          r = Math.floor(slot / count) + 1,
+          b = slot % count;
+        blockPlan[r][b] = [f];
+      });
+      slots.slice(valid.length).forEach((slot) => {
+        if (sessionRandom() < 0.35) {
+          const r = Math.floor(slot / count) + 1,
+            b = slot % count;
+          blockPlan[r][b] = [valid[Math.floor(sessionRandom() * valid.length)]];
+        }
+      });
+      for (let r = 1; r <= total; r++) {
+        const used = [...new Set(blockPlan[r].flat())];
+        if (used.length) focusPlan[r] = used;
+      }
+      return;
+    }
+    const slots = shuffle(Array.from({ length: total }, (_, i) => i + 1)),
+      usable = total > 1 ? slots.slice(0, total - 1) : slots;
+    valid.forEach((f, i) => {
+      const slot = usable[i % usable.length];
+      (focusPlan[slot] || (focusPlan[slot] = [])).push(f);
+    });
+  }
+  function activeFocusedDrill() {
+    if (settings.endlessMode) return null;
+    const drill = settings.focusedDrill;
+    return drill && Array.isArray(drill.assignments) && drill.assignments.length ? drill : null;
+  }
+  function focusedDelay() {
+    const drill = activeFocusedDrill(),
+      min = Math.max(20, +drill?.minInterval || 27),
+      max = Math.max(min, +drill?.maxInterval || 35);
+    return min + Math.floor(sessionRandom() * (max - min + 1));
+  }
+  function announceFocusedAssignment() {
+    if (!focusedAssignment || !running || phase !== 'work') return;
+    comboTotal++;
+    const assignmentMoves = Math.max(1, +focusedAssignment.moves || 1);
+    moveTotal += assignmentMoves;
+    scoreTotal += assignmentMoves;
+    $('#comboTotal').textContent = comboTotal;
+    $('#moveTotal').textContent = moveTotal;
+    say(focusedAssignment.speech, () => {
+      if (running && phase === 'work') beginComboCadence();
+    });
+  }
+  function newFocusedAssignment(speak = true) {
+    const drill = activeFocusedDrill();
+    if (!drill) return;
+    if (focusedAssignmentDrillId !== drill.id) {
+      focusedAssignmentDeck = [];
+      focusedAssignmentDrillId = drill.id;
+    }
+    if (!focusedAssignmentDeck.length) {
+      focusedAssignmentDeck = shuffle(drill.assignments.map((assignment, index) => index));
+      if (focusedAssignmentDeck.length > 1 && focusedAssignmentDeck[0] === focusedAssignmentIndex)
+        [focusedAssignmentDeck[0], focusedAssignmentDeck[1]] = [
+          focusedAssignmentDeck[1],
+          focusedAssignmentDeck[0],
+        ];
+    }
+    focusedAssignmentIndex = focusedAssignmentDeck.shift();
+    focusedAssignment = drill.assignments[focusedAssignmentIndex];
+    current = [];
+    betweenCue = '';
+    renderCombo();
+    if (speak) announceFocusedAssignment();
+  }
+  function newCombo(speak = true) {
+    if (activeFocusedDrill()) {
+      newFocusedAssignment(speak);
+      return;
+    }
+    betweenCue = '';
+    if (activeFocuses().includes('freestyle')) {
+      current = ['freestyle'];
+      repeatLeft = 0;
+      renderCombo();
+      if (speak && running && phase === 'work')
+        deliverCombo(current, { schedule: !punchOutActive });
+      return;
+    }
+    if (!available().length) {
+      current = [];
+      $('#combo').textContent = 'Select at least one combo';
+      $('#comboNumbers').style.display = 'none';
+      return;
+    }
+    if (repeatLeft > 0 && !pendingMovement) {
+      repeatLeft--;
+      renderCombo();
+      if (speak && running && phase === 'work')
+        deliverCombo(current, { schedule: !punchOutActive });
+      return;
+    } else if (pendingMovement) repeatLeft = 0;
+    let pool = equipmentSubset(available()),
+      pick;
+    if (settings.endlessMode && endlessRoundFocus === 'endless-repeat' && endlessRepeatCombo) {
+      pick = endlessRepeatCombo;
+    } else {
+      if ((settings.endlessMode || settings.unique === 'yes') && pool.length > 1) {
+        const fresh = pool.filter((c) => !roundUsed.has(c.id));
+        if (fresh.length) pool = fresh;
+        else roundUsed.clear();
+      }
+      pick = weightedPick(pool);
+      if (pool.length > 1 && keyOf(pick.m) === lastKey) {
+        const others = pool.filter((c) => keyOf(c.m) !== lastKey);
+        pick = weightedPick(others);
+      }
+      if (settings.endlessMode && endlessRoundFocus === 'endless-repeat') endlessRepeatCombo = pick;
+    }
+    current = pick.m;
+    pendingMovement = '';
+    lastKey = keyOf(current);
+    roundUsed.add(pick.id);
+    repeatLeft = settings.endlessMode
+      ? 0
+      : settings.repeats === 'more'
+        ? 2
+        : settings.repeats === 'some' && sessionRandom() < 0.2
+          ? 1
+          : 0;
+    renderCombo();
+    if (speak && running && phase === 'work') deliverCombo(current, { schedule: !punchOutActive });
+  }
+  function renderCombo() {
+    // Configuration changes may prepare the next combo while the workout is idle.
+    // Keep that internal state from leaking onto the ready screen before Start.
+    if (phase === 'ready') {
+      $('#combo').textContent = 'Workout ready';
+      $('#comboNumbers').textContent = '';
+      $('#comboNumbers').style.display = 'none';
+      return;
+    }
+    if (!comboVisible) {
+      $('#combo').textContent = '';
+      $('#comboNumbers').textContent = '';
+      $('#comboNumbers').style.display = 'none';
+      return;
+    }
+    if (activeFocusedDrill() && focusedAssignment) {
+      $('#combo').textContent = focusedAssignment.display;
+      $('#comboNumbers').textContent =
+        activeFocusedDrill().shortInstruction || 'Keep going until the next callout';
+      $('#comboNumbers').style.display = 'block';
+      return;
+    }
+    if (betweenCue) {
+      $('#combo').textContent = betweenCue;
+      $('#comboNumbers').style.display = 'none';
+      return;
+    }
+    const primary = settings.format === 'numbers' ? current.map(numbered) : current.map(phrase),
+      secondary = settings.format === 'numbers' ? current.map(phrase) : current.map(numbered);
+    $('#combo').textContent = primary.join(' · ');
+    $('#comboNumbers').textContent = secondary.join(' · ');
+    $('#comboNumbers').style.display = isOn('secondary') ? 'block' : 'none';
+  }
+  function cadence() {
+    const focuses = activeFocuses();
+    if (focuses.includes('freestyle'))
+      return settings.structured === 'off' ? 15 : +settings.structured;
+    if (focuses.includes('power')) return Math.max(3, Math.round(val('pace') * 1.35));
+    const fast =
+      focuses.includes('high') || focuses.includes('speed') || focuses.includes('explosive');
+    return Math.max(2, Math.round(val('pace') * (fast ? 0.65 : 1)));
+  }
+  function workoutRemaining() {
+    if (settings.endlessMode) return 0;
+    const rounds = val('rounds'),
+      roundTime = val('roundTime');
+    if (phase === 'complete') return 0;
+    if (phase === 'ready') return val('warmupTime') + rounds * roundTime + restTotal();
+    if (phase === 'warmup') return time + rounds * roundTime + restTotal();
+    if (phase === 'work') return time + (rounds - round) * roundTime + restTotal(round, rounds - 1);
+    return time + (rounds - round) * roundTime + restTotal(round + 1, rounds - 1);
+  }
+  function speechAvailable() {
+    return (
+      isOn('voice') &&
+      settings.volume > 0 &&
+      (settings.voiceSource === 'bundled' || 'speechSynthesis' in window)
+    );
+  }
+  function availableDeviceVoices() {
+    if (!('speechSynthesis' in window)) return [];
+    return speechSynthesis
+      .getVoices()
+      .filter((voice) => !voice.lang || /^en\b/i.test(voice.lang))
+      .sort((a, b) => {
+        const localDifference = Number(b.localService) - Number(a.localService);
+        return localDifference || a.name.localeCompare(b.name);
+      });
+  }
+  function speakDeviceUtterance(text, onend, rate = 0.95) {
+    if (!speechAvailable() || !('speechSynthesis' in window)) {
+      onend?.();
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(text),
+      selected = settings.deviceVoice
+        ? availableDeviceVoices().find((voice) => voice.voiceURI === settings.deviceVoice)
+        : null;
+    if (selected) {
+      utterance.voice = selected;
+      utterance.lang = selected.lang;
+    }
+    utterance.rate = appleMobile ? Math.max(0.5, rate * 0.82) : rate;
+    utterance.pitch = 0.88;
+    utterance.volume = settings.volume / 100;
+    const finish = () => {
+      if (!activeDeviceUtterances.delete(utterance)) return;
+      onend?.();
+    };
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    activeDeviceUtterances.add(utterance);
+    clearTimeout(deviceSpeechStartTimer);
+    deviceSpeechStartTimer = setTimeout(
+      () => {
+        deviceSpeechStartTimer = null;
+        if (!activeDeviceUtterances.has(utterance)) return;
+        try {
+          speechSynthesis.resume();
+          speechSynthesis.speak(utterance);
+        } catch (error) {
+          finish();
+        }
+      },
+      appleMobile ? 30 : 0,
+    );
+  }
+  const bundledSpeech = createVoiceEngine({
+    getContext: audioEngine,
+    getVolume: () => settings.volume,
+    getVoiceId: () => settings.bundledVoice,
+    fallback: speakDeviceUtterance,
+  });
+  function cancelSpeech() {
+    speechSequence++;
+    speechTimers.forEach(clearTimeout);
+    speechTimers = [];
+    clearTimeout(deviceSpeechStartTimer);
+    deviceSpeechStartTimer = null;
+    activeDeviceUtterances.clear();
+    bundledSpeech.cancel();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+  }
+  function speakUtterance(text, onend, rate) {
+    const sequence = speechSequence,
+      finish = () => {
+        if (sequence === speechSequence) onend?.();
+      };
+    if (!speechAvailable()) {
+      finish();
+      return;
+    }
+    if (settings.voiceSource === 'bundled') bundledSpeech.speak(text, { onend: finish, rate });
+    else speakDeviceUtterance(text, finish, rate);
+  }
+  function say(text, onend) {
+    cancelSpeech();
+    speakUtterance(text, onend);
+  }
+  function comboSpeechSegments(combo) {
+    if (settings.format === 'names')
+      return combo.map((move) => ({ kind: 'word', text: phrase(move) }));
+    const segments = [];
+    combo.forEach((move) => {
+      if (move === 'jab feint') {
+        segments.push({ kind: 'mixed', text: 'One feint', endsWith: 'word' });
+        return;
+      }
+      const targeted =
+        typeof move === 'string' && (move.startsWith('body ') || move.startsWith('head '));
+      if (typeof move === 'number' || targeted) {
+        const targetBreak = [' ', ', ', '; ', '... '][settings.targetGap] || ' ',
+          text =
+            typeof move === 'number'
+              ? String(move)
+              : move.slice(-1) + targetBreak + (move.startsWith('body ') ? 'body' : 'head'),
+          last = segments[segments.length - 1];
+        if (last && last.comboSequence) {
+          last.text += ' ' + text;
+          last.kind = last.kind === 'mixed' || targeted ? 'mixed' : 'number';
+          last.endsWith = targeted ? 'word' : 'number';
+        } else
+          segments.push({
+            kind: targeted ? 'mixed' : 'number',
+            text,
+            comboSequence: true,
+            endsWith: targeted ? 'word' : 'number',
+          });
+      } else segments.push({ kind: 'word', text: phrase(move), endsWith: 'word' });
+    });
+    return segments;
+  }
+  function sayCombo(combo, { cancel = true, onend } = {}) {
+    if (cancel) cancelSpeech();
+    const sequence = speechSequence,
+      numberRate = 1.485 + (settings.speechRate - 5) * 0.14,
+      wordRate = 0.9 + (settings.wordSpeechRate - 1) * 0.1,
+      segments = comboSpeechSegments(combo).map((segment) => ({
+        ...segment,
+        rate:
+          segment.kind === 'number'
+            ? numberRate
+            : segment.kind === 'mixed'
+              ? (numberRate + wordRate) / 2
+              : wordRate,
+      }));
+    const speakNext = (index) => {
+      if (sequence !== speechSequence) return;
+      if (index >= segments.length) {
+        if (onend) onend();
+        return;
+      }
+      const segment = segments[index];
+      speakUtterance(
+        segment.text,
+        () => {
+          if (sequence !== speechSequence) return;
+          const next = segments[index + 1],
+            delay = next?.kind === 'word' && segment.endsWith === 'word' ? settings.wordMoveGap : 0;
+          if (delay) speechTimers.push(setTimeout(() => speakNext(index + 1), delay));
+          else speakNext(index + 1);
+        },
+        segment.rate,
+      );
+    };
+    speakNext(0);
+  }
+  function beginComboCadence() {
+    clearTimeout(comboTick);
+    comboTick = setTimeout(
+      () => newCombo(true),
+      (activeFocusedDrill() ? focusedDelay() : cadence()) * 1000,
+    );
+  }
+  function resumeWorkoutAfterSpeechSettingChange() {
+    if (!running || phase !== 'work') return;
+    if (roundAnnouncementActive) {
+      announceRound();
+      return;
+    }
+    if (punchOutActive) return;
+    clearTimeout(comboTick);
+    comboTick = setTimeout(() => {
+      if (running && phase === 'work') newCombo(true);
+    }, 250);
+  }
+  function maybeAdvanceBlock() {
+    if (settings.structured === 'off' || phase !== 'work') return;
+    const next = Math.min(
+      (blockPlan[round]?.length || 1) - 1,
+      Math.floor((val('roundTime') - time) / +settings.structured),
+    );
+    if (next === blockIndex) return;
+    blockIndex = next;
+    clearTimeout(comboTick);
+    repeatLeft = 0;
+    const label = activeFocuses().map(focusName).join(' and ') || 'Open boxing',
+      resume = () => {
+        if (running && phase === 'work') newCombo(true);
+      };
+    if (!speechAvailable()) resume();
+    else say(label, resume);
+    render();
+  }
+  function finishRoundAnnouncement() {
+    if (!roundAnnouncementActive) return;
+    roundAnnouncementActive = false;
+    if (!running || phase !== 'work') return;
+    startDing(() => {
+      if (!running || phase !== 'work') return;
+      comboVisible = true;
+      renderCombo();
+      clearInterval(tick);
+      tick = setInterval(step, 1000);
+      if (activeFocusedDrill()) announceFocusedAssignment();
+      else deliverCombo(current, { cancel: false });
+    });
+  }
+  function announceRound() {
+    const drill = activeFocusedDrill(),
+      focus = activeFocuses().map(focusName).join(' and '),
+      message = settings.endlessMode
+        ? 'Level ' + round + (focus ? '. ' + focus : '') + '.'
+        : drill && round === 1
+          ? 'Round 1. ' + drill.name + '. ' + drill.instructions
+          : 'Round ' + round + (drill ? '' : focus ? '. ' + focus : '') + '.';
+    roundAnnouncementActive = true;
+    comboVisible = false;
+    renderCombo();
+    if (!speechAvailable()) {
+      finishRoundAnnouncement();
+      return;
+    }
+    say(message, finishRoundAnnouncement);
+  }
+  function activateRound() {
+    phase = 'work';
+    time = val('roundTime');
+    blockIndex = 0;
+    running = true;
+    comboVisible = false;
+    betweenCue = '';
+    pendingMovement = '';
+    punchOutActive = false;
+    punchOutUntil = -1;
+    if (settings.endlessMode) {
+      roundUsed.clear();
+      planEndlessRoundFocus(round);
+    }
+    const planned = focusPlan[round] || [],
+      requested = planned.includes('punchout30') ? 30 : planned.includes('punchout15') ? 15 : 0,
+      duration = Math.min(requested, Math.max(5, val('roundTime') - 10));
+    punchOutAt =
+      requested && val('roundTime') > duration + 20
+        ? Math.floor(val('roundTime') * (0.42 + sessionRandom() * 0.25))
+        : -1;
+    newCombo(false);
+    announceRound();
+  }
+  function audioEngine() {
+    try {
+      // Coach callouts are brief prompts, not persistent media playback. Classifying
+      // them as transient lets supporting platforms avoid treating the workout like
+      // a music session while leaving unsupported browsers on their normal path.
+      if (!audioSessionClassified) {
+        audioSessionClassified = true;
+        if ('audioSession' in navigator) {
+          try {
+            navigator.audioSession.type = 'transient';
+          } catch (error) {
+            console.debug('Transient audio sessions are unavailable.', error);
+          }
+        }
+      }
+      const AudioEngine = window.AudioContext || window.webkitAudioContext;
+      if (!AudioEngine) return null;
+      if (!audioContext || audioContext.state === 'closed') audioContext = new AudioEngine();
+      if (audioContext.state !== 'running') audioContext.resume().catch(() => {});
+      return audioContext;
+    } catch (e) {
+      return null;
+    }
+  }
+  function unlockAudio() {
+    if (settings.voiceSource === 'bundled') bundledSpeech.unlock();
+    const a = audioEngine();
+    if (!a) return;
+    try {
+      const source = a.createBufferSource(),
+        gain = a.createGain();
+      source.buffer = a.createBuffer(1, 1, a.sampleRate);
+      gain.gain.value = 0;
+      source.connect(gain);
+      gain.connect(a.destination);
+      source.start();
+    } catch (e) {}
+  }
+  function beep(freq = 720, dur = 0.11) {
+    if (settings.volume <= 0) return;
+    try {
+      const a = audioEngine();
+      if (!a) return;
+      const o = a.createOscillator(),
+        g = a.createGain();
+      o.connect(g);
+      g.connect(a.destination);
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.12 * (settings.volume / 100), a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+      o.start();
+      o.stop(a.currentTime + dur);
+    } catch (e) {}
+  }
+  function soundLevel(relative) {
+    return (settings.volume / 100) * (relative / 100);
+  }
+  function clapper() {
+    if (settings.volume <= 0) return;
+    try {
+      const a = audioEngine();
+      if (!a) return;
+      const master = a.createGain(),
+        compressor = a.createDynamicsCompressor(),
+        style =
+          settings.warningSound === 'sharp' ? 1.22 : settings.warningSound === 'deep' ? 0.76 : 1,
+        pitchScale = style * (settings.warningPitch / 100),
+        hit = (when, pitch) => {
+          const length = Math.ceil(a.sampleRate * 0.105),
+            buffer = a.createBuffer(1, length, a.sampleRate),
+            data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++)
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 1.3);
+          const noise = a.createBufferSource(),
+            high = a.createBiquadFilter(),
+            band = a.createBiquadFilter(),
+            ng = a.createGain();
+          noise.buffer = buffer;
+          high.type = 'highpass';
+          high.frequency.value = 330 * pitchScale;
+          band.type = 'bandpass';
+          band.frequency.value = pitch * pitchScale;
+          band.Q.value = 0.42;
+          ng.gain.setValueAtTime(1, when);
+          ng.gain.exponentialRampToValueAtTime(0.001, when + 0.105);
+          noise.connect(high);
+          high.connect(band);
+          band.connect(ng);
+          ng.connect(master);
+          noise.start(when);
+          const knock = a.createOscillator(),
+            kg = a.createGain();
+          knock.type = 'square';
+          knock.frequency.setValueAtTime(pitch * 0.5 * pitchScale, when);
+          knock.frequency.exponentialRampToValueAtTime(175 * pitchScale, when + 0.075);
+          kg.gain.setValueAtTime(0.7, when);
+          kg.gain.exponentialRampToValueAtTime(0.001, when + 0.085);
+          knock.connect(kg);
+          kg.connect(master);
+          knock.start(when);
+          knock.stop(when + 0.09);
+        };
+      compressor.threshold.value = -14;
+      compressor.ratio.value = 18;
+      master.gain.value = 0.76 * soundLevel(settings.warningVolume);
+      master.connect(compressor);
+      compressor.connect(a.destination);
+      for (let i = 0; i < settings.warningHits; i++)
+        hit(a.currentTime + (i * settings.warningSpacing) / 1000, i % 2 ? 1250 : 1500);
+    } catch (e) {}
+  }
+  function buzzer(relative = settings.warningVolume, duration = 0.7, pitch = 100) {
+    if (settings.volume <= 0) return;
+    try {
+      const a = audioEngine();
+      if (!a) return;
+      const master = a.createGain(),
+        compressor = a.createDynamicsCompressor(),
+        now = a.currentTime;
+      master.gain.value = 0.38 * soundLevel(relative);
+      master.connect(compressor);
+      compressor.connect(a.destination);
+      [185, 370, 555].forEach((freq, i) => {
+        const o = a.createOscillator(),
+          g = a.createGain();
+        o.type = i ? 'square' : 'sawtooth';
+        o.frequency.value = (freq * pitch) / 100;
+        g.gain.value = 1 / (i + 1);
+        o.connect(g);
+        g.connect(master);
+        o.start(now);
+        o.stop(now + duration);
+      });
+      master.gain.setValueAtTime(master.gain.value, now);
+      master.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    } catch (e) {}
+  }
+  function playWarning() {
+    clapper();
+  }
+  function bellTone(
+    style = 'boxing',
+    relative = settings.roundEndVolume,
+    pitch = settings.roundEndPitch,
+    decay = settings.roundEndDecay,
+  ) {
+    if (settings.volume <= 0) return;
+    try {
+      const a = audioEngine();
+      if (!a) return;
+      const master = a.createGain(),
+        compressor = a.createDynamicsCompressor(),
+        now = a.currentTime,
+        partials =
+          style === 'classic'
+            ? [
+                [660, 1],
+                [1320, 0.52],
+                [1980, 0.28],
+                [2700, 0.14],
+              ]
+            : [
+                [505, 1],
+                [815, 0.7],
+                [1195, 0.46],
+                [1665, 0.31],
+                [2340, 0.2],
+                [3170, 0.11],
+              ],
+        duration = decay / 1000;
+      master.gain.value = 0.34 * soundLevel(relative);
+      master.connect(compressor);
+      compressor.connect(a.destination);
+      partials.forEach(([freq, level], i) => {
+        const o = a.createOscillator(),
+          g = a.createGain();
+        o.type = i < 2 ? 'triangle' : 'sine';
+        o.frequency.value = (freq * pitch) / 100;
+        g.gain.setValueAtTime(level, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.2, duration - i * 0.06));
+        o.connect(g);
+        g.connect(master);
+        o.start(now);
+        o.stop(now + duration);
+      });
+      const length = Math.ceil(a.sampleRate * 0.025),
+        buffer = a.createBuffer(1, length, a.sampleRate),
+        data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+      const strike = a.createBufferSource(),
+        sg = a.createGain();
+      strike.buffer = buffer;
+      sg.gain.setValueAtTime(0.7, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+      strike.connect(sg);
+      sg.connect(master);
+      strike.start(now);
+    } catch (e) {}
+  }
+  function playConfiguredHit(prefix) {
+    const style = settings[prefix + 'Sound'],
+      volume = settings[prefix + 'Volume'],
+      pitch = settings[prefix + 'Pitch'],
+      decay = settings[prefix + 'Decay'];
+    if (style === 'buzzer') buzzer(volume, decay / 1000, pitch);
+    else bellTone(style === 'classic' ? 'classic' : 'boxing', volume, pitch, decay);
+  }
+  function playConfiguredSequence(prefix, onend) {
+    playConfiguredHit(prefix);
+    const hits = settings[prefix + 'Hits'],
+      spacing = settings[prefix + 'Spacing'],
+      decay = settings[prefix + 'Decay'];
+    for (let i = 1; i < hits; i++)
+      soundTimers.push(setTimeout(() => playConfiguredHit(prefix), i * spacing));
+    if (onend) soundTimers.push(setTimeout(onend, (hits - 1) * spacing + decay + 120));
+  }
+  function startDing(onend) {
+    playConfiguredSequence('roundStart', onend);
+  }
+  function playRoundEndSequence(onend) {
+    playConfiguredSequence('roundEnd', onend);
+  }
+  function roundEndBell(onend) {
+    playRoundEndSequence(onend);
+  }
+  // Workout rendering and phase control.
+  const renderedMarkup = new WeakMap();
+  function setHtmlIfChanged(element, markup) {
+    if (renderedMarkup.get(element) === markup) return;
+    element.innerHTML = markup;
+    renderedMarkup.set(element, markup);
+  }
+  function renderClock(clockText) {
+    const timer = $('#timer'),
+      characters = [...clockText],
+      slots = [...timer.children],
+      validSlots =
+        slots.length === characters.length &&
+        slots.every((slot, index) =>
+          slot.classList.contains(characters[index] === ':' ? 'timer-colon' : 'timer-digit'),
+        );
+    if (!validSlots) {
+      timer.innerHTML = characters
+        .map(
+          (character) =>
+            '<span class="' +
+            (character === ':' ? 'timer-colon' : 'timer-digit') +
+            '">' +
+            character +
+            '</span>',
+        )
+        .join('');
+    } else {
+      slots.forEach((slot, index) => {
+        if (slot.textContent !== characters[index]) slot.textContent = characters[index];
+      });
+    }
+    timer.setAttribute('aria-label', clockText);
+  }
+  function render() {
+    syncWakeLock();
+    document.body.dataset.phase = phase;
+    document.body.classList.toggle('high-contrast', !!settings.highContrast);
+    document.body.classList.toggle('white-outline-text', !!settings.whiteOutlineText);
+    document.body.classList.toggle('show-fullscreen-button', !!settings.showFullscreen);
+    syncWorkoutLayout();
+    const legacyBrand = settings.brandLayout === 'legacy';
+    document.body.classList.toggle('legacy-brand', legacyBrand);
+    document.body.classList.toggle('circular-header-icon', settings.headerIconShape === 'circle');
+    document.body.classList.toggle('compact-round-labels', !!settings.compactRoundLabels);
+    const selectedIconTheme =
+        iconThemes.get(settings.appIconTheme) || createIconTheme(settings.appIconTheme),
+      activeIconTheme = legacyBrand ? selectedIconTheme : createIconTheme('default'),
+      usesDefaultIcon = activeIconTheme.id === 'default',
+      brandIcon = $('#brandIcon'),
+      brandIconSource = legacyBrand
+        ? selectedIconTheme.root + '/icon.png'
+        : 'assets/icons/Header-icon.webp',
+      browserIconSource = usesDefaultIcon
+        ? 'favicon-v2.png'
+        : activeIconTheme.root + '/icon.png?v=2',
+      appleTouchIconSource = usesDefaultIcon
+        ? 'apple-touch-icon-v2.png'
+        : activeIconTheme.root + '/apple-touch-icon.png?v=2';
+    if (brandIcon.getAttribute('src') !== brandIconSource) brandIcon.src = brandIconSource;
+    brandIcon.alt = legacyBrand ? '' : 'Cornerwork';
+    $('#appIconSettingRow').hidden = !legacyBrand;
+    if ($('#browserIcon').getAttribute('href') !== browserIconSource)
+      $('#browserIcon').href = browserIconSource;
+    if ($('#appleTouchIcon').getAttribute('href') !== appleTouchIconSource)
+      $('#appleTouchIcon').href = appleTouchIconSource;
+    if ($('#appManifest').getAttribute('href') !== activeIconTheme.manifest)
+      $('#appManifest').href = activeIconTheme.manifest;
+    document.documentElement.style.setProperty(
+      '--button-text',
+      'rgb(255 255 255 / ' +
+        Math.min(100, Math.max(65, +settings.buttonTextBrightness || 98)) +
+        '%)',
+    );
+    document.documentElement.style.setProperty(
+      '--red',
+      { red: '#ff3b30', orange: '#ff7a1a', blue: '#438cff', green: '#24b86a', purple: '#9b6cff' }[
+        settings.accentColor
+      ] || '#ff3b30',
+    );
+    const workoutLocked = !['ready', 'complete'].includes(phase);
+    $('#setup').classList.toggle('workout-locked', workoutLocked);
+    $$('#setup button:not(.close),#setup input,#setup select').forEach(
+      (el) => (el.disabled = workoutLocked || !!el.closest('.config-locked')),
+    );
+    const clockText = fmt(time);
+    renderClock(clockText);
+    $('#comboTotal').textContent = comboTotal;
+    $('#moveTotal').textContent = moveTotal;
+    $('#workoutLeft').textContent = settings.endlessMode
+      ? ''
+      : 'Workout time left: ' + totalFmt(workoutRemaining());
+    $('#workoutLeft').style.display =
+      !settings.endlessMode && settings.showTimeLeft ? 'block' : 'none';
+    const warmup = val('warmupTime'),
+      work = val('rounds') * val('roundTime'),
+      rest = restTotal(),
+      variedRest =
+        Array.isArray(settings.workout.restSchedule) && settings.workout.restSchedule.length;
+    $('#totalTime').textContent = totalFmt(warmup + work + rest);
+    $('#totalDetail').textContent =
+      totalFmt(warmup) +
+      ' warmup + ' +
+      totalFmt(work) +
+      ' work + ' +
+      totalFmt(rest) +
+      (variedRest ? ' varied rest' : ' rest');
+    $('#stage').className =
+      'stage ' +
+      (phase === 'warmup'
+        ? 'warming'
+        : phase === 'rest'
+          ? 'resting'
+          : phase === 'complete'
+            ? 'complete'
+            : punchOutActive
+              ? 'punchout'
+              : '');
+    $('#phase').textContent = settings.endlessMode
+      ? phase === 'warmup'
+        ? 'Warmup'
+        : phase === 'rest'
+          ? 'Level ' + round + ' cleared'
+          : phase === 'complete'
+            ? 'Endless run complete'
+            : phase === 'ready'
+              ? 'Endless mode'
+              : 'Level ' + round
+      : phase === 'warmup'
+        ? 'Warmup'
+        : phase === 'rest'
+          ? restAfterRound(round) > val('restTime')
+            ? 'Long recovery'
+            : 'Rest and reset'
+          : phase === 'complete'
+            ? 'Workout complete'
+            : 'Round ' + round + ' of ' + val('rounds');
+    const action = running
+        ? 'Pause'
+        : phase === 'complete'
+          ? 'Start again'
+          : phase === 'ready'
+            ? 'Start round'
+            : 'Resume',
+      showKeys = settings.shortcutLabels,
+      sc = settings.shortcuts,
+      canHoldRestart = !running && !['ready', 'complete'].includes(phase),
+      holdAction = settings.endlessMode
+        ? 'Hold to end run: ' + pointsLabel(scoreTotal)
+        : 'Hold to restart',
+      holdContent = settings.endlessMode
+        ? 'Hold to end run: <strong>' + pointsLabel(scoreTotal) + '</strong>'
+        : holdAction,
+      meta =
+        (showKeys ? '<span class="keycap">' + displayKey(sc.start) + '</span>' : '') +
+        (canHoldRestart ? '<span class="hold-restart">' + holdContent + '</span>' : '');
+    setHtmlIfChanged(
+      $('#start'),
+      '<span>' +
+        action +
+        '</span>' +
+        (meta ? '<span class="primary-meta">' + meta + '</span>' : ''),
+    );
+    $('#start').classList.toggle('restart-ready', canHoldRestart);
+    $('#start').classList.toggle('is-pause', running);
+    $('#start').classList.toggle('is-resume', canHoldRestart);
+    $('#start').setAttribute(
+      'aria-label',
+      canHoldRestart ? 'Resume workout. ' + holdAction : action,
+    );
+    setHtmlIfChanged(
+      $('#restart'),
+      uiIcon('arrow-left', 'control-icon') +
+        (showKeys ? '<span class="keycap">' + displayKey(sc.restart) + '</span>' : ''),
+    );
+    setHtmlIfChanged(
+      $('#skip'),
+      (showKeys ? '<span class="keycap">' + displayKey(sc.next) + '</span>' : '') +
+        uiIcon('arrow-right', 'control-icon'),
+    );
+    setHtmlIfChanged(
+      $('.keys'),
+      '<kbd>' +
+        displayKey(sc.start) +
+        '</kbd><span>Start or pause</span><kbd>' +
+        displayKey(sc.next) +
+        '</kbd><span>Next phase</span><kbd>' +
+        displayKey(sc.restart) +
+        '</kbd><span>Previous phase</span><kbd>' +
+        displayKey(sc.mute) +
+        '</kbd><span>Mute voice</span>',
+    );
+    if (phase === 'ready') {
+      $('#combo').textContent = 'Workout ready';
+      $('#comboNumbers').style.display = 'none';
+    } else if (phase === 'warmup') {
+      $('#combo').textContent = 'Get ready';
+      $('#comboNumbers').style.display = 'none';
+    } else if (phase === 'rest' || phase === 'complete') {
+      $('#combo').textContent = '';
+      $('#comboNumbers').textContent = '';
+      $('#comboNumbers').style.display = 'none';
+    }
+    const profile = endlessLevelProfile(),
+      summary = settings.endlessMode
+        ? [
+            profile.skill,
+            'Up to ' + profile.maxMoves + ' moves',
+            fmt(profile.restTime) + ' next rest',
+          ]
+        : [
+            settings.trainingMode === 'bag'
+              ? 'Bag'
+              : settings.trainingMode === 'shadow'
+                ? 'Shadowboxing'
+                : 'General',
+            settings.skill,
+            settings.complexity + ' complexity',
+          ];
+    if (!settings.endlessMode && settings.progressiveCombos)
+      summary.push('Progressive combinations');
+    if (activeFocuses().length) summary.push(...activeFocuses().map(focusName));
+    if (settings.structured !== 'off' && Object.keys(blockPlan).length) {
+      summary.push(settings.structured + ' sec blocks');
+      if (phase === 'work') {
+        const size = +settings.structured,
+          totalBlocks = blockPlan[round]?.length || 1,
+          elapsed = val('roundTime') - time,
+          left = Math.max(0, Math.min(time, (blockIndex + 1) * size - elapsed));
+        summary.push(
+          'Block ' + (blockIndex + 1) + ' of ' + totalBlocks + ' · ' + fmt(left) + ' left',
+        );
+      }
+    }
+    setHtmlIfChanged(
+      $('#summary'),
+      summary
+        .map(
+          (x) =>
+            '<span class="summary-pill ' +
+            (summary.indexOf(x) > 2 ? 'focus-label' : '') +
+            '">' +
+            x +
+            '</span>',
+        )
+        .join(''),
+    );
+    const total = val('rounds'),
+      planVisible = phase !== 'ready' && Object.keys(focusPlan).length > 0,
+      warmupPip =
+        val('warmupTime') > 0
+          ? '<span class="phase-pip warmup-pip ' +
+            (phase === 'warmup' ? 'current' : '') +
+            '" role="img" aria-label="Warmup"></span>'
+          : '';
+    $('#timeline').style.gridTemplateColumns = settings.endlessMode
+      ? 'repeat(5,minmax(0,1fr))'
+      : '';
+    setHtmlIfChanged(
+      $('#timeline'),
+      settings.endlessMode
+        ? warmupPip +
+            Array.from({ length: 5 }, (_, i) => Math.max(1, round - 2) + i)
+              .map(
+                (level) =>
+                  '<span class="round-marker endless-level-marker"><span class="round-pip ' +
+                  (level < round || (level === round && phase === 'rest')
+                    ? 'done'
+                    : level === round && phase === 'work'
+                      ? 'current'
+                      : '') +
+                  '"><span class="round-focus-label">Lvl ' +
+                  level +
+                  '</span></span></span>',
+              )
+              .join('')
+        : warmupPip +
+            Array.from({ length: total }, (_, i) => {
+              const r = i + 1,
+                roundFocuses = planVisible && focusPlan[r] ? focusPlan[r] : [],
+                focus = roundFocuses.map(focusName).join(' + '),
+                shortFocus = roundFocuses.map(shortFocusName).join(' + '),
+                done = r < round || (r === round && (phase === 'rest' || phase === 'complete')),
+                current = r === round && phase === 'work',
+                resting = r === round && phase === 'rest' && r < total;
+              return (
+                '<span class="round-marker"><span class="round-pip ' +
+                (done ? 'done' : current ? 'current' : '') +
+                '"><span class="round-focus-label" title="' +
+                focus +
+                '"><span class="round-focus-full">' +
+                focus +
+                '</span><span class="round-focus-short">' +
+                shortFocus +
+                '</span></span></span></span>' +
+                (resting
+                  ? '<span class="phase-pip rest-pip current" role="img" aria-label="Rest period"></span>'
+                  : '')
+              );
+            }).join(''),
+    );
+    if (phase === 'complete' && !completionReported) {
+      completionReported = true;
+      setTimeout(
+        () =>
+          window.dispatchEvent(
+            new CustomEvent('cornerwork-complete', {
+              detail: {
+                date: Date.now(),
+                startedAt: workoutStartedAt || Date.now(),
+                duration: activeSeconds,
+                plannedDuration: settings.endlessMode
+                  ? activeSeconds
+                  : val('warmupTime') + val('rounds') * val('roundTime') + restTotal(),
+                rounds: settings.endlessMode ? endlessLevelsCompleted : val('rounds'),
+                combos: comboTotal,
+                moves: moveTotal,
+                points: scoreTotal,
+                focuses: [...new Set(Object.values(focusPlan).flat())].map(focusName),
+                mode: settings.endlessMode ? 'Endless' : settings.trainingMode,
+                skill: settings.endlessMode ? endlessLevelProfile().skill : settings.skill,
+              },
+            }),
+          ),
+        0,
+      );
+    }
+  }
+  function clear() {
+    clearInterval(tick);
+    clearInterval(comboTick);
+    soundTimers.forEach(clearTimeout);
+    soundTimers = [];
+    tick = comboTick = null;
+  }
+  function start() {
+    unlockAudio();
+    if (phase === 'ready' && !available().length) {
+      $('#combo').textContent = 'Select at least one combo';
+      $('#comboNumbers').style.display = 'none';
+      return;
+    }
+    if (phase === 'complete') {
+      round = 1;
+      phase = 'ready';
+      time = val('roundTime');
+      newCombo(false);
+    }
+    if (phase === 'ready') {
+      comboTotal = 0;
+      moveTotal = 0;
+      scoreTotal = 0;
+      endlessLevelsCompleted = 0;
+      completionReported = false;
+      workoutStartedAt = Date.now();
+      activeSeconds = 0;
+      combosSinceCue = 0;
+      lastKey = '';
+      focusedAssignment = null;
+      focusedAssignmentIndex = -1;
+      focusedAssignmentDeck = [];
+      focusedAssignmentDrillId = '';
+      betweenCue = '';
+      pendingMovement = '';
+      resetSessionRandom();
+      resetEndlessFocuses();
+      buildFocusPlan();
+      roundUsed.clear();
+      repeatLeft = 0;
+      if (val('warmupTime') > 0) {
+        phase = 'warmup';
+        time = val('warmupTime');
+        say('Warmup. Get ready.');
+        beep(650, 0.2);
+      } else {
+        comboVisible = false;
+        planEndlessRoundFocus(round);
+        newCombo(false);
+        phase = 'work';
+        time = val('roundTime');
+        beep(850, 0.25);
+      }
+    }
+    running = !running;
+    clear();
+    if (running) {
+      if (phase === 'work') {
+        if (comboVisible) {
+          tick = setInterval(step, 1000);
+          beginComboCadence();
+        } else if (!roundAnnouncementActive) announceRound();
+      } else tick = setInterval(step, 1000);
+    } else {
+      cancelSpeech();
+      roundAnnouncementActive = false;
+    }
+    render();
+  }
+  function step() {
+    activeSeconds++;
+    time--;
+    if (phase === 'work' && time > 0 && punchOutAt >= 0 && time === punchOutAt) {
+      const planned = focusPlan[round] || [],
+        duration = planned.includes('punchout30') ? 30 : 15;
+      punchOutActive = true;
+      punchOutUntil = Math.max(1, time - duration);
+      clearInterval(comboTick);
+      const beginBurst = () => {
+        if (running && phase === 'work') {
+          newCombo(true);
+          comboTick = setInterval(() => newCombo(true), 2000);
+        }
+      };
+      if (speechAvailable()) say('Punch out', beginBurst);
+      else beginBurst();
+    }
+    if (phase === 'work' && punchOutActive && time === punchOutUntil) {
+      punchOutActive = false;
+      clearInterval(comboTick);
+      const endBurst = () => {
+        if (running && phase === 'work') beginComboCadence();
+      };
+      if (speechAvailable()) say('Back to boxing', endBurst);
+      else endBurst();
+    }
+    if (phase === 'work' && time > 0 && settings.clapperEnabled && time === +settings.clapperTime) {
+      playWarning();
+    }
+    if (time <= 0) {
+      clear();
+      running = false;
+      if (phase === 'warmup') activateRound();
+      else if (phase === 'work') {
+        comboVisible = false;
+        betweenCue = '';
+        pendingMovement = '';
+        punchOutActive = false;
+        const nextRest = restAfterRound(round),
+          restCall = nextRest > val('restTime') ? 'Long recovery' : 'Rest';
+        if (!settings.endlessMode && round >= val('rounds')) {
+          phase = 'complete';
+          time = 0;
+          roundEndBell(() => say('Workout complete. Great work.'));
+        } else if (nextRest > 0) {
+          if (settings.endlessMode) endlessLevelsCompleted = round;
+          phase = 'rest';
+          time = nextRest;
+          running = true;
+          roundEndBell(() =>
+            say(restCall, () => {
+              if (settings.recoveryInstructions && running && phase === 'rest')
+                say(
+                  (settings.endlessMode ? endlessRecoveryCues : recoveryCues)[
+                    Math.floor(
+                      sessionRandom() *
+                        (settings.endlessMode ? endlessRecoveryCues.length : recoveryCues.length),
+                    )
+                  ],
+                );
+            }),
+          );
+          tick = setInterval(step, 1000);
+        } else {
+          roundEndBell(() => {
+            round++;
+            activateRound();
+          });
+        }
+      } else {
+        round++;
+        activateRound();
+      }
+    } else maybeAdvanceBlock();
+    render();
+  }
+  function restart() {
+    if (settings.endlessMode) return;
+    if (phase === 'ready') return;
+    clear();
+    cancelSpeech();
+    roundAnnouncementActive = false;
+    comboVisible = true;
+    repeatLeft = 0;
+    if (phase === 'warmup') {
+      running = false;
+      phase = 'ready';
+      round = 1;
+      time = val('roundTime');
+      newCombo(false);
+    } else if (phase === 'work' && round === 1 && val('warmupTime') > 0) {
+      running = true;
+      phase = 'warmup';
+      time = val('warmupTime');
+      comboVisible = false;
+      say('Warmup. Get ready.');
+      beep(650, 0.2);
+      tick = setInterval(step, 1000);
+    } else if (phase === 'work' && round === 1) {
+      running = false;
+      phase = 'ready';
+      time = val('roundTime');
+      newCombo(false);
+    } else if (phase === 'work') {
+      round--;
+      phase = 'rest';
+      time = restAfterRound(round);
+      running = true;
+      comboVisible = false;
+      tick = setInterval(step, 1000);
+    } else if (phase === 'rest') {
+      activateRound();
+    } else if (phase === 'complete') {
+      round = settings.endlessMode ? 1 : val('rounds');
+      activateRound();
+    }
+    render();
+  }
+  function resetWorkout() {
+    clear();
+    cancelSpeech();
+    running = false;
+    phase = 'ready';
+    round = 1;
+    time = val('roundTime');
+    repeatLeft = 0;
+    comboTotal = 0;
+    moveTotal = 0;
+    scoreTotal = 0;
+    roundUsed.clear();
+    focusPlan = {};
+    blockPlan = {};
+    blockIndex = 0;
+    focusedAssignmentDeck = [];
+    focusedAssignment = null;
+    focusedAssignmentIndex = -1;
+    focusedAssignmentDrillId = '';
+    lastKey = '';
+    betweenCue = '';
+    pendingMovement = '';
+    comboVisible = true;
+    roundAnnouncementActive = false;
+    punchOutActive = false;
+    workoutStartedAt = 0;
+    activeSeconds = 0;
+    completionReported = false;
+    endlessLevelsCompleted = 0;
+    resetEndlessFocuses();
+    newCombo(false);
+    render();
+  }
+  function endEndlessWorkout() {
+    if (!settings.endlessMode || ['ready', 'complete'].includes(phase)) return;
+    clear();
+    cancelSpeech();
+    running = false;
+    phase = 'complete';
+    time = 0;
+    comboVisible = false;
+    roundAnnouncementActive = false;
+    betweenCue = '';
+    pendingMovement = '';
+    render();
+    roundEndBell(() => say('Endless run complete. ' + pointsLabel(scoreTotal) + '.'));
+  }
+  function cancelPrimaryHold() {
+    clearTimeout(primaryHoldTimer);
+    primaryHoldTimer = null;
+    $('#start').classList.remove('holding');
+  }
+  function startPrimaryHold() {
+    if (running || ['ready', 'complete'].includes(phase) || primaryHoldTimer) return;
+    primaryHoldTriggered = false;
+    clearTimeout(primaryHoldResetTimer);
+    $('#start').classList.add('holding');
+    primaryHoldTimer = setTimeout(() => {
+      primaryHoldTimer = null;
+      primaryHoldTriggered = true;
+      $('#start').classList.remove('holding');
+      if (settings.endlessMode) endEndlessWorkout();
+      else resetWorkout();
+      primaryHoldResetTimer = setTimeout(() => (primaryHoldTriggered = false), 700);
+    }, 1200);
+  }
+  function nextAction() {
+    if (settings.endlessMode) return;
+    if (phase === 'ready' || phase === 'complete') return;
+    clear();
+    cancelSpeech();
+    roundAnnouncementActive = false;
+    comboVisible = false;
+    repeatLeft = 0;
+    if (phase === 'warmup') {
+      round = 1;
+      activateRound();
+    } else if (phase === 'rest') {
+      round++;
+      activateRound();
+    } else if (
+      phase === 'work' &&
+      (settings.endlessMode || round < val('rounds')) &&
+      restAfterRound(round) > 0
+    ) {
+      phase = 'rest';
+      time = restAfterRound(round);
+      running = true;
+      tick = setInterval(step, 1000);
+    } else if (phase === 'work' && (settings.endlessMode || round < val('rounds'))) {
+      round++;
+      activateRound();
+    } else {
+      running = false;
+      phase = 'complete';
+      time = 0;
+      say('Workout complete. Great work.');
+    }
+    render();
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('cornerwork-settings'));
+    if (saved) {
+      settings = {
+        ...settings,
+        ...saved,
+        shortcuts: { ...settings.shortcuts, ...(saved.shortcuts || {}) },
+        workout: { ...settings.workout, ...(saved.workout || {}) },
+      };
+      if ('mobileViewLocked' in settings || 'mobileLockedLayout' in settings) {
+        delete settings.mobileViewLocked;
+        delete settings.mobileLockedLayout;
+        saveSettings();
+      }
+      if (!saved.brandLayoutHeaderV3) {
+        settings.brandLayout = 'default';
+        settings.brandLayoutHeaderV3 = true;
+        delete settings.brandLayoutDefaultV2;
+        saveSettings();
+      }
+      if ('mobileClockLift' in settings || 'mobileClockPositionV2' in settings) {
+        delete settings.mobileClockLift;
+        delete settings.mobileClockPositionV2;
+        saveSettings();
+      }
+      if (!saved.speechGapControlsV2) {
+        settings.numberWordGap = 0;
+        settings.wordMoveGap = 90;
+        delete settings.wordGap;
+        settings.speechGapControlsV2 = true;
+        saveSettings();
+      }
+      if (!saved.wordSpeechRateScaleV2) {
+        const oldRate = 0.96 + ((Number(saved.wordSpeechRate) || 5) - 5) * 0.085;
+        settings.wordSpeechRate = Math.min(10, Math.max(1, Math.round(1 + (oldRate - 0.9) / 0.1)));
+        settings.wordSpeechRateScaleV2 = true;
+        saveSettings();
+      }
+      if (!saved.voiceSourceDeviceDefaultV1) {
+        settings.voiceSource = 'device';
+        settings.voiceSourceDeviceDefaultV1 = true;
+        saveSettings();
+      }
+      if (!saved.roundStartDefaultV2) {
+        if (saved.roundStartDecay === 700) settings.roundStartDecay = 1000;
+        settings.roundStartDefaultV2 = true;
+        saveSettings();
+      }
+      if (saved.comboCatalogVersion !== 3) {
+        if (Array.isArray(settings.allowedCombos))
+          settings.allowedCombos = [
+            ...new Set([...settings.allowedCombos, ...bodyComboIds, ...catalogAdditions]),
+          ];
+        settings.comboCatalogVersion = 3;
+        saveSettings();
+      }
+      if ('versusMode' in settings) {
+        delete settings.versusMode;
+        saveSettings();
+      }
+    }
+  } catch (e) {}
+  const clampedNumberWordGap = Math.min(100, Math.max(0, +settings.numberWordGap || 0)),
+    clampedWordMoveGap = Math.min(300, Math.max(0, +settings.wordMoveGap || 0));
+  if (
+    clampedNumberWordGap !== settings.numberWordGap ||
+    clampedWordMoveGap !== settings.wordMoveGap
+  ) {
+    settings.numberWordGap = clampedNumberWordGap;
+    settings.wordMoveGap = clampedWordMoveGap;
+    saveSettings();
+  }
+  if ('showStatus' in settings) {
+    delete settings.showStatus;
+    saveSettings();
+  }
+  if ('leftControls' in settings) {
+    delete settings.leftControls;
+    saveSettings();
+  }
+  if ('colorBlind' in settings) {
+    delete settings.colorBlind;
+    saveSettings();
+  }
+  if ('headerIconStyle' in settings) {
+    delete settings.headerIconStyle;
+    saveSettings();
+  }
+  if (!isIconThemeId(settings.appIconTheme)) {
+    settings.appIconTheme = 'default';
+    saveSettings();
+  }
+  if (settings.headerIconShape === 'rounded') {
+    settings.headerIconShape = 'square';
+    saveSettings();
+  }
+  if (!['square', 'circle'].includes(settings.headerIconShape)) {
+    settings.headerIconShape = 'square';
+    saveSettings();
+  }
+  if (settings.brandLayout === 'compact' || settings.brandLayout === 'large') {
+    settings.brandLayout = 'legacy';
+    saveSettings();
+  }
+  if (!['default', 'legacy'].includes(settings.brandLayout)) {
+    settings.brandLayout = 'default';
+    saveSettings();
+  }
+  if (!['wood', 'sharp', 'deep'].includes(settings.warningSound)) {
+    settings.warningSound = 'wood';
+    settings.warningHits = 2;
+    saveSettings();
+  }
+  const sharedMatch = location.hash.match(/^#workout=([A-Za-z0-9_-]+)$/);
+  if (sharedMatch) {
+    const shared = readShare(sharedMatch[1]);
+    if (shared?.config) {
+      sessionStorage.setItem('cornerwork-pending-shared', JSON.stringify(shared));
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
+  if (settings.punchOuts) {
+    settings.focuses = [
+      ...new Set([
+        ...(settings.focuses || []),
+        Number(settings.punchOutDuration) >= 30 ? 'punchout30' : 'punchout15',
+      ]),
+    ];
+    settings.focusEnabled = 'yes';
+  }
+  if ('punchOuts' in settings || 'punchOutDuration' in settings) {
+    delete settings.punchOuts;
+    delete settings.punchOutDuration;
+    saveSettings();
+  }
+  if (Array.isArray(settings.allowedCombos))
+    locked = new Set(settings.allowedCombos.filter((id) => combos.some((c) => c.id === id)));
+  // Settings controls and interface event wiring.
+  const displayGroup = $$('.settings-group').find(
+    (group) => group.querySelector('h2')?.textContent === 'Display',
+  );
+  if (displayGroup) {
+    displayGroup
+      .querySelector('.settings-tip')
+      ?.insertAdjacentHTML(
+        'beforeend',
+        '<span><strong>Clock font:</strong> Uses a bundled timer font so the clock and colon look the same on every device.</span><span><strong>Workout panel shortcuts:</strong> Shows or hides the full keyboard shortcut reference at the bottom of the workout panel.</span>',
+      );
+    displayGroup.insertAdjacentHTML(
+      'beforeend',
+      '<div class="setting-row"><span>Show shortcuts in workout panel</span><button class="switch" id="sidebarShortcutToggle" aria-label="Show keyboard shortcuts in workout panel" aria-pressed="false"><i></i></button></div>',
+    );
+  }
+  $$('#include .check').forEach((b) =>
+    b.classList.toggle('active', settings.includeTypes.includes(b.dataset.type)),
+  );
+  Object.entries(settings.workout).forEach(([id, value]) => {
+    const el = $('#' + id);
+    if (!el) return;
+    if (el.classList.contains('time-input')) {
+      el.dataset.seconds = value;
+      el.value = fmt(value);
+    } else el.value = value;
+  });
+  time = val('roundTime');
+  [
+    ['shortcutLabels', settings.shortcutLabels],
+    ['sidebarShortcutToggle', settings.sidebarShortcuts],
+    ['showFullscreen', settings.showFullscreen],
+    ['autoLayout', settings.autoLayout],
+    ['compactRoundLabels', settings.compactRoundLabels],
+    ['voice', settings.voice],
+    ['clapperEnabled', settings.clapperEnabled],
+    ['showTimeLeft', settings.showTimeLeft],
+    ['secondary', settings.secondary],
+  ].forEach(([id, on]) => {
+    $('#' + id).classList.toggle('on', !!on);
+    $('#' + id).setAttribute('aria-pressed', String(!!on));
+  });
+  $('#sidebarShortcuts').classList.toggle('hidden', !settings.sidebarShortcuts);
+  function syncIconPicker() {
+    $$('.icon-picker-option').forEach((option) => {
+      const selected = option.dataset.iconTheme === settings.appIconTheme;
+      option.classList.toggle('active', selected);
+      option.setAttribute('aria-checked', String(selected));
+    });
+  }
+  async function initializeIconPicker() {
+    const themes = await loadIconThemes(settings.appIconTheme);
+    iconThemes = new Map(themes.map((theme) => [theme.id, theme]));
+    renderIconThemeOptions($('#iconPickerGrid'), themes);
+    if (!iconThemes.has(settings.appIconTheme)) {
+      settings.appIconTheme = 'default';
+      saveSettings();
+      render();
+    }
+    syncIconPicker();
+  }
+  let iconPickerPromise;
+  $('#openIconPicker').onclick = async () => {
+    iconPickerPromise ||= initializeIconPicker();
+    await iconPickerPromise;
+    syncIconPicker();
+    const modal = $('#iconPickerModal');
+    modal.tabIndex = -1;
+    if (!modal.open) {
+      modal.showModal();
+      modal.focus({ preventScroll: true });
+    }
+  };
+  $('#iconPickerGrid').onclick = (event) => {
+    const option = event.target.closest('.icon-picker-option');
+    if (!option) return;
+    settings.appIconTheme = option.dataset.iconTheme;
+    syncIconPicker();
+    saveSettings();
+    render();
+  };
+  function applyDisplaySizes() {
+    if (!clockFonts[settings.clockFont]) settings.clockFont = displayDefaults.clockFont;
+    document.documentElement.style.setProperty('--clock-font', clockFonts[settings.clockFont]);
+    document.documentElement.style.setProperty(
+      '--mobile-clock-width-limit',
+      mobileClockWidthLimits[settings.clockFont] + 'vw',
+    );
+    document.documentElement.style.setProperty(
+      '--landscape-clock-width-limit',
+      mobileClockWidthLimits[settings.clockFont] / 2 + 'cqi',
+    );
+    document.documentElement.style.setProperty('--clock-scale', settings.clockSize / 100);
+    document.documentElement.style.setProperty('--callout-scale', settings.calloutSize / 100);
+    $('#clockFont').value = settings.clockFont;
+    $('#clockFont')._syncCustomSelect?.();
+    $('#clockSize').value = settings.clockSize;
+    $('#clockSizeValue').textContent = settings.clockSize + '%';
+    $('#calloutSize').value = settings.calloutSize;
+    $('#calloutSizeValue').textContent = settings.calloutSize + '%';
+    fitWorkoutToViewport();
+  }
+  function syncWorkoutLayout() {
+    const viewport = $('.workout');
+    const mobile = window.matchMedia('(pointer: coarse) and (max-width: 1100px)').matches;
+    const layout = mobile
+      ? window.matchMedia('(orientation: landscape)').matches
+        ? 'landscape'
+        : 'standard'
+      : settings.autoLayout
+        ? viewport && viewport.clientWidth >= 760 && viewport.clientHeight >= 480
+          ? 'landscape'
+          : 'standard'
+        : settings.displayMode;
+    document.body.classList.toggle('mobile-workout', mobile);
+    document.body.classList.toggle('compact-workout', layout === 'compact');
+    document.body.classList.toggle('landscape-workout', layout === 'landscape');
+    document.body.classList.toggle(
+      'landscape-reverse',
+      layout === 'landscape' && !mobile && settings.landscapeSide === 'clock-right',
+    );
+    $('#landscapeSideRow').hidden = layout !== 'landscape';
+    const group = $('.segmented[data-setting="displayMode"]');
+    group.classList.toggle('auto-layout-selected', !!settings.autoLayout);
+    group.querySelectorAll('button').forEach((button) => {
+      button.disabled = !!settings.autoLayout && !mobile;
+      button.classList.toggle('active', button.dataset.value === layout);
+    });
+    return layout;
+  }
+  let workoutFitFrame = 0;
+  let calloutFitFrame = 0;
+  let lastFittedCenterSize = null;
+  function fitCalloutToSpace() {
+    const wrap = $('.combo-wrap'),
+      primary = $('#combo'),
+      secondary = $('#comboNumbers');
+    if (!wrap || !primary || !secondary) return;
+    wrap.style.removeProperty('--callout-fit');
+    const area = wrap.getBoundingClientRect();
+    if (!area.width || !area.height) return;
+    const fits = () => {
+      const main = primary.getBoundingClientRect(),
+        detailVisible = getComputedStyle(secondary).display !== 'none',
+        detail = detailVisible ? secondary.getBoundingClientRect() : null;
+      return (
+        main.top >= area.top + 4 &&
+        (detail || main).bottom <= area.bottom - 4 &&
+        primary.scrollWidth <= primary.clientWidth + 1 &&
+        (!detailVisible || secondary.scrollWidth <= secondary.clientWidth + 1)
+      );
+    };
+    if (fits()) return;
+    let low = 0.08,
+      high = 1;
+    // The slider is the preferred maximum. Shrink both formats together only
+    // when this callout would leave its reserved area or overlap the footer.
+    for (let attempt = 0; attempt < 11; attempt++) {
+      const middle = (low + high) / 2;
+      wrap.style.setProperty('--callout-fit', middle.toFixed(4));
+      if (fits()) low = middle;
+      else high = middle;
+    }
+    wrap.style.setProperty('--callout-fit', low.toFixed(4));
+  }
+  function scheduleCalloutFit() {
+    cancelAnimationFrame(calloutFitFrame);
+    calloutFitFrame = requestAnimationFrame(fitCalloutToSpace);
+  }
+  function fitWorkoutToViewport() {
+    cancelAnimationFrame(workoutFitFrame);
+    workoutFitFrame = requestAnimationFrame(() => {
+      const viewport = $('.workout'),
+        content = $('.center');
+      if (!viewport || !content) return;
+      syncWorkoutLayout();
+      content.style.setProperty('--workout-fit', '1');
+      content.style.setProperty('--workout-fit-inverse', '1');
+      content.style.setProperty('--workout-shift-x', '0px');
+      content.style.setProperty('--workout-shift-y', '0px');
+      const timer = content.querySelector('.timer');
+      timer?.style.removeProperty('--clock-fit-cap');
+      fitCalloutToSpace();
+      const style = getComputedStyle(viewport),
+        viewportRect = viewport.getBoundingClientRect(),
+        inset = 4,
+        visibleLeft = viewportRect.left + parseFloat(style.paddingLeft) + inset,
+        visibleRight = viewportRect.right - parseFloat(style.paddingRight) - inset,
+        visibleTop = viewportRect.top + parseFloat(style.paddingTop) + inset,
+        visibleBottom = viewportRect.bottom - parseFloat(style.paddingBottom) - inset,
+        availableWidth = Math.max(1, visibleRight - visibleLeft),
+        availableHeight = Math.max(1, visibleBottom - visibleTop),
+        mobileLayout = window.matchMedia(
+          '(max-width: 820px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px)',
+        ).matches;
+      const measureContent = () => {
+        const rect = content.getBoundingClientRect();
+        let left = rect.left,
+          right = rect.right,
+          top = rect.top,
+          bottom = rect.bottom;
+        content.querySelectorAll('*').forEach((element) => {
+          if (!element.getClientRects().length) return;
+          const childRect = element.getBoundingClientRect(),
+            isTimerGlyph = element !== timer && timer?.contains(element);
+          // Equal-width clock slots may extend beyond the visible numbers on phones.
+          if (!mobileLayout || !timer?.contains(element)) {
+            left = Math.min(left, childRect.left);
+            right = Math.max(right, childRect.right);
+          }
+          // Lifted glyphs do not change the timer's layout box or fitting bounds.
+          if (!isTimerGlyph) {
+            top = Math.min(top, childRect.top);
+            bottom = Math.max(bottom, childRect.bottom);
+          }
+        });
+        return { rect, left, right, top, bottom, width: right - left, height: bottom - top };
+      };
+      let bounds = measureContent();
+      let fitBounds = bounds;
+      if (timer) {
+        // The full-height Standard center and its safety inset can exceed the
+        // nominal available box even with a tiny clock. Keep that baseline fit,
+        // but never let an enlarged clock make the rest of the UI fit smaller.
+        const requestedSize = parseFloat(getComputedStyle(timer).fontSize),
+          minimumSize = Math.min(requestedSize, 48);
+        timer.style.setProperty('--clock-fit-cap', minimumSize + 'px');
+        const minimumBounds = measureContent(),
+          widthLimit = Math.max(availableWidth, minimumBounds.width),
+          heightLimit = Math.max(availableHeight, minimumBounds.height),
+          fitsClock = (candidate) =>
+            candidate.width <= widthLimit + 0.5 && candidate.height <= heightLimit + 0.5;
+        fitBounds = minimumBounds;
+        if (!fitsClock(bounds)) {
+          let low = minimumSize,
+            // A fixed upper bound gives every slider value above the fit limit
+            // the same result, rather than a slightly different approximation.
+            high = Math.max(400, requestedSize);
+          for (let attempt = 0; attempt < 12; attempt++) {
+            const middle = (low + high) / 2;
+            timer.style.setProperty('--clock-fit-cap', middle + 'px');
+            if (fitsClock(measureContent())) low = middle;
+            else high = middle;
+          }
+          timer.style.setProperty('--clock-fit-cap', Math.floor(low * 2) / 2 + 'px');
+        } else timer.style.removeProperty('--clock-fit-cap');
+        bounds = measureContent();
+      }
+      const { rect: contentRect } = bounds;
+      // Only the clock is allowed to grow. Fit the rest of the workout from
+      // its small-clock baseline, not the enlarged timer's final bounds. Keep
+      // the centering anchored to that baseline too, so the controls do not
+      // translate when the clock reaches its cap.
+      const scale = Math.max(
+          0.1,
+          Math.min(
+            1,
+            availableWidth / Math.max(1, fitBounds.width),
+            availableHeight / Math.max(1, fitBounds.height),
+          ),
+        ),
+        transformOriginX = contentRect.left + contentRect.width / 2,
+        transformOriginY = contentRect.top + contentRect.height / 2,
+        baselineOriginX = fitBounds.rect.left + fitBounds.rect.width / 2,
+        baselineOriginY = fitBounds.rect.top + fitBounds.rect.height / 2,
+        scaledCenterX =
+          transformOriginX + ((fitBounds.left + fitBounds.right) / 2 - baselineOriginX) * scale,
+        scaledCenterY =
+          transformOriginY + ((fitBounds.top + fitBounds.bottom) / 2 - baselineOriginY) * scale,
+        shiftX = (visibleLeft + visibleRight) / 2 - scaledCenterX,
+        shiftY = (visibleTop + visibleBottom) / 2 - scaledCenterY;
+      content.style.setProperty('--workout-fit', String(scale));
+      content.style.setProperty('--workout-fit-inverse', String(1 / scale));
+      content.style.setProperty('--workout-shift-x', shiftX.toFixed(2) + 'px');
+      content.style.setProperty('--workout-shift-y', shiftY.toFixed(2) + 'px');
+      // The clock cap can resize .center. Remember the settled layout so its
+      // ResizeObserver notification does not start another fit cycle.
+      lastFittedCenterSize = { width: content.offsetWidth, height: content.offsetHeight };
+    });
+  }
+  function syncSoundControls(prefix) {
+    const decayKey = prefix + 'Decay';
+    [prefix + 'Sound', prefix + 'Volume', prefix + 'Hits', prefix + 'Spacing', prefix + 'Pitch']
+      .concat(decayKey in settings ? [decayKey] : [])
+      .forEach((id) => {
+        const el = $('#' + id);
+        if (el) {
+          el.value = settings[id];
+          el._syncCustomSelect?.();
+        }
+      });
+    $('#' + prefix + 'VolumeValue').textContent = settings[prefix + 'Volume'] + '%';
+    $('#' + prefix + 'HitsValue').textContent = settings[prefix + 'Hits'];
+    $('#' + prefix + 'SpacingValue').textContent = settings[prefix + 'Spacing'] + ' ms';
+    $('#' + prefix + 'PitchValue').textContent = settings[prefix + 'Pitch'] + '%';
+    if (decayKey in settings)
+      $('#' + prefix + 'DecayValue').textContent = (settings[decayKey] / 1000).toFixed(1) + ' sec';
+  }
+  function refreshDeviceVoiceOptions() {
+    const select = $('#deviceVoice');
+    if (!select) return;
+    const voices = availableDeviceVoices(),
+      defaultOption = new Option('Device default', '');
+    select.replaceChildren(defaultOption);
+    voices.forEach((voice) => {
+      const suffix = voice.lang ? ` (${voice.lang})` : '';
+      select.add(new Option(voice.name + suffix, voice.voiceURI));
+    });
+    select.value = voices.some((voice) => voice.voiceURI === settings.deviceVoice)
+      ? settings.deviceVoice
+      : '';
+    select._syncCustomSelect?.();
+  }
+  function syncVoiceControls() {
+    settings.voiceSource = settings.voiceSource === 'device' ? 'device' : 'bundled';
+    settings.bundledVoice = settings.bundledVoice === 'michael' ? 'michael' : 'bella';
+    $('#voiceSource').value = settings.voiceSource;
+    $('#bundledVoice').value = settings.bundledVoice;
+    const bundledRow = $('#bundledVoiceRow'),
+      deviceRow = $('#deviceVoiceRow');
+    bundledRow.classList.remove('hidden');
+    deviceRow.classList.remove('hidden');
+    bundledRow.hidden = settings.voiceSource === 'device';
+    deviceRow.hidden = settings.voiceSource !== 'device';
+    $('#voiceSource')._syncCustomSelect?.();
+    $('#bundledVoice')._syncCustomSelect?.();
+    refreshDeviceVoiceOptions();
+    if (settings.voiceSource !== 'device') bundledSpeech.prepare(settings.bundledVoice);
+  }
+  const targetGapLabels = ['Tight', 'Light', 'Clear', 'Extra'];
+  syncVoiceControls();
+  if ('speechSynthesis' in window) {
+    speechSynthesis.addEventListener?.('voiceschanged', refreshDeviceVoiceOptions);
+    setTimeout(refreshDeviceVoiceOptions, 0);
+  }
+  $('#speechRate').value = settings.speechRate;
+  $('#speechRateValue').textContent = settings.speechRate;
+  $('#wordSpeechRate').value = settings.wordSpeechRate;
+  $('#wordSpeechRateValue').textContent = settings.wordSpeechRate;
+  $('#targetGap').value = settings.targetGap;
+  $('#targetGapValue').textContent = targetGapLabels[settings.targetGap] || 'Tight';
+  $('#wordMoveGap').value = settings.wordMoveGap;
+  $('#wordMoveGapValue').textContent = settings.wordMoveGap + ' ms';
+  $('#volume').value = settings.volume;
+  $('#volumeValue').textContent = settings.volume + '%';
+  renderVolumeIcon();
+  applyDisplaySizes();
+  syncSoundControls('warning');
+  syncSoundControls('roundStart');
+  syncSoundControls('roundEnd');
+  $('#warningOptions').classList.toggle('hidden', !settings.clapperEnabled);
+  $('#focusChoices').classList.toggle('show', settings.focusEnabled === 'yes');
+  $('#structuredOptions').classList.toggle('show', settings.focusEnabled === 'yes');
+  $$('#focusChoices .check').forEach((b) =>
+    b.classList.toggle('active', settings.focuses.includes(b.dataset.focus)),
+  );
+  $$('.segmented').forEach((group) => {
+    const selected = group.querySelector('[data-value="' + settings[group.dataset.setting] + '"]');
+    if (selected) {
+      group.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+      selected.classList.add('active');
+    }
+    group.querySelectorAll('button').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const workoutControl = !!group.closest('#setup');
+          if (workoutControl && !['ready', 'complete'].includes(phase)) return;
+          group.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          settings[group.dataset.setting] = b.dataset.value;
+          if (group.dataset.setting === 'focusEnabled') {
+            const show = b.dataset.value === 'yes';
+            $('#focusChoices').classList.toggle('show', show);
+            $('#structuredOptions').classList.toggle('show', show);
+          }
+          if (workoutControl) {
+            focusPlan = {};
+            blockPlan = {};
+            repeatLeft = 0;
+            newCombo(false);
+          }
+          try {
+            localStorage.setItem('cornerwork-settings', JSON.stringify(settings));
+          } catch (e) {}
+          renderComboList();
+          renderCombo();
+          render();
+          if (['displayMode', 'landscapeSide', 'brandLayout'].includes(group.dataset.setting))
+            fitWorkoutToViewport();
+        }),
+    );
+  });
+  syncWorkoutLayout();
+  $$('#include .check').forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (b.classList.contains('active') && $$('#include .active').length === 1) return;
+        b.classList.toggle('active');
+        settings.includeTypes = $$('#include .active').map((x) => x.dataset.type);
+        saveSettings();
+        focusPlan = {};
+        blockPlan = {};
+        repeatLeft = 0;
+        newCombo(false);
+        renderComboList();
+        render();
+      }),
+  );
+  $$('#focusChoices .check').forEach(
+    (b) =>
+      (b.onclick = () => {
+        b.classList.toggle('active');
+        settings.focuses = $$('#focusChoices .active').map((x) => x.dataset.focus);
+        if (!settings.focuses.length) {
+          b.classList.add('active');
+          settings.focuses = [b.dataset.focus];
+        }
+        try {
+          localStorage.setItem('cornerwork-settings', JSON.stringify(settings));
+        } catch (e) {}
+        focusPlan = {};
+        blockPlan = {};
+        render();
+      }),
+  );
+  $('#rounds').onchange = () => {
+    const el = $('#rounds');
+    el.value = Math.min(
+      +el.max,
+      Math.max(+el.min, Math.round(+el.value || settings.workout.rounds)),
+    );
+    settings.workout.rounds = +el.value;
+    saveSettings();
+    focusPlan = {};
+    blockPlan = {};
+    render();
+  };
+  ['warmupTime', 'roundTime', 'restTime', 'pace'].forEach((id) => {
+    const el = $('#' + id);
+    el.onfocus = () => el.select();
+    el.onchange = () => {
+      const parsed = parseTime(el.value),
+        seconds = Math.min(
+          +el.dataset.max,
+          Math.max(+el.dataset.min, parsed === null ? +el.dataset.seconds : parsed),
+        );
+      el.dataset.seconds = seconds;
+      el.value = fmt(seconds);
+      settings.workout[id] = seconds;
+      if (id === 'restTime') delete settings.workout.restSchedule;
+      saveSettings();
+      focusPlan = {};
+      blockPlan = {};
+      if (id === 'roundTime' && !running && phase === 'ready') time = seconds;
+      if (id === 'pace' && running && phase === 'work') beginComboCadence();
+      render();
+    };
+  });
+  $$('.step-btn').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const el = $('#' + b.dataset.for);
+        if (el.classList.contains('time-input')) {
+          const dir = b.dataset.dir === 'up' ? 1 : -1,
+            seconds = Math.min(
+              +el.dataset.max,
+              Math.max(+el.dataset.min, val(el.id) + dir * +el.dataset.step),
+            );
+          el.dataset.seconds = seconds;
+          el.value = fmt(seconds);
+          el.dispatchEvent(new Event('change'));
+        } else {
+          b.dataset.dir === 'up' ? el.stepUp() : el.stepDown();
+          el.dispatchEvent(new Event('change'));
+        }
+      }),
+  );
+  $$('.switch').forEach(
+    (b) =>
+      (b.onclick = () => {
+        b.classList.toggle('on');
+        const on = b.classList.contains('on');
+        b.setAttribute('aria-pressed', on);
+        if (b.id === 'secondary') {
+          settings.secondary = on;
+          renderCombo();
+          renderComboList();
+        }
+        if (b.id === 'voice') {
+          settings.voice = on;
+          if (!on) {
+            cancelSpeech();
+            if (roundAnnouncementActive) finishRoundAnnouncement();
+            else resumeWorkoutAfterSpeechSettingChange();
+          }
+        }
+        if (b.id === 'clapperEnabled') {
+          settings.clapperEnabled = on;
+          $('#warningOptions').classList.toggle('hidden', !on);
+        }
+        if (b.id === 'showTimeLeft') settings.showTimeLeft = on;
+        if (b.id === 'shortcutLabels') settings.shortcutLabels = on;
+        if (b.id === 'showFullscreen') settings.showFullscreen = on;
+        if (b.id === 'autoLayout') settings.autoLayout = on;
+        if (b.id === 'compactRoundLabels') settings.compactRoundLabels = on;
+        if (b.id === 'sidebarShortcutToggle') {
+          settings.sidebarShortcuts = on;
+          $('#sidebarShortcuts').classList.toggle('hidden', !on);
+        }
+        render();
+        saveSettings();
+        if (b.id === 'autoLayout') fitWorkoutToViewport();
+      }),
+  );
+  $('#speechRate').oninput = () => {
+    settings.speechRate = +$('#speechRate').value;
+    $('#speechRateValue').textContent = settings.speechRate;
+    saveSettings();
+  };
+  $('#voiceSource').onchange = () => {
+    cancelSpeech();
+    settings.voiceSource = $('#voiceSource').value === 'device' ? 'device' : 'bundled';
+    syncVoiceControls();
+    saveSettings();
+    resumeWorkoutAfterSpeechSettingChange();
+  };
+  $('#bundledVoice').onchange = () => {
+    cancelSpeech();
+    settings.bundledVoice = $('#bundledVoice').value === 'michael' ? 'michael' : 'bella';
+    bundledSpeech.prepare(settings.bundledVoice);
+    saveSettings();
+    resumeWorkoutAfterSpeechSettingChange();
+  };
+  $('#deviceVoice').onchange = () => {
+    cancelSpeech();
+    settings.deviceVoice = $('#deviceVoice').value;
+    saveSettings();
+    resumeWorkoutAfterSpeechSettingChange();
+  };
+  $('#wordSpeechRate').oninput = () => {
+    settings.wordSpeechRate = +$('#wordSpeechRate').value;
+    $('#wordSpeechRateValue').textContent = settings.wordSpeechRate;
+    saveSettings();
+  };
+  $('#targetGap').oninput = () => {
+    settings.targetGap = +$('#targetGap').value;
+    $('#targetGapValue').textContent = targetGapLabels[settings.targetGap];
+    saveSettings();
+  };
+  $('#wordMoveGap').oninput = () => {
+    settings.wordMoveGap = +$('#wordMoveGap').value;
+    $('#wordMoveGapValue').textContent = settings.wordMoveGap + ' ms';
+    saveSettings();
+  };
+  $('#testComboSpeed').onclick = () => {
+    if (settings.voiceSource === 'bundled') bundledSpeech.unlock();
+    sayCombo([1, 2, 'body 3', 'slip outside', 'step in', 'pivot', 'step out']);
+  };
+  ['clockSize', 'calloutSize'].forEach((id) => {
+    $('#' + id).oninput = () => {
+      settings[id] = +$('#' + id).value;
+      applyDisplaySizes();
+      saveSettings();
+    };
+  });
+  $('#clockFont').onchange = () => {
+    settings.clockFont = $('#clockFont').value;
+    applyDisplaySizes();
+    saveSettings();
+  };
+  ['warning', 'roundStart', 'roundEnd'].forEach((prefix) => {
+    $('#' + prefix + 'Sound').onchange = () => {
+      settings[prefix + 'Sound'] = $('#' + prefix + 'Sound').value;
+      saveSettings();
+    };
+    ['Volume', 'Hits', 'Spacing', 'Pitch']
+      .concat(prefix === 'warning' ? [] : ['Decay'])
+      .forEach((part) => {
+        const id = prefix + part;
+        $('#' + id).oninput = () => {
+          settings[id] = +$('#' + id).value;
+          syncSoundControls(prefix);
+          saveSettings();
+        };
+      });
+  });
+  function toggleFine(buttonId, panelId) {
+    const b = $('#' + buttonId),
+      p = $('#' + panelId);
+    b.onclick = () => {
+      const open = p.classList.toggle('open');
+      b.classList.toggle('active', open);
+      b.setAttribute('aria-expanded', String(open));
+    };
+  }
+  toggleFine('warningGear', 'warningFine');
+  toggleFine('roundStartGear', 'roundStartFine');
+  toggleFine('roundEndGear', 'roundEndFine');
+  function resetSound(prefix, defaults) {
+    Object.assign(settings, defaults);
+    syncSoundControls(prefix);
+    saveSettings();
+  }
+  $('#resetWarningSound').onclick = () => resetSound('warning', soundDefaults.warning);
+  $('#resetRoundStartSound').onclick = () => resetSound('roundStart', soundDefaults.start);
+  $('#resetRoundEndSound').onclick = () => resetSound('roundEnd', soundDefaults.end);
+  $('#testWarning').onclick = playWarning;
+  $('#testRoundStart').onclick = () => startDing();
+  $('#testRoundEnd').onclick = () => playRoundEndSequence();
+  $('#volume').oninput = () => {
+    settings.volume = +$('#volume').value;
+    $('#volumeValue').textContent = settings.volume + '%';
+    renderVolumeIcon();
+    saveSettings();
+  };
+  $('#volumeToggle').onclick = (e) => {
+    e.stopPropagation();
+    const open = $('#volumeControl').classList.toggle('open');
+    $('#volumeToggle').setAttribute('aria-expanded', String(open));
+    $('#volumeToggle').setAttribute(
+      'aria-label',
+      open ? 'Close volume control' : 'Open volume control',
+    );
+    if (!open) $('#volumeToggle').blur();
+  };
+  $('#volumeControl').onclick = (e) => e.stopPropagation();
+  const primaryControl = $('#start');
+  primaryControl.onclick = (e) => {
+    if (primaryHoldTriggered) {
+      primaryHoldTriggered = false;
+      e.preventDefault();
+      return;
+    }
+    start();
+  };
+  primaryControl.onpointerdown = startPrimaryHold;
+  primaryControl.onpointerup = cancelPrimaryHold;
+  primaryControl.onpointercancel = cancelPrimaryHold;
+  primaryControl.onpointerleave = (e) => {
+    if (e.pointerType === 'mouse') cancelPrimaryHold();
+  };
+  primaryControl.oncontextmenu = (e) => {
+    if (primaryHoldTimer) e.preventDefault();
+  };
+  $('#restart').onclick = restart;
+  $('#skip').onclick = nextAction;
+  function renderComboList() {
+    const shown = visibleCombos(),
+      labelFor = (c) => {
+        const nums = c.m.map(numbered).join('-'),
+          words = c.m.map(phrase).join(' · ');
+        return settings.format === 'numbers'
+          ? isOn('secondary')
+            ? nums + ' | ' + words
+            : nums
+          : isOn('secondary')
+            ? words + ' | ' + nums
+            : words;
+      },
+      standard = shown.filter((c) => !c.custom),
+      custom = shown.filter((c) => c.custom),
+      standardRows = standard
+        .map(
+          (c) =>
+            '<label class="combo-choice"><input type="checkbox" data-combo="' +
+            c.id +
+            '" ' +
+            (locked.has(c.id) ? 'checked' : '') +
+            '><span>' +
+            labelFor(c) +
+            '</span></label>',
+        )
+        .join(''),
+      customRows = custom
+        .map(
+          (c) =>
+            '<div class="combo-choice custom-combo-choice"><label><input type="checkbox" data-combo="' +
+            c.id +
+            '" ' +
+            (locked.has(c.id) ? 'checked' : '') +
+            '><span><strong>' +
+            safeText(c.n) +
+            '</strong><small>' +
+            labelFor(c) +
+            '</small></span></label><button type="button" data-edit-custom="' +
+            c.id +
+            '">Edit</button></div>',
+        )
+        .join('');
+    $('#comboList').innerHTML =
+      standardRows +
+      (customRows
+        ? '<div class="combo-group-title"><span>Custom combos</span><i></i></div>' + customRows
+        : '');
+    $('#comboList')
+      .querySelectorAll('input')
+      .forEach(
+        (i) =>
+          (i.onchange = () => {
+            if (i.checked) locked.add(i.dataset.combo);
+            else locked.delete(i.dataset.combo);
+            settings.allowedCombos = [...locked];
+            saveSettings();
+            repeatLeft = 0;
+            newCombo(false);
+            renderComboList();
+            render();
+          }),
+      );
+    $('#comboList')
+      .querySelectorAll('[data-edit-custom]')
+      .forEach(
+        (button) =>
+          (button.onclick = () =>
+            window.dispatchEvent(
+              new CustomEvent('cornerwork-edit-combo', {
+                detail: { id: button.dataset.editCustom },
+              }),
+            )),
+      );
+    const enabled = shown.filter((c) => locked.has(c.id)).length,
+      level = settings.skill[0].toUpperCase() + settings.skill.slice(1);
+    $('#comboCount').textContent =
+      enabled === shown.length
+        ? 'All ' + shown.length + ' ' + level + ' combos are enabled.'
+        : enabled + ' of ' + shown.length + ' ' + level + ' combos enabled.';
+  }
+  function refreshShortcutInputs() {
+    $$('.shortcut-input').forEach(
+      (i) => (i.value = displayKey(settings.shortcuts[i.dataset.action])),
+    );
+    const keys = ['start', 'next', 'restart', 'mute'];
+    $$('#sidebarShortcuts kbd').forEach(
+      (kbd, i) => (kbd.textContent = displayKey(settings.shortcuts[keys[i]])),
+    );
+  }
+  function syncConfigurationControls() {
+    $$('#include .check').forEach((button) =>
+      button.classList.toggle('active', settings.includeTypes.includes(button.dataset.type)),
+    );
+    $$('.segmented[data-setting]').forEach((group) => {
+      group
+        .querySelectorAll('[data-value]')
+        .forEach((button) =>
+          button.classList.toggle(
+            'active',
+            String(button.dataset.value) === String(settings[group.dataset.setting]),
+          ),
+        );
+    });
+    $$('#focusChoices .check').forEach((button) =>
+      button.classList.toggle('active', settings.focuses.includes(button.dataset.focus)),
+    );
+    Object.entries(settings.workout).forEach(([id, value]) => {
+      const input = $('#' + id);
+      if (!input) return;
+      if (input.classList.contains('time-input')) {
+        input.dataset.seconds = value;
+        input.value = fmt(value);
+      } else input.value = value;
+    });
+    locked = Array.isArray(settings.allowedCombos)
+      ? new Set(settings.allowedCombos.filter((id) => combos.some((combo) => combo.id === id)))
+      : new Set(combos.map((combo) => combo.id));
+    [
+      ['shortcutLabels', settings.shortcutLabels],
+      ['sidebarShortcutToggle', settings.sidebarShortcuts],
+      ['showFullscreen', settings.showFullscreen],
+      ['autoLayout', settings.autoLayout],
+      ['compactRoundLabels', settings.compactRoundLabels],
+      ['voice', settings.voice],
+      ['clapperEnabled', settings.clapperEnabled],
+      ['showTimeLeft', settings.showTimeLeft],
+      ['secondary', settings.secondary],
+    ].forEach(([id, on]) => {
+      const button = $('#' + id);
+      if (!button) return;
+      button.classList.toggle('on', Boolean(on));
+      button.setAttribute('aria-pressed', String(Boolean(on)));
+    });
+    $('#sidebarShortcuts').classList.toggle('hidden', !settings.sidebarShortcuts);
+    $('#focusChoices').classList.toggle('show', settings.focusEnabled === 'yes');
+    $('#structuredOptions').classList.toggle('show', settings.focusEnabled === 'yes');
+    $('#warningOptions').classList.toggle('hidden', !settings.clapperEnabled);
+    $('#speechRate').value = settings.speechRate;
+    $('#speechRateValue').textContent = settings.speechRate;
+    $('#wordSpeechRate').value = settings.wordSpeechRate;
+    $('#wordSpeechRateValue').textContent = settings.wordSpeechRate;
+    $('#targetGap').value = settings.targetGap;
+    $('#targetGapValue').textContent = targetGapLabels[settings.targetGap] || 'Tight';
+    $('#wordMoveGap').value = settings.wordMoveGap;
+    $('#wordMoveGapValue').textContent = settings.wordMoveGap + ' ms';
+    $('#volume').value = settings.volume;
+    $('#volumeValue').textContent = settings.volume + '%';
+    renderVolumeIcon();
+    applyDisplaySizes();
+    syncSoundControls('warning');
+    syncSoundControls('roundStart');
+    syncSoundControls('roundEnd');
+    refreshShortcutInputs();
+    renderComboList();
+  }
+  function normalizedKey(e) {
+    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) return null;
+    if (e.key === ' ') return 'Space';
+    return e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  }
+  $$('.shortcut-input').forEach((i) =>
+    i.addEventListener('keydown', (e) => {
+      e.preventDefault();
+      const key = normalizedKey(e);
+      if (!key) return;
+      const action = i.dataset.action,
+        old = settings.shortcuts[action],
+        taken = Object.keys(settings.shortcuts).find(
+          (a) => a !== action && settings.shortcuts[a] === key,
+        );
+      if (taken) settings.shortcuts[taken] = old;
+      settings.shortcuts[action] = key;
+      try {
+        localStorage.setItem('cornerwork-settings', JSON.stringify(settings));
+      } catch (err) {}
+      refreshShortcutInputs();
+      render();
+    }),
+  );
+  $('#customize').onclick = () => {
+    const open = $('#comboList').classList.toggle('open');
+    $('#comboBulk').classList.toggle('open', open);
+    $('#customize').textContent = open ? 'Done' : 'Customize';
+  };
+  $('#selectAllCombos').onclick = () => {
+    visibleCombos().forEach((c) => locked.add(c.id));
+    settings.allowedCombos = [...locked];
+    saveSettings();
+    renderComboList();
+    newCombo(false);
+  };
+  $('#clearAllCombos').onclick = () => {
+    visibleCombos().forEach((c) => locked.delete(c.id));
+    settings.allowedCombos = [...locked];
+    saveSettings();
+    renderComboList();
+    newCombo(false);
+  };
+  function openPresetModal(id) {
+    showWorkoutPanel(false);
+    showPreferences(false);
+    const modal = $('#' + id);
+    modal.tabIndex = -1;
+    if (!modal.open) {
+      modal.showModal();
+      modal.focus({ preventScroll: true });
+    }
+  }
+  $('#openSavePreset').onclick = () => {
+    openPresetModal('savePresetModal');
+    setTimeout(() => $('#presetName').focus(), 0);
+  };
+  $('#openLoadPreset').onclick = () => {
+    renderPresets();
+    openPresetModal('loadPresetModal');
+  };
+  $$('[data-close-modal]').forEach(
+    (button) => (button.onclick = () => $('#' + button.dataset.closeModal).close()),
+  );
+  $$('.preset-modal').forEach(
+    (modal) =>
+      (modal.onclick = (e) => {
+        if (e.target === modal) modal.close();
+      }),
+  );
+  $('#savePreset').onclick = () => {
+    const input = $('#presetName'),
+      name = input.value.trim() || 'My workout',
+      note = $('#presetNote')?.value.trim() || '',
+      preset = {
+        id: Date.now().toString(36),
+        name: name.slice(0, 36),
+        note: note.slice(0, 160),
+        favorite: false,
+        config: workoutSnapshot(),
+        updatedAt: Date.now(),
+      };
+    presets.unshift(preset);
+    savePresets();
+    savePresetToCloud(preset);
+    input.value = '';
+    if ($('#presetNote')) $('#presetNote').value = '';
+    renderPresets();
+    $('#savePresetModal').close();
+    render();
+  };
+  $('#presetName').onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      $('#savePreset').click();
+      e.preventDefault();
+    }
+  };
+  function showWorkoutPanel(show) {
+    const s = $('#setup'),
+      button = $('#openSettings'),
+      oldClose = s.querySelector('.close');
+    if (oldClose) oldClose.remove();
+    s.classList.toggle('drawer', show);
+    button.classList.toggle('active', show);
+    button.setAttribute('aria-expanded', String(show));
+    if (show) {
+      showPreferences(false);
+      s.scrollTop = 0;
+    }
+  }
+  $('#openSettings').onclick = () => showWorkoutPanel(!$('#setup').classList.contains('drawer'));
+  function showPreferences(show) {
+    if (show) showWorkoutPanel(false);
+    $('#settingsPage').classList.toggle('open', show);
+    $('#settingsPage').setAttribute('aria-hidden', String(!show));
+    $('#preferences').classList.toggle('active', show);
+    $('#preferences').setAttribute('aria-expanded', String(show));
+  }
+  $('#preferences').onclick = () => showPreferences(!$('#settingsPage').classList.contains('open'));
+  $('#closePreferences').onclick = () => showPreferences(false);
+  $('#resetAll').onclick = () => $('#resetConfirm').classList.add('show');
+  $('#cancelReset').onclick = () => $('#resetConfirm').classList.remove('show');
+  $('#confirmReset').onclick = () => {
+    localStorage.removeItem('cornerwork-settings');
+    location.reload();
+  };
+  $('#googleSignOut').onclick = async () => {
+    try {
+      if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+      await signOut(auth);
+    } catch (e) {
+      cloudStatus('Could not sign out', 'Please try again', true);
+    }
+  };
+  $$('.help').forEach(
+    (b) =>
+      (b.onclick = (e) => {
+        e.stopPropagation();
+        $$('.help')
+          .filter((x) => x !== b)
+          .forEach((x) => x.classList.remove('open'));
+        b.classList.toggle('open');
+      }),
+  );
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.help')) $$('.help').forEach((x) => x.classList.remove('open'));
+    if ($('#volumeControl').classList.contains('open')) {
+      $('#volumeControl').classList.remove('open');
+      $('#volumeToggle').setAttribute('aria-expanded', 'false');
+      $('#volumeToggle').setAttribute('aria-label', 'Open volume control');
+      $('#volumeToggle').blur();
+    }
+    if (
+      $('#settingsPage').classList.contains('open') &&
+      !$('#settingsPage').contains(e.target) &&
+      !$('#preferences').contains(e.target) &&
+      !e.target.closest('.preset-modal')
+    )
+      showPreferences(false);
+  });
+  document.addEventListener('visibilitychange', syncWakeLock);
+  document.addEventListener('keydown', (e) => {
+    if ($$('dialog').some((modal) => modal.open)) return;
+    if ($('#settingsPage').classList.contains('open')) {
+      if (e.key === 'Escape') showPreferences(false);
+      return;
+    }
+    if (['SELECT', 'INPUT'].includes(document.activeElement.tagName)) return;
+    const key = normalizedKey(e);
+    if (key === settings.shortcuts.start) {
+      e.preventDefault();
+      start();
+    } else if (key === settings.shortcuts.next) nextAction();
+    else if (key === settings.shortcuts.restart) restart();
+    else if (key === settings.shortcuts.mute) $('#voice').click();
+  });
+  // Public API consumed by enhancements.js.
+  window.CornerworkApp = {
+    get settings() {
+      return settings;
+    },
+    get phase() {
+      return phase;
+    },
+    get workoutState() {
+      return {
+        running,
+        phase,
+        round,
+        rounds: val('rounds'),
+        seconds: time,
+        clock: fmt(time),
+        comboVisible,
+        comboCount: comboTotal,
+        moveCount: moveTotal,
+        score: scoreTotal,
+        activeSeconds,
+        levelsCompleted: endlessLevelsCompleted,
+      };
+    },
+    get endlessProfile() {
+      return { ...endlessLevelProfile() };
+    },
+    setEndlessMode(enabled) {
+      const next = !!enabled;
+      if (next === settings.endlessMode || !['ready', 'complete'].includes(phase)) return;
+      settings.endlessMode = next;
+      saveSettings();
+      resetWorkout();
+      window.dispatchEvent(
+        new CustomEvent('cornerwork-endless-mode', { detail: { enabled: settings.endlessMode } }),
+      );
+      requestAnimationFrame(() => {
+        fitWorkoutToViewport();
+        requestAnimationFrame(fitWorkoutToViewport);
+      });
+    },
+    setEndlessWarmup(seconds) {
+      settings.endlessWarmup = Math.min(300, Math.max(0, Math.round(Number(seconds) || 0)));
+      saveSettings();
+      if (settings.endlessMode && phase === 'ready') resetWorkout();
+    },
+    setEndlessDifficulty(mode) {
+      const next = mode === 'advanced' ? 'advanced' : 'basic';
+      if (next === settings.endlessDifficulty || !['ready', 'complete'].includes(phase)) return;
+      settings.endlessDifficulty = next;
+      saveSettings();
+      if (settings.endlessMode) resetWorkout();
+    },
+    endEndlessWorkout,
+    get presets() {
+      return presets.map((p) => ({ ...p }));
+    },
+    get customCombos() {
+      return customCombos.map((combo) => ({ ...combo, m: [...combo.m], types: [...combo.types] }));
+    },
+    get studioPrograms() {
+      return readStudioStateLocal().programs.map((program) => ({ ...program }));
+    },
+    get workoutHistory() {
+      return readHistoryStateLocal().entries.map((entry) => ({ ...entry }));
+    },
+    snapshot: workoutSnapshot,
+    applyConfig(config, options = {}) {
+      if (!applyWorkout(config)) return false;
+      if (options.reload !== false) {
+        location.reload();
+        return true;
+      }
+      syncConfigurationControls();
+      resetWorkout();
+      requestAnimationFrame(fitWorkoutToViewport);
+      window.dispatchEvent(new CustomEvent('cornerwork-config-applied'));
+      return true;
+    },
+    startWorkout: start,
+    resetWorkout,
+    upsertPreset(preset) {
+      const clean = { ...preset, id: preset.id || Date.now().toString(36), updatedAt: Date.now() };
+      const index = presets.findIndex((p) => p.id === clean.id);
+      if (index >= 0) presets[index] = clean;
+      else presets.unshift(clean);
+      sortPresets();
+      savePresets();
+      savePresetToCloud(clean);
+      renderPresets();
+      return clean;
+    },
+    syncProgramProgress(progress) {
+      const normalized = saveProgramProgressLocal(progress);
+      saveProgramProgressToCloud(normalized);
+      return normalized;
+    },
+    syncUserDataSection(section, value) {
+      return updateUserDataSection(section, value);
+    },
+    addWorkoutHistory(entry) {
+      const now = Date.now(),
+        local = readHistoryStateLocal(),
+        clean = {
+          ...JSON.parse(JSON.stringify(entry || {})),
+          id:
+            globalThis.crypto?.randomUUID?.() ||
+            'history-' + now.toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+          date: Math.max(Number(entry?.date) || now, local.clearedAt + 1),
+        },
+        saved = saveHistoryStateLocal({
+          ...local,
+          entries: [clean, ...local.entries],
+        });
+      saveHistoryToCloud(saved, true);
+      return clean;
+    },
+    clearWorkoutHistory() {
+      const saved = saveHistoryStateLocal({ entries: [], clearedAt: Date.now() });
+      saveHistoryToCloud(saved, true);
+    },
+    upsertStudioProgram(program) {
+      const now = Date.now(),
+        local = readStudioStateLocal(),
+        existing = local.programs.find((item) => item.id === program.id),
+        clean = {
+          ...program,
+          id: program.id || 'studio-' + now.toString(36),
+          createdAt: existing?.createdAt || program.createdAt || now,
+          updatedAt: now,
+        };
+      local.deletions[clean.id] = 0;
+      local.programs = existing
+        ? local.programs.map((item) => (item.id === clean.id ? clean : item))
+        : [clean, ...local.programs];
+      const saved = saveStudioStateLocal(local);
+      saveStudioProgramsToCloud(saved, true);
+      return clean;
+    },
+    removeStudioProgram(id) {
+      const local = readStudioStateLocal(),
+        timestamp = Date.now();
+      local.programs = local.programs.filter((program) => program.id !== id);
+      local.deletions[id] = timestamp;
+      const saved = saveStudioStateLocal(local);
+      saveStudioProgramsToCloud(saved, true);
+    },
+    addCustomCombo(combo) {
+      const clean = {
+        id: 'custom-' + Date.now().toString(36),
+        n: String(combo.n || 'Custom combo').slice(0, 60),
+        m: combo.m.slice(0, 12),
+        types: [...new Set(combo.types)],
+        level: Math.min(3, Math.max(1, +combo.level || 1)),
+        custom: true,
+      };
+      customCombos.push(clean);
+      localStorage.setItem('cornerwork-custom-combos', JSON.stringify(customCombos));
+      updateUserDataSection('customCombos', customCombos, false);
+      if (Array.isArray(settings.allowedCombos) && !settings.allowedCombos.includes(clean.id)) {
+        settings.allowedCombos.push(clean.id);
+        saveSettings();
+      }
+      location.reload();
+    },
+    updateCustomCombo(id, combo) {
+      const index = customCombos.findIndex((c) => c.id === id);
+      if (index < 0) return;
+      customCombos[index] = {
+        ...customCombos[index],
+        n: String(combo.n || 'Custom combo').slice(0, 60),
+        m: combo.m.slice(0, 12),
+        types: [...new Set(combo.types)],
+        level: Math.min(3, Math.max(1, +combo.level || 1)),
+        custom: true,
+      };
+      localStorage.setItem('cornerwork-custom-combos', JSON.stringify(customCombos));
+      updateUserDataSection('customCombos', customCombos, false);
+      location.reload();
+    },
+    removeCustomCombo(id) {
+      customCombos = customCombos.filter((c) => c.id !== id);
+      localStorage.setItem('cornerwork-custom-combos', JSON.stringify(customCombos));
+      updateUserDataSection('customCombos', customCombos, false);
+      locked.delete(id);
+      if (Array.isArray(settings.allowedCombos)) {
+        settings.allowedCombos = settings.allowedCombos.filter((comboId) => comboId !== id);
+        saveSettings();
+      }
+      location.reload();
+    },
+    exportData() {
+      return {
+        version: 2,
+        settings,
+        workouts: presets,
+        customCombos,
+        history: readHistoryStateLocal().entries,
+        programProgress: readProgramProgressLocal(),
+        studioPrograms: readStudioStateLocal().programs,
+        programVariations: JSON.parse(
+          localStorage.getItem('cornerwork-program-variations') || '{}',
+        ),
+      };
+    },
+    importData(data) {
+      if (data.settings) localStorage.setItem('cornerwork-settings', JSON.stringify(data.settings));
+      if (Array.isArray(data.workouts))
+        localStorage.setItem('cornerwork-presets', JSON.stringify(data.workouts));
+      if (Array.isArray(data.customCombos))
+        localStorage.setItem('cornerwork-custom-combos', JSON.stringify(data.customCombos));
+      if (Array.isArray(data.history))
+        saveHistoryStateLocal(
+          mergeHistoryState(readHistoryStateLocal(), { entries: data.history, clearedAt: 0 }),
+        );
+      if (data.programProgress)
+        saveProgramProgressLocal(
+          mergeProgramProgress(readProgramProgressLocal(), data.programProgress),
+        );
+      if (Array.isArray(data.studioPrograms))
+        saveStudioStateLocal(
+          mergeStudioState(readStudioStateLocal(), { programs: data.studioPrograms }),
+        );
+      if (data.programVariations && typeof data.programVariations === 'object')
+        localStorage.setItem(
+          'cornerwork-program-variations',
+          JSON.stringify(data.programVariations),
+        );
+      const importedUserData = readUserDataLocal(),
+        importedAt = Date.now();
+      importedUserData.updatedAt = {
+        customCombos: importedAt,
+        programVariations: importedAt,
+        customWorkout: importedUserData.customWorkout ? importedAt : 0,
+      };
+      saveUserDataLocal(importedUserData);
+      saveUserDataToCloud(importedUserData, true);
+      location.reload();
+    },
+  };
+  const fitObserver =
+    'ResizeObserver' in window
+      ? new ResizeObserver((entries) => {
+          const content = $('.center');
+          const viewportChanged = entries.some((entry) => entry.target === $('.workout'));
+          const calloutChanged = entries.some((entry) => entry.target === $('.combo-wrap'));
+          const contentChanged =
+            !lastFittedCenterSize ||
+            content.offsetWidth !== lastFittedCenterSize.width ||
+            content.offsetHeight !== lastFittedCenterSize.height;
+          if (viewportChanged || contentChanged) fitWorkoutToViewport();
+          else if (calloutChanged) scheduleCalloutFit();
+        })
+      : null;
+  if (fitObserver) {
+    fitObserver.observe($('.workout'));
+    fitObserver.observe($('.center'));
+    fitObserver.observe($('.combo-wrap'));
+  }
+  const calloutObserver = new MutationObserver(scheduleCalloutFit);
+  calloutObserver.observe($('#combo'), { childList: true, characterData: true, subtree: true });
+  calloutObserver.observe($('#comboNumbers'), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['style'],
+  });
+  window.addEventListener('resize', fitWorkoutToViewport);
+  window.addEventListener('orientationchange', fitWorkoutToViewport);
+  window.visualViewport?.addEventListener('resize', fitWorkoutToViewport);
+  document.fonts?.ready.then(fitWorkoutToViewport);
+  refreshShortcutInputs();
+  renderPresets();
+  renderComboList();
+  newCombo(false);
+  render();
+  fitWorkoutToViewport();
+  initCloud();
+  window.dispatchEvent(new Event('cornerwork-ready'));
+})();

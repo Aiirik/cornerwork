@@ -1,18 +1,3 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithCredential,
-  signOut,
-} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
-import {
-  collection,
-  doc,
-  getFirestore,
-  onSnapshot,
-  setDoc,
-} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js';
 import {
   createIconTheme,
   isIconThemeId,
@@ -488,7 +473,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     compactRoundLabels: false,
     shortcutLabels: true,
     sidebarShortcuts: false,
-    showFullscreen: false,
+    showFullscreen: true,
     voice: true,
     voiceSource: 'device',
     bundledVoice: 'bella',
@@ -825,6 +810,19 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       settings.allowedCombos = config.allowedCombos === null ? null : [...config.allowedCombos];
     saveSettings();
     return true;
+  }
+  // A loaded save or shared link is editable, and never completes a previously selected program.
+  function loadEditableWorkout(config, name, kind = 'Saved workout') {
+    if (!config || typeof config !== 'object') return;
+    if (readJsonLocal('cornerwork-setup-mode', 'custom') === 'custom') {
+      updateUserDataSection('customWorkout', workoutSnapshot());
+    }
+    settings.endlessMode = false;
+    if (!applyWorkout(config)) return;
+    sessionStorage.removeItem('cornerwork-active-program');
+    localStorage.setItem('cornerwork-setup-mode', JSON.stringify('mode'));
+    localStorage.setItem('cornerwork-active-selection', JSON.stringify({ name, kind, detail: '' }));
+    location.reload();
   }
   function savePresets() {
     try {
@@ -1492,7 +1490,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         auth,
         GoogleAuthProvider.credential(response.credential),
       );
-      if (result.user) beginCloudSync(result.user);
+      if (result.user && result.user.uid !== cloudUser?.uid) beginCloudSync(result.user);
     } catch (e) {
       cloudStatus('Could not sign in', 'Please try again', true);
     }
@@ -1520,8 +1518,20 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     });
     googleButtonReady = true;
   }
-  function initCloud() {
+  // Keep local training usable even when Google's SDKs are slow or unavailable.
+  let GoogleAuthProvider, signInWithCredential, signOut, collection, doc, onSnapshot, setDoc;
+  async function initCloud() {
     try {
+      const sdk = 'https://www.gstatic.com/firebasejs/12.18.0/';
+      const [{ initializeApp }, authSdk, storeSdk] = await Promise.all([
+        import(sdk + 'firebase-app.js'),
+        import(sdk + 'firebase-auth.js'),
+        import(sdk + 'firebase-firestore.js'),
+      ]);
+      const { getAuth, onAuthStateChanged } = authSdk;
+      const { getFirestore } = storeSdk;
+      ({ GoogleAuthProvider, signInWithCredential, signOut } = authSdk);
+      ({ collection, doc, onSnapshot, setDoc } = storeSdk);
       const app = initializeApp(firebaseConfig);
       auth = getAuth(app);
       db = getFirestore(app);
@@ -1530,7 +1540,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         if (user) {
           $('#googleSignIn').classList.add('hidden');
           $('#googleSignOut').classList.remove('hidden');
-          beginCloudSync(user);
+          if (cloudUser?.uid !== user.uid) beginCloudSync(user);
         } else {
           if (cloudUnsubscribe) {
             cloudUnsubscribe();
@@ -1630,7 +1640,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       (b) =>
         (b.onclick = () => {
           const p = presets.find((x) => x.id === b.dataset.load);
-          if (p && applyWorkout(p.config)) location.reload();
+          if (p) loadEditableWorkout(p.config, p.name);
         }),
     );
     list.querySelectorAll('[data-share]').forEach(
@@ -1850,13 +1860,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         c.types.every((t) => inc.has(t)) &&
         (settings.endlessMode || locked.has(c.id)),
     );
-    if (!pool.length)
-      pool = combos.filter(
-        (c) =>
-          (!c.endlessOnly || settings.endlessMode) &&
-          c.types.every((t) => inc.has(t)) &&
-          (settings.endlessMode || locked.has(c.id)),
-      );
+    // Never bypass skill and complexity filters when the user has no compatible combos.
     const focuses = activeFocuses();
     if (focuses.length && !focuses.includes('freestyle')) {
       const focused = pool.filter((c) => focuses.some((f) => matchesFocus(c, f)));
@@ -2310,6 +2314,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (speak) announceFocusedAssignment();
   }
   function newCombo(speak = true) {
+    $('#setupWarning').hidden = true;
     if (activeFocusedDrill()) {
       newFocusedAssignment(speak);
       return;
@@ -2927,6 +2932,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   function render() {
     syncWakeLock();
+    if (document.body.dataset.phase !== phase) fitWorkoutToViewport();
     document.body.dataset.phase = phase;
     document.body.classList.toggle('high-contrast', !!settings.highContrast);
     document.body.classList.toggle('white-outline-text', !!settings.whiteOutlineText);
@@ -2980,11 +2986,34 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     renderClock(clockText);
     $('#comboTotal').textContent = comboTotal;
     $('#moveTotal').textContent = moveTotal;
-    $('#workoutLeft').textContent = settings.endlessMode
-      ? ''
-      : 'Workout time left: ' + totalFmt(workoutRemaining());
-    $('#workoutLeft').style.display =
-      !settings.endlessMode && settings.showTimeLeft ? 'block' : 'none';
+    $('#remainingTime').textContent = settings.endlessMode ? '' : totalFmt(workoutRemaining());
+    $('#workoutLeft').hidden = $('.time-divider').hidden =
+      settings.endlessMode || !settings.showTimeLeft;
+    const duration =
+      phase === 'warmup'
+        ? val('warmupTime')
+        : phase === 'rest'
+          ? restAfterRound(round)
+          : val('roundTime');
+    $('.dial').style.setProperty(
+      '--progress',
+      Math.min(1, Math.max(0, time / Math.max(1, duration))),
+    );
+    $('.dial').classList.toggle('long-clock', clockText.length > 4);
+    $('#dialNote').textContent =
+      phase === 'ready'
+        ? 'Workout ready'
+        : phase === 'complete'
+          ? 'Finished'
+          : !running
+            ? 'Paused'
+            : phase === 'warmup'
+              ? 'Get ready'
+              : phase === 'rest'
+                ? (settings.endlessMode ? 'Level ' : 'Round ') + (round + 1) + ' next'
+                : '';
+    $('#restart').disabled = settings.endlessMode || phase === 'ready';
+    $('#skip').disabled = settings.endlessMode || phase === 'ready' || phase === 'complete';
     const warmup = val('warmupTime'),
       work = val('rounds') * val('roundTime'),
       rest = restTotal(),
@@ -3033,7 +3062,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         : phase === 'complete'
           ? 'Start again'
           : phase === 'ready'
-            ? 'Start round'
+            ? 'Start workout'
             : 'Resume',
       showKeys = settings.shortcutLabels,
       sc = settings.shortcuts,
@@ -3049,7 +3078,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         (canHoldRestart ? '<span class="hold-restart">' + holdContent + '</span>' : '');
     setHtmlIfChanged(
       $('#start'),
-      '<span>' +
+      '<span class="action-label">' +
+        uiIcon(running ? 'pause' : 'play') +
         action +
         '</span>' +
         (meta ? '<span class="primary-meta">' + meta + '</span>' : ''),
@@ -3063,13 +3093,13 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     );
     setHtmlIfChanged(
       $('#restart'),
-      uiIcon('arrow-left', 'control-icon') +
+      uiIcon('previous', 'control-icon') +
         (showKeys ? '<span class="keycap">' + displayKey(sc.restart) + '</span>' : ''),
     );
     setHtmlIfChanged(
       $('#skip'),
       (showKeys ? '<span class="keycap">' + displayKey(sc.next) + '</span>' : '') +
-        uiIcon('arrow-right', 'control-icon'),
+        uiIcon('next', 'control-icon'),
     );
     setHtmlIfChanged(
       $('.keys'),
@@ -3090,7 +3120,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       $('#combo').textContent = 'Get ready';
       $('#comboNumbers').style.display = 'none';
     } else if (phase === 'rest' || phase === 'complete') {
-      $('#combo').textContent = '';
+      $('#combo').textContent = phase === 'rest' ? $('#dialNote').textContent : '';
       $('#comboNumbers').textContent = '';
       $('#comboNumbers').style.display = 'none';
     }
@@ -3125,15 +3155,19 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         );
       }
     }
+    const summaryIcons = settings.endlessMode
+      ? ['skill', 'glove', 'watch']
+      : [settings.trainingMode === 'bag' ? 'bag' : 'glove', 'skill', 'layers'];
     setHtmlIfChanged(
       $('#summary'),
       summary
         .map(
-          (x) =>
+          (x, i) =>
             '<span class="summary-pill ' +
-            (summary.indexOf(x) > 2 ? 'focus-label' : '') +
+            (i > 2 ? 'focus-label' : '') +
             '">' +
-            x +
+            (summaryIcons[i] ? uiIcon(summaryIcons[i]) : '') +
+            safeText(x) +
             '</span>',
         )
         .join(''),
@@ -3177,7 +3211,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
                 current = r === round && phase === 'work',
                 resting = r === round && phase === 'rest' && r < total;
               return (
-                '<span class="round-marker"><span class="round-pip ' +
+                '<span class="round-marker" aria-label="Round ' +
+                r +
+                (done ? ' complete' : current ? ' in progress' : '') +
+                '"><span class="round-pip ' +
                 (done ? 'done' : current ? 'current' : '') +
                 '"><span class="round-focus-label" title="' +
                 focus +
@@ -3228,9 +3265,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   function start() {
     unlockAudio();
-    if (phase === 'ready' && !available().length) {
-      $('#combo').textContent = 'Select at least one combo';
-      $('#comboNumbers').style.display = 'none';
+    if (phase === 'ready' && !activeFocusedDrill() && !available().length) {
+      $('#setupWarning').hidden = false;
       return;
     }
     if (phase === 'complete') {
@@ -3357,6 +3393,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
           roundEndBell(() => {
             round++;
             activateRound();
+            render();
           });
         }
       } else {
@@ -3395,11 +3432,14 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       newCombo(false);
     } else if (phase === 'work') {
       round--;
-      phase = 'rest';
-      time = restAfterRound(round);
-      running = true;
-      comboVisible = false;
-      tick = setInterval(step, 1000);
+      if (!restAfterRound(round)) activateRound();
+      else {
+        phase = 'rest';
+        time = restAfterRound(round);
+        running = true;
+        comboVisible = false;
+        tick = setInterval(step, 1000);
+      }
     } else if (phase === 'rest') {
       activateRound();
     } else if (phase === 'complete') {
@@ -3737,6 +3777,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       '--landscape-clock-width-limit',
       mobileClockWidthLimits[settings.clockFont] / 2 + 'cqi',
     );
+    // Cap the large clock against the workout column, including on a narrow desktop.
+    document.documentElement.style.setProperty(
+      '--clock-width-limit',
+      mobileClockWidthLimits[settings.clockFont] + 'cqw',
+    );
     document.documentElement.style.setProperty('--clock-scale', settings.clockSize / 100);
     document.documentElement.style.setProperty('--callout-scale', settings.calloutSize / 100);
     $('#clockFont').value = settings.clockFont;
@@ -3750,16 +3795,18 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function syncWorkoutLayout() {
     const viewport = $('.workout');
     const mobile = window.matchMedia('(pointer: coarse) and (max-width: 1100px)').matches;
+    const portraitLayout = settings.displayMode === 'circle' ? 'circle' : 'standard';
     const layout = mobile
       ? window.matchMedia('(orientation: landscape)').matches
         ? 'landscape'
-        : 'standard'
+        : portraitLayout
       : settings.autoLayout
         ? viewport && viewport.clientWidth >= 760 && viewport.clientHeight >= 480
           ? 'landscape'
           : 'standard'
         : settings.displayMode;
     document.body.classList.toggle('mobile-workout', mobile);
+    document.body.classList.toggle('circle-workout', layout === 'circle');
     document.body.classList.toggle('compact-workout', layout === 'compact');
     document.body.classList.toggle('landscape-workout', layout === 'landscape');
     document.body.classList.toggle(
@@ -3768,10 +3815,12 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     );
     $('#landscapeSideRow').hidden = layout !== 'landscape';
     const group = $('.segmented[data-setting="displayMode"]');
-    group.classList.toggle('auto-layout-selected', !!settings.autoLayout);
+    group.classList.toggle('auto-layout-selected', !!settings.autoLayout && !mobile);
     group.querySelectorAll('button').forEach((button) => {
       button.disabled = !!settings.autoLayout && !mobile;
-      button.classList.toggle('active', button.dataset.value === layout);
+      const selected = button.dataset.value === (mobile ? portraitLayout : layout);
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
     });
     return layout;
   }
@@ -4551,6 +4600,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (oldClose) oldClose.remove();
     s.classList.toggle('drawer', show);
     button.classList.toggle('active', show);
+    button.querySelector('span').textContent = show ? 'Done' : 'Workout';
     button.setAttribute('aria-expanded', String(show));
     if (show) {
       showPreferences(false);
@@ -4614,7 +4664,19 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       if (e.key === 'Escape') showPreferences(false);
       return;
     }
-    if (['SELECT', 'INPUT'].includes(document.activeElement.tagName)) return;
+    if ($('#setup').classList.contains('drawer') && e.key === 'Escape') {
+      showWorkoutPanel(false);
+      $('#openSettings').focus();
+      return;
+    }
+    if (
+      e.repeat ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      ['SELECT', 'INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)
+    )
+      return;
     const key = normalizedKey(e);
     if (key === settings.shortcuts.start) {
       e.preventDefault();
@@ -4690,6 +4752,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       return readHistoryStateLocal().entries.map((entry) => ({ ...entry }));
     },
     snapshot: workoutSnapshot,
+    loadEditableWorkout,
     applyConfig(config, options = {}) {
       if (!applyWorkout(config)) return false;
       if (options.reload !== false) {

@@ -1,8 +1,11 @@
-const CACHE = 'cornerwork-v285';
+const CACHE = 'cornerwork-v287';
 const CORE = [
   './',
   './index.html',
   './assets/css/app.css',
+  './assets/css/training.css',
+  './assets/gym.webp',
+  './assets/fonts/barlow-ui.woff2',
   './assets/css/features.css',
   './assets/icons/ui-icons.svg',
   './assets/icons/Header-icon.webp',
@@ -20,6 +23,10 @@ const CORE = [
   './assets/voices/michael.opus',
   './assets/icons/catalog.json',
   './assets/fonts/league-spartan-clock.woff',
+  './assets/fonts/barlow-condensed-clock.woff',
+  './assets/fonts/allerta-stencil-clock.ttf',
+  './assets/fonts/keania-one-clock.ttf',
+  './assets/fonts/montserrat-clock.woff',
   './manifest.webmanifest',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/icon-192.png',
@@ -40,7 +47,11 @@ self.addEventListener('activate', (event) =>
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
+        Promise.all(
+          keys
+            .filter((key) => /^cornerwork-v\d+$/.test(key) && key !== CACHE)
+            .map((key) => caches.delete(key)),
+        ),
       )
       .then(() => self.clients.claim())
       .then(() => self.clients.matchAll({ type: 'window' }))
@@ -60,42 +71,36 @@ self.addEventListener('fetch', (event) => {
       (event.request.mode === 'navigate' ||
         event.request.destination === 'script' ||
         event.request.destination === 'style' ||
-        url.pathname.endsWith('/assets/icons/catalog.json')),
-    cacheable =
-      sameOrigin ||
-      [
-        'www.gstatic.com',
-        'cdn.jsdelivr.net',
-        'accounts.google.com',
-        'storage.googleapis.com',
-      ].includes(url.hostname);
-  if (networkFirst) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() =>
-          caches.match(event.request).then((cached) => cached || caches.match('./index.html')),
-        ),
-    );
-    return;
-  }
+        url.pathname.endsWith('/assets/icons/catalog.json'));
+  // Keep Google identity and account traffic out of the offline cache.
+  if (!sameOrigin && !['www.gstatic.com', 'cdn.jsdelivr.net'].includes(url.hostname)) return;
   event.respondWith(
-    caches.match(event.request).then(
-      (cached) =>
-        cached ||
-        fetch(event.request).then((response) => {
-          if (cacheable && (response.ok || response.type === 'opaque')) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        }),
-    ),
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const cached = () =>
+        cache.match(event.request, {
+          // The installer preloads static paths before the versioned requests run.
+          ignoreSearch: sameOrigin && event.request.mode !== 'navigate',
+        });
+      if (!networkFirst) {
+        const hit = await cached();
+        if (hit) return hit;
+      }
+      try {
+        const response = await fetch(event.request);
+        if (response.ok || response.type === 'opaque') {
+          const copy = response.clone();
+          event.waitUntil(cache.put(event.request, copy).catch(() => {}));
+        }
+        return response;
+      } catch (error) {
+        const hit = await cached();
+        if (hit) return hit;
+        if (event.request.mode === 'navigate') {
+          return (await cache.match('./index.html')) || Response.error();
+        }
+        throw error;
+      }
+    })(),
   );
 });

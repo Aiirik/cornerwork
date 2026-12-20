@@ -97,11 +97,11 @@ Use these labels consistently in the interface and documentation:
 - Endless has no final level or target score. Clearing a level starts its generated recovery, then the next level begins. When paused, the primary Resume control shows the current points beside “Hold to end run”; holding it ends the run. There is no separate End run button and no restart action.
 - Endless reuses the normal Cornerwork workout engine, including speech, sounds, coaching, stance, display settings, pause/resume, Wake Lock, and completion history. Previous- and next-phase controls are hidden and disabled in Endless because levels must be completed in order. Its warm-up uses the normal phase pip, and its level markers use centered `Lvl N` labels. It requires no camera, microphone, pose tracking, recording, or network opponent.
 - Endless uses the standard `Warmup` heading, shows `Endless mode` in the shared phase row before the run begins, and describes its recovery countdown as `Next rest`.
-- On mobile Standard layouts, combo callouts stay visually centered between the top-aligned clock block and the fixed content below it. Callout font scaling preserves that center point. Endless omits its redundant `Endless` summary pill while retaining skill, upcoming move count, and next-rest details.
+- On mobile Big clock and Circle layouts, combo callouts stay visually centered between the top-aligned clock block and the fixed content below it. Callout font scaling preserves that center point. Endless omits its redundant `Endless` summary pill while retaining skill, upcoming move count, and next-rest details.
 - Endless omits the redundant `No finish line` and levels-cleared line below the clock. Current level progress remains available in its level timeline, and points appear in the shared Combos and Moves line without adding another row.
 - Endless offers Basic and Advanced progression. Both add 0:15 work every three levels and 0:05 rest every four levels. Basic uses Basic difficulty for Levels 1–5, Intermediate for 6–11, and Advanced from 12 onward; Advanced uses Basic for 1–2, Intermediate for 3–6, and Advanced from 7 onward. Maximum combination length advances every three levels; callout delay advances every four levels from seven seconds to a three-second minimum.
-- On mobile Standard layouts, the summary pills, round or level pips, primary controls, and audio note form one shared bottom-anchored footer in every workout mode. The callout area flexes into the remaining middle space, so removing mode-specific text cannot lift the controls.
-- Endless keeps the normal Standard and Compact workout geometry. It does not add a separate status board; only Points are added to the existing workout-stat line. Switching workout types also preserves the user's active display layout and sizing preferences.
+- On mobile Big clock and Circle layouts, the summary pills, round or level pips, primary controls, and audio note form one shared bottom-anchored footer in every workout mode. The callout area flexes into the remaining middle space, so removing mode-specific text cannot lift the controls.
+- Endless keeps the normal workout geometry in each layout. It does not add a separate status board; only Points are added to the existing workout-stat line. Switching workout types also preserves the user's active display layout and sizing preferences.
 - Ready, warmup, work, rest, and complete phases
 - Spoken round announcements followed by the configured start sound
 - First combo hidden until the round announcement and start sound finish
@@ -112,11 +112,11 @@ Use these labels consistently in the interface and documentation:
 - The workout display behaves like application UI rather than selectable document text. Render the clock using the bundled clock font selected under Settings > Display. Keep each numeral in an equal-width slot so countdown digits never shift the clock, while preserving the selected font's native colon glyph without reconstructing or transforming it. League Spartan is the default. Montserrat, Barlow Condensed, Allerta Stencil, and Keania One are bundled alternatives.
 - Start/pause, previous phase, next phase, and hold-to-restart controls
 - Remappable keyboard shortcuts and screen Wake Lock while running
-- Standard, Compact, and Landscape main-page layouts with the same workout information and controls. Landscape gives the clock and callouts independent equal columns above the shared footer, so taller callouts do not move the clock statistics, and can swap their sides. Phones use Standard upright and Landscape sideways automatically, without showing manual layout or rotation-lock controls. Desktop retains its manual selection and optional Auto layout, which uses Landscape when the workout area is at least 760 by 480 CSS pixels and Standard below that threshold.
+- Big clock (stored as `standard` for compatibility), Circle, Compact, and Landscape main-page layouts with the same workout information and controls. Landscape gives the clock and callouts independent equal columns above the shared footer, so taller callouts do not move the clock statistics, and can swap their sides. Phones retain the choice of Big clock or Circle upright and switch to Landscape sideways automatically. Desktop retains its manual selection and optional Auto layout, which uses Landscape when the workout area is at least 760 by 480 CSS pixels and Big clock below that threshold.
 - Callout size is a preferred maximum in every layout. Long primary or secondary text shrinks together within the reserved callout area so it cannot cover the clock, timeline, or controls. Refit when the text, layout, viewport, or size preference changes.
-- In Standard layout on phones and desktops, the round label, countdown, stats, and time-left block stay top-aligned while the callout area flexes and the footer remains anchored below it. Clock placement is not user-adjustable. Large phone clocks may grow close to the screen edges, but invisible equal-width digit slots must not trigger whole-workout scaling, add top spacing, or shift the timeline and controls.
+- During rounds in Big clock and Circle layouts on phones and desktops, the round label, countdown, stats, and time-left block stay top-aligned while the callout area flexes and the footer remains anchored below it. Clock placement is not user-adjustable. Large phone clocks may grow close to the screen edges, but invisible equal-width digit slots must not trigger whole-workout scaling, add top spacing, or shift the timeline and controls.
 - Remove visible font-leading above the timer by lifting only its rendered numeral and colon glyphs inside the unchanged timer box. The viewport fitter must measure the stable timer box rather than those lifted glyphs so clock sizing cannot introduce extra whole-workout scaling.
-- When the selected clock size would exceed the available workout space, cap the clock font size against the same layout measured with a small clock before scaling the complete workout. This preserves the rest of the interface at its baseline size while keeping the clock as large as the current viewport permits in Standard and Compact modes.
+- When the selected clock size would exceed the available workout space, cap the clock font size against the same layout measured with a small clock before scaling the complete workout. This preserves the rest of the interface at its baseline size while keeping the clock as large as the current viewport permits in Big clock and Compact modes.
 - Full round-focus labels wrap to two lines inside timeline pips, with an optional compact abbreviated-label display setting
 
 ### Saving and continuity
@@ -138,7 +138,7 @@ Use these labels consistently in the interface and documentation:
 - PWA installation and offline support
 - Appearance, accessibility, audio, and display preferences
 - Display preferences include a gear-opened icon gallery generated from the default artwork and every valid folder inside `assets/icons`. Each folder name is used unchanged as its gallery label. The selection updates the in-app header, browser icon, Apple touch link, and active manifest. Phones may require removing and reinstalling an existing Home Screen app before its operating-system-cached icon changes.
-- The Default logo layout uses `assets/icons/Header-icon.png`, which contains the complete Cornerwork logo. It has no frame and no separate header text. In Default, the root icon set supplies the favicon, browser icon, manifest, and iPhone Home Screen icon.
+- The Default logo layout in 2.0 uses the original stacked Cornerwork logo from `assets/icons/Header-icon.webp`. In Default, the root icon set supplies the favicon, browser icon, manifest, and iPhone Home Screen icon.
 - Safari-facing favicon and Apple touch links use versioned root aliases generated from the default root icon set. Bump those alias filenames when the default artwork changes because Safari may retain webpage icons separately from normal website data. Keep a root `favicon.ico` fallback generated from the same artwork.
 - Public link and browser suggestion previews use the separate 1200 x 630 `assets/icons/social-preview.png` artwork. Keep this wide branded image distinct from the square favicon and install icons, and update its cache-busting metadata whenever the artwork changes.
 - The Legacy logo layout preserves the framed selectable app icon with Corner and Work stacked beside it. The App icon selector is shown only in Legacy, retains the user's selected theme while Default is active, and includes a saved header-only shape choice. Square is the default, while Circle clips the Legacy header frame and artwork without changing the browser or installed app icon.
@@ -218,10 +218,12 @@ cornerwork/
     ├── index.html            Semantic page structure and controls
     ├── manifest.webmanifest  PWA metadata
     ├── sw.js                 Offline cache and update handling
+    ├── v1/                   Comparison copy of the 1.0 interface and engine
     └── assets/
         ├── css/
         │   ├── app.css       Core interface and responsive layout
-        │   └── features.css  Enhanced tools and component styling
+        │   ├── features.css  Enhanced tools and component styling
+        │   └── training.css  Version 2 workout shell, dial and controls
         ├── js/
         │   ├── app.js        Timer, combos, audio, settings, persistence, and sync
         │   ├── bootstrap.js  Early mobile behavior and enhancement loader
@@ -230,6 +232,14 @@ cornerwork/
         │   └── icon-themes.js App icon discovery and gallery rendering
         └── icons/            Browser and installable-app icons plus addition guide
 ```
+
+### Version 2.0
+
+Big clock is the default layout. Settings → Display includes the main page layout, clock font and size controls. During work, Big clock uses a linear progress indicator. Circle keeps its progress ring throughout the workout and shrinks to leave room for callouts during work. Both indicators use the existing phase, remaining seconds and round-specific schedule. Keep the adjacent controls in place when changing phases. Desktop full screen hides the setup panel until exit.
+
+The Google button stays in its original HTML container so the iframe is never detached by panel initialization. Firebase modules load asynchronously inside `initCloud`. Local training must also launch if the SDK requests fail. Do not cache account requests in the service worker.
+
+The `cornerwork-1.0` Git tag identifies the exact pre-redesign build (`39dab78`). The comparison page under `dist/v1/` has its own HTML, styles and JavaScript. Its base URL points at the parent so icons, fonts, voice assets, manifests and the service worker remain shared. Keep these shared files compatible while the comparison is available. The two versions use the same local storage and account data. Use separate browser profiles for isolated tests. See the README for rollback.
 
 ### Script responsibilities
 
