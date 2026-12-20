@@ -1449,7 +1449,8 @@ body[data-phase='ready'] .combo-wrap > .combo-numbers {
   accent-color: var(--red);
 }
 #closePreferences {
-  display: none !important;
+  min-height: 38px;
+  font-size: 14px;
 }
 .settings-collapsible > .settings-title h2 {
   flex: 0 1 auto;

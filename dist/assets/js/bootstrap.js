@@ -18,11 +18,11 @@
   document.head.appendChild(tooltipStyle);
 
   const core = document.createElement('script');
-  core.src = 'assets/js/enhancements.js?v=265';
+  core.src = 'assets/js/enhancements.js?v=266';
   core.defer = true;
   core.addEventListener('load', () => {
     const endless = document.createElement('script');
-    endless.src = 'assets/js/endless.js?v=10';
+    endless.src = 'assets/js/endless.js?v=11';
     endless.defer = true;
     document.head.appendChild(endless);
   });

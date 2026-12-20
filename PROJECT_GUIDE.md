@@ -138,7 +138,7 @@ Use these labels consistently in the interface and documentation:
 - PWA installation and offline support
 - Appearance, accessibility, audio, and display preferences
 - Display preferences include a gear-opened icon gallery generated from the default artwork and every valid folder inside `assets/icons`. Each folder name is used unchanged as its gallery label. The selection updates the in-app header, browser icon, Apple touch link, and active manifest. Phones may require removing and reinstalling an existing Home Screen app before its operating-system-cached icon changes.
-- The Default logo layout uses `assets/icons/Header-icon.png`, which contains the complete Cornerwork logo. It has no frame and no separate header text. In Default, the root icon set supplies the favicon, browser icon, manifest, and iPhone Home Screen icon.
+- The Default logo layout in 2.0 uses an inline ring mark and a Barlow Condensed wordmark. In Default, the root icon set supplies the favicon, browser icon, manifest, and iPhone Home Screen icon.
 - Safari-facing favicon and Apple touch links use versioned root aliases generated from the default root icon set. Bump those alias filenames when the default artwork changes because Safari may retain webpage icons separately from normal website data. Keep a root `favicon.ico` fallback generated from the same artwork.
 - Public link and browser suggestion previews use the separate 1200 x 630 `assets/icons/social-preview.png` artwork. Keep this wide branded image distinct from the square favicon and install icons, and update its cache-busting metadata whenever the artwork changes.
 - The Legacy logo layout preserves the framed selectable app icon with Corner and Work stacked beside it. The App icon selector is shown only in Legacy, retains the user's selected theme while Default is active, and includes a saved header-only shape choice. Square is the default, while Circle clips the Legacy header frame and artwork without changing the browser or installed app icon.
@@ -218,10 +218,12 @@ cornerwork/
     ├── index.html            Semantic page structure and controls
     ├── manifest.webmanifest  PWA metadata
     ├── sw.js                 Offline cache and update handling
+    ├── v1/                   Comparison copy of the 1.0 interface and engine
     └── assets/
         ├── css/
         │   ├── app.css       Core interface and responsive layout
-        │   └── features.css  Enhanced tools and component styling
+        │   ├── features.css  Enhanced tools and component styling
+        │   └── training.css  Version 2 workout shell, dial and controls
         ├── js/
         │   ├── app.js        Timer, combos, audio, settings, persistence, and sync
         │   ├── bootstrap.js  Early mobile behavior and enhancement loader
@@ -230,6 +232,14 @@ cornerwork/
         │   └── icon-themes.js App icon discovery and gallery rendering
         └── icons/            Browser and installable-app icons plus addition guide
 ```
+
+### Version 2.0
+
+The Standard layout uses the circular countdown during setup, warmup and recovery. During work the clock sits above a linear progress indicator and flexible callout area. Both indicators use the existing phase, remaining seconds and round-specific schedule. Keep the adjacent controls in place when changing phases. Desktop full screen hides the setup panel until exit.
+
+The Google button stays in its original HTML container so the iframe is never detached by panel initialization. Firebase modules load asynchronously inside `initCloud`. Local training must also launch if the SDK requests fail. Do not cache account requests in the service worker.
+
+The `cornerwork-1.0` Git tag identifies the exact pre-redesign build (`39dab78`). The comparison page under `dist/v1/` has its own HTML, styles and JavaScript. Its base URL points at the parent so icons, fonts, voice assets, manifests and the service worker remain shared. Keep these shared files compatible while the comparison is available. The two versions use the same local storage and account data. Use separate browser profiles for isolated tests. See the README for rollback.
 
 ### Script responsibilities
 

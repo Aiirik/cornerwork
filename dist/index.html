@@ -48,7 +48,7 @@
       href="apple-touch-icon-v2.png"
     />
     <link id="appManifest" rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="assets/css/features.css?v=222" />
+    <link rel="stylesheet" href="assets/css/features.css?v=223" />
     <meta name="apple-mobile-web-app-title" content="Cornerwork" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -59,10 +59,81 @@
       type="font/woff"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/app.css?v=219" />
+    <link rel="stylesheet" href="assets/css/app.css?v=220" />
+    <link rel="stylesheet" href="assets/css/training.css?v=1" />
   </head>
-  <body>
+  <body data-phase="ready">
     <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="wordmark">
+            <svg viewBox="0 0 42 36" aria-hidden="true" fill="currentColor">
+              <path
+                d="M1 5 21 0l20 5v4L21 4 1 9zM1 12l17 5v4L1 16zm40 0-17 5v4l17-5zM1 20l17 5v4L1 24zm40 0-17 5v4l17-5zM1 27l17 5v4L1 31zm40 0-17 5v4l17-5zM19 11h4v25h-4z"
+              /></svg
+            >Cornerwork</span
+          ><span class="mark"
+            ><img
+              id="brandIcon"
+              src="assets/icons/Header-icon.webp"
+              width="760"
+              height="333"
+              alt="Cornerwork"
+              draggable="false" /></span
+          ><span class="brand-name"><span>Corner</span><span>work</span></span>
+        </div>
+        <div class="top-actions">
+          <button id="historyShortcut">
+            <svg class="ui-icon" aria-hidden="true">
+              <use href="assets/icons/ui-icons.svg#icon-history"></use></svg
+            >History
+          </button>
+          <div class="volume-control" id="volumeControl">
+            <button
+              class="volume-toggle"
+              id="volumeToggle"
+              type="button"
+              aria-label="Open volume control"
+              aria-expanded="false"
+              aria-controls="volumePanel"
+            >
+              <span id="volumeIcon" aria-hidden="true"
+                ><svg class="ui-icon">
+                  <use href="assets/icons/ui-icons.svg#icon-volume-high"></use></svg
+              ></span>
+            </button>
+            <div class="volume-panel" id="volumePanel">
+              <input
+                id="volume"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value="80"
+                aria-label="Workout volume"
+              /><output class="volume-value" id="volumeValue" for="volume">80%</output>
+            </div>
+          </div>
+          <button
+            class="settings-btn"
+            id="preferences"
+            aria-label="Open settings"
+            aria-expanded="false"
+            aria-controls="settingsPage"
+          >
+            <svg class="ui-icon" aria-hidden="true">
+              <use href="assets/icons/ui-icons.svg#icon-settings"></use>
+            </svg>
+          </button>
+          <div class="mobile-settings">
+            <button id="openSettings" aria-expanded="false" aria-controls="setup">
+              <svg class="ui-icon" aria-hidden="true">
+                <use href="assets/icons/ui-icons.svg#icon-sliders"></use></svg
+              ><span>Workout</span>
+            </button>
+          </div>
+        </div>
+      </header>
       <aside class="setup" id="setup">
         <section>
           <div class="eyebrow-row">
@@ -415,33 +486,6 @@
           <div class="combo-list" id="comboList"></div>
           <div class="mini-note" id="comboCount">All compatible combos are enabled.</div>
         </section>
-        <section>
-          <div class="eyebrow-row">
-            <div class="eyebrow">Saved workouts</div>
-            <button
-              class="help"
-              data-tip="Workout data and progress always save on this device. Sign in with Google to sync saved workouts, history, custom combinations, programs, and progress. App-specific settings stay local."
-              aria-label="About saved workouts"
-            >
-              ?
-            </button>
-          </div>
-          <div class="preset-launch">
-            <button class="save-workout-open" id="openSavePreset">Save this workout</button
-            ><button id="openLoadPreset">Load saved workout</button>
-          </div>
-          <div class="cloud-account" id="cloudAccount">
-            <div class="cloud-status" id="cloudStatus">
-              <strong>Saved on this device</strong>Google sign-in is optional
-            </div>
-            <div
-              class="google-signin-slot"
-              id="googleSignIn"
-              aria-label="Sign in with Google"
-            ></div>
-            <button class="signout hidden" id="googleSignOut">Sign out</button>
-          </div>
-        </section>
         <section class="shortcut-card hidden" id="sidebarShortcuts">
           <div class="eyebrow">Glove-friendly keys</div>
           <div class="keys">
@@ -449,74 +493,59 @@
             ><kbd>R</kbd><span>Previous phase</span><kbd>M</kbd><span>Mute voice</span>
           </div>
         </section>
+        <div class="saved-workouts-static">
+          <section>
+            <div class="eyebrow-row">
+              <div class="eyebrow">Saved workouts</div>
+              <button
+                class="help"
+                data-tip="Workout data and progress always save on this device. Sign in with Google to sync saved workouts, history, custom combinations, programs, and progress. App-specific settings stay local."
+                aria-label="About saved workouts"
+              >
+                ?
+              </button>
+            </div>
+            <div class="preset-launch">
+              <button class="save-workout-open" id="openSavePreset">Save this workout</button
+              ><button id="openLoadPreset">Load saved workout</button>
+            </div>
+            <div class="preset-launch history-launch">
+              <button id="openHistory">Workout history</button>
+            </div>
+          </section>
+          <section class="account-section">
+            <div class="eyebrow">Account</div>
+            <div class="cloud-account" id="cloudAccount">
+              <div class="cloud-status" id="cloudStatus">
+                <strong>Saved on this device</strong>Google sign-in is optional
+              </div>
+              <div
+                class="google-signin-slot"
+                id="googleSignIn"
+                aria-label="Sign in with Google"
+              ></div>
+              <button class="signout hidden" id="googleSignOut">Sign out</button>
+            </div>
+          </section>
+        </div>
       </aside>
       <section class="stage" id="stage">
-        <header class="topbar">
-          <div class="brand">
-            <span class="mark"
-              ><img
-                id="brandIcon"
-                src="assets/icons/Header-icon.webp"
-                width="760"
-                height="333"
-                alt="Cornerwork"
-                draggable="false" /></span
-            ><span class="brand-name"><span>Corner</span><span>work</span></span>
-          </div>
-          <div class="top-actions">
-            <div class="volume-control" id="volumeControl">
-              <button
-                class="volume-toggle"
-                id="volumeToggle"
-                type="button"
-                aria-label="Open volume control"
-                aria-expanded="false"
-                aria-controls="volumePanel"
-              >
-                <span id="volumeIcon" aria-hidden="true"
-                  ><svg class="ui-icon">
-                    <use href="assets/icons/ui-icons.svg#icon-volume-high"></use></svg
-                ></span>
-              </button>
-              <div class="volume-panel" id="volumePanel">
-                <input
-                  id="volume"
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value="80"
-                  aria-label="Workout volume"
-                /><output class="volume-value" id="volumeValue" for="volume">80%</output>
-              </div>
-            </div>
-            <button
-              class="settings-btn"
-              id="preferences"
-              aria-label="Open settings"
-              aria-expanded="false"
-              aria-controls="settingsPage"
-            >
-              <svg class="ui-icon" aria-hidden="true">
-                <use href="assets/icons/ui-icons.svg#icon-settings"></use>
-              </svg>
-            </button>
-            <div class="mobile-settings">
-              <button id="openSettings" aria-expanded="false" aria-controls="setup">Workout</button>
-            </div>
-          </div>
-        </header>
         <div class="workout">
           <div class="center">
             <div class="workout-display">
               <div class="clock-column">
-                <div class="phase" id="phase">Round 1 of 6</div>
-                <div class="timer" id="timer">3:00</div>
-                <div class="workout-stats">
-                  <span>Combos: <b id="comboTotal">0</b></span
-                  ><i></i><span>Moves: <b id="moveTotal">0</b></span>
+                <div class="dial">
+                  <div class="phase" id="phase">Round 1 of 6</div>
+                  <div class="timer" id="timer">3:00</div>
+                  <div class="dial-note" id="dialNote">Workout ready</div>
                 </div>
-                <div class="workout-left" id="workoutLeft">Workout time left: 18:15</div>
+                <div class="workout-stats">
+                  <span>Combos <b id="comboTotal">0</b></span
+                  ><i></i><span>Moves <b id="moveTotal">0</b></span> <i class="time-divider"></i
+                  ><span class="workout-left" id="workoutLeft"
+                    >Time left <b id="remainingTime">21:15</b></span
+                  >
+                </div>
               </div>
               <div class="combo-wrap">
                 <div class="combo" id="combo">Workout ready</div>
@@ -524,17 +553,20 @@
               </div>
             </div>
             <div class="workout-footer">
+              <div id="setupWarning" role="alert" hidden>
+                No matching combos. Check your techniques, skill and allowed combos in Combo setup.
+              </div>
               <div class="workout-summary" id="summary"></div>
               <div class="timeline" id="timeline"></div>
               <div class="controls">
                 <button class="circle" id="restart" aria-label="Previous phase">
                   <svg class="ui-icon control-icon" aria-hidden="true">
-                    <use href="assets/icons/ui-icons.svg#icon-arrow-left"></use>
+                    <use href="assets/icons/ui-icons.svg#icon-previous"></use>
                   </svg></button
-                ><button class="primary" id="start">Start round</button
+                ><button class="primary" id="start">Start workout</button
                 ><button class="circle" id="skip" aria-label="Next phase">
                   <svg class="ui-icon control-icon" aria-hidden="true">
-                    <use href="assets/icons/ui-icons.svg#icon-arrow-right"></use>
+                    <use href="assets/icons/ui-icons.svg#icon-next"></use>
                   </svg>
                 </button>
               </div>
@@ -1331,13 +1363,14 @@
         </div>
         <footer class="settings-about" aria-label="About Cornerwork">
           <span>Created by <strong>Aiirik</strong></span>
-          <span>Build <code>__CORNERWORK_BUILD__</code></span>
+          <span><a href="v1/" target="_blank" rel="noopener">View v1</a></span
+          ><span>2.0 · <code>__CORNERWORK_BUILD__</code></span>
         </footer>
       </div>
     </section>
-    <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" defer></script>
-    <script type="module" src="assets/js/app.js?v=258"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" defer></script>
-    <script src="assets/js/bootstrap.js?v=264" defer></script>
+    <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
+    <script type="module" src="assets/js/app.js?v=259"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
+    <script src="assets/js/bootstrap.js?v=265" defer></script>
   </body>
 </html>

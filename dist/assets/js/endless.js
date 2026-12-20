@@ -47,7 +47,8 @@
     modeButton.id = 'endlessMode';
     modeButton.type = 'button';
     modeButton.className = 'endless-launch';
-    modeButton.textContent = 'Endless';
+    modeButton.innerHTML =
+      '<svg class="ui-icon" aria-hidden="true"><use href="assets/icons/ui-icons.svg#icon-endless"></use></svg>Endless';
     modeButton.setAttribute('aria-pressed', 'false');
     modeButton.addEventListener('click', (event) => {
       event.preventDefault();
@@ -55,7 +56,7 @@
       if (!['ready', 'complete'].includes(api.phase)) return;
       api.setEndlessMode(true);
     });
-    launch.querySelector('.feature-grid')?.insertAdjacentElement('afterend', modeButton);
+    launch.querySelector('.feature-grid')?.append(modeButton);
   }
 
   function buildSetup(launch) {
@@ -102,7 +103,7 @@
     pointsDivider.className = 'endless-points-divider';
     points = document.createElement('span');
     points.className = 'endless-points';
-    points.innerHTML = 'Points: <strong id="endlessScore">0</strong>';
+    points.innerHTML = 'Points <strong id="endlessScore">0</strong>';
     stats.append(pointsDivider, points);
   }
 
@@ -129,10 +130,6 @@
     setup.setAttribute('aria-hidden', String(!enabled));
     points?.setAttribute('aria-hidden', String(!enabled));
     pointsDivider?.setAttribute('aria-hidden', String(!enabled));
-    ['#restart', '#skip'].forEach((selector) => {
-      const control = $(selector);
-      if (control) control.disabled = enabled;
-    });
     if (enabled) {
       $('.feature-launch')
         ?.querySelectorAll('button:not(#endlessMode)')
