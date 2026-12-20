@@ -46,7 +46,8 @@ Cornerwork lets you shape both the timer and the coaching:
 - Select **Basic**, **Intermediate**, or **Advanced** skill.
 - Include or exclude punches, body shots, defense, footwork, kicks, knees, and elbows.
 - Adjust combination complexity, repeats, between-combo movement, and unique-round behavior.
-- Select the exact combinations Cornerwork may use or create custom combinations.
+- Open **Allowed combos → Customize** to search 350 built-in combinations by number or move name. Select and clear affect only matching results. Your own combos appear first.
+- Enable **Kicks** for kickboxing. Select **Advanced** skill, **High** complexity and all technique types to browse the full library. The default Basic punch setup has 38 choices.
 - Add round focuses and optional 30 or 60-second structured blocks.
 - Choose orthodox or southpaw terminology.
 - Use number callouts or full technique names.
@@ -82,6 +83,8 @@ The main workout view prioritizes the current phase, countdown, combination, and
 - Responsive desktop and mobile layouts that keep the clock and controls visible
 
 Endless mode uses the same workout engine and audio controls while adding progressive levels, weighted points, focused levels, and Endless-specific coaching. It has no target score or finish line; pause and hold the main control when you are ready to end the run.
+
+Open **Settings → Display → Background** to preview a gym, arena, sunset, neon studio or dojo. Choose **Colour** for seven swatches or a custom colour with six styles. Apply saves the choice on this device. High contrast keeps the training screen black.
 
 ## Saving, sharing, and progress
 

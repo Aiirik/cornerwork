@@ -1,3 +1,4 @@
+import { extraCombos } from './combo-library.js?v=1';
 import {
   createIconTheme,
   isIconThemeId,
@@ -355,6 +356,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       types: ['knee'],
       level: 3,
     },
+    ...extraCombos,
   ];
   let customCombos = [];
   try {
@@ -1102,6 +1104,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'clockFont',
       'calloutSize',
       'highContrast',
+      'background',
     ].forEach((key) => delete clean[key]);
     return clean;
   }
@@ -1182,13 +1185,22 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       if (combos[index].custom) combos.splice(index, 1);
     combos.push(...customCombos);
     previousCustomIds.forEach((id) => locked.delete(id));
-    customCombos.forEach((combo) => locked.add(combo.id));
+    // Syncing a workout must not switch on custom combos the user unchecked.
+    customCombos.forEach(({ id }) => {
+      if (
+        !settings.allowedCombos ||
+        settings.allowedCombos.includes(id) ||
+        !previousCustomIds.has(id)
+      )
+        locked.add(id);
+    });
     if (Array.isArray(settings.allowedCombos)) {
       settings.allowedCombos = settings.allowedCombos.filter(
         (id) => !previousCustomIds.has(id) || customCombos.some((combo) => combo.id === id),
       );
       customCombos.forEach((combo) => {
-        if (!settings.allowedCombos.includes(combo.id)) settings.allowedCombos.push(combo.id);
+        if (!previousCustomIds.has(combo.id) && !settings.allowedCombos.includes(combo.id))
+          settings.allowedCombos.push(combo.id);
       });
       saveSettings();
     }
@@ -1730,12 +1742,15 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       rear = settings.stance === 'southpaw' ? 'Left' : 'Right';
     return text.replace(/\bLead\b/g, lead).replace(/\bRear\b/g, rear);
   }
-  function phrase(x) {
+  function moveName(x) {
     let text;
     if (typeof x === 'number') text = names[x];
     else if (x.startsWith('body ')) text = names[+x.slice(-1)] + ' to body';
     else text = x.replace(/\b\w/g, (c) => c.toUpperCase());
-    return orient(text);
+    return text;
+  }
+  function phrase(x) {
+    return orient(moveName(x));
   }
   function numbered(x) {
     if (typeof x === 'number') return String(x);
@@ -1762,12 +1777,19 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       return { basic: 1, intermediate: 2, advanced: 3 }[endlessLevelProfile().skill];
     return { basic: 1, intermediate: 2, advanced: 3 }[settings.skill];
   }
+  function moveLimit() {
+    return settings.endlessMode
+      ? endlessLevelProfile().maxMoves
+      : { low: 3, medium: 5, high: 9 }[settings.complexity];
+  }
   function visibleCombos() {
     const inc = included(),
-      level = selectedLevel();
+      level = selectedLevel(),
+      max = moveLimit();
     return combos.filter(
       (c) =>
         c.level <= level &&
+        c.m.length <= max &&
         (!c.endlessOnly || settings.endlessMode) &&
         c.types.every((t) => inc.has(t)),
     );
@@ -1847,19 +1869,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   // Combo filtering, weighting, and focus planning.
   function available() {
-    const inc = included(),
-      level = selectedLevel(),
-      max = settings.endlessMode
-        ? endlessLevelProfile().maxMoves
-        : { low: 3, medium: 5, high: 9 }[settings.complexity];
-    let pool = combos.filter(
-      (c) =>
-        c.level <= level &&
-        c.m.length <= max &&
-        (!c.endlessOnly || settings.endlessMode) &&
-        c.types.every((t) => inc.has(t)) &&
-        (settings.endlessMode || locked.has(c.id)),
-    );
+    let pool = visibleCombos().filter((c) => settings.endlessMode || locked.has(c.id));
     // Never bypass skill and complexity filters when the user has no compatible combos.
     const focuses = activeFocuses();
     if (focuses.length && !focuses.includes('freestyle')) {
@@ -1867,7 +1877,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       if (focused.length) pool = focused;
     }
     if (!settings.endlessMode && settings.progressiveCombos) {
-      const total = Math.max(1, val('rounds')),
+      const max = moveLimit(),
+        total = Math.max(1, val('rounds')),
         cap = Math.min(
           max,
           2 + Math.floor(((round - 1) * Math.max(0, max - 2)) / Math.max(1, total - 1)),
@@ -2204,21 +2215,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       !settings.focuses.length
     )
       return;
-    const inc = included(),
-      level = selectedLevel(),
-      max = { low: 3, medium: 5, high: 9 }[settings.complexity],
+    const eligible = visibleCombos().filter((c) => locked.has(c.id)),
       valid = settings.focuses.filter(
         (f) =>
           (f !== 'power' || settings.trainingMode !== 'shadow') &&
-          (f === 'freestyle' ||
-            combos.some(
-              (c) =>
-                c.level <= level &&
-                c.m.length <= max &&
-                c.types.every((t) => inc.has(t)) &&
-                locked.has(c.id) &&
-                matchesFocus(c, f),
-            )),
+          (f === 'freestyle' || eligible.some((c) => matchesFocus(c, f))),
       );
     if (!valid.length) return;
     const total = Math.max(1, val('rounds'));
@@ -4340,87 +4341,143 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   };
   $('#restart').onclick = restart;
   $('#skip').onclick = nextAction;
+  function searchKey(text) {
+    return String(text)
+      .toLowerCase()
+      .replace(/[\s,·.-]+/g, '');
+  }
+  function matchesComboSearch(c, query) {
+    if (!query) return true;
+    const numbers = c.m.map(numbered).join(' '),
+      words = c.m.map(phrase).join(' ');
+    return [
+      numbers,
+      words,
+      c.m.map(moveName).join(' '),
+      words.replace(/\b(Left|Right) /g, ''),
+      c.m.join(' '),
+      c.n,
+    ].some((text) => searchKey(text).includes(query));
+  }
+  function comboQuery() {
+    return searchKey($('#comboSearch').value);
+  }
+  function editComboButton(c) {
+    return `<button type="button" data-edit-custom="${safeText(c.id)}" aria-label="Edit ${safeText(c.n)}">Edit</button>`;
+  }
+  function comboRow(c) {
+    const nums = c.m.map(numbered).join('-'),
+      words = c.m.map(phrase).join(' · '),
+      primary = settings.format === 'numbers' ? nums : words,
+      secondary = settings.format === 'numbers' ? words : nums,
+      both = isOn('secondary'),
+      label = safeText(primary) + (both ? '<small>' + safeText(secondary) + '</small>' : ''),
+      input = `<input type="checkbox" data-combo="${safeText(c.id)}" ${locked.has(c.id) ? 'checked' : ''}>`;
+    if (c.custom)
+      return `<div class="combo-choice custom-combo-choice">
+      <label title="${safeText(secondary)}">${input}<span><strong>${safeText(c.n)}</strong><small>${label}</small></span></label>
+      ${editComboButton(c)}</div>`;
+    const width = both || primary.length > 16 ? 'long' : primary.length > 8 ? 'medium' : 'short';
+    return `<label class="combo-choice ${width}" title="${safeText(secondary)}">${input}<span>${label}</span></label>`;
+  }
+  function updateComboCount(shown) {
+    const count = shown.filter((c) => locked.has(c.id)).length;
+    $('#comboCount').textContent = count + ' / ' + shown.length + ' selected';
+  }
   function renderComboList() {
     const shown = visibleCombos(),
-      labelFor = (c) => {
-        const nums = c.m.map(numbered).join('-'),
-          words = c.m.map(phrase).join(' · ');
-        return settings.format === 'numbers'
-          ? isOn('secondary')
-            ? nums + ' | ' + words
-            : nums
-          : isOn('secondary')
-            ? words + ' | ' + nums
-            : words;
+      list = $('#comboList');
+    updateComboCount(shown);
+    if (!list.classList.contains('open')) return;
+    const query = comboQuery(),
+      matches = shown.filter((c) => matchesComboSearch(c, query)),
+      groups = {
+        custom: 'Custom',
+        punch: 'Punches',
+        body: 'Body shots',
+        defense: 'Defense',
+        footwork: 'Footwork',
+        kick: 'Kicks',
+        knee: 'Knees & elbows',
       },
-      standard = shown.filter((c) => !c.custom),
-      custom = shown.filter((c) => c.custom),
-      standardRows = standard
+      rows = new Map();
+    for (const c of matches) {
+      const group = c.custom
+        ? 'custom'
+        : ['knee', 'kick', 'footwork', 'defense', 'body', 'punch'].find((type) =>
+            c.types.includes(type),
+          ) || 'punch';
+      if (!rows.has(group)) rows.set(group, []);
+      rows.get(group).push(comboRow(c));
+    }
+    // Keep custom drills editable even when their length, skill or moves rule them out.
+    const inactive = customCombos.filter((c) => !shown.includes(c) && matchesComboSearch(c, query));
+    const editOthers = inactive.length
+      ? `<details class="other-combos"><summary>Outside this setup · ${inactive.length} custom</summary>
+      ${inactive
         .map(
-          (c) =>
-            '<label class="combo-choice"><input type="checkbox" data-combo="' +
-            c.id +
-            '" ' +
-            (locked.has(c.id) ? 'checked' : '') +
-            '><span>' +
-            labelFor(c) +
-            '</span></label>',
+          (
+            c,
+          ) => `<div class="combo-choice custom-combo-choice"><span><strong>${safeText(c.n)}</strong>
+      <small>${safeText(c.m.map(numbered).join('-'))} · ${['Basic', 'Intermediate', 'Advanced'][c.level - 1]}</small></span>${editComboButton(c)}</div>`,
         )
-        .join(''),
-      customRows = custom
-        .map(
-          (c) =>
-            '<div class="combo-choice custom-combo-choice"><label><input type="checkbox" data-combo="' +
-            c.id +
-            '" ' +
-            (locked.has(c.id) ? 'checked' : '') +
-            '><span><strong>' +
-            safeText(c.n) +
-            '</strong><small>' +
-            labelFor(c) +
-            '</small></span></label><button type="button" data-edit-custom="' +
-            c.id +
-            '">Edit</button></div>',
-        )
-        .join('');
-    $('#comboList').innerHTML =
-      standardRows +
-      (customRows
-        ? '<div class="combo-group-title"><span>Custom combos</span><i></i></div>' + customRows
-        : '');
-    $('#comboList')
-      .querySelectorAll('input')
-      .forEach(
-        (i) =>
-          (i.onchange = () => {
-            if (i.checked) locked.add(i.dataset.combo);
-            else locked.delete(i.dataset.combo);
-            settings.allowedCombos = [...locked];
-            saveSettings();
-            repeatLeft = 0;
-            newCombo(false);
-            renderComboList();
-            render();
-          }),
-      );
-    $('#comboList')
-      .querySelectorAll('[data-edit-custom]')
-      .forEach(
-        (button) =>
-          (button.onclick = () =>
-            window.dispatchEvent(
-              new CustomEvent('cornerwork-edit-combo', {
-                detail: { id: button.dataset.editCustom },
-              }),
-            )),
-      );
-    const enabled = shown.filter((c) => locked.has(c.id)).length,
-      level = settings.skill[0].toUpperCase() + settings.skill.slice(1);
-    $('#comboCount').textContent =
-      enabled === shown.length
-        ? 'All ' + shown.length + ' ' + level + ' combos are enabled.'
-        : enabled + ' of ' + shown.length + ' ' + level + ' combos enabled.';
+        .join('')}</details>`
+      : '';
+    const choices =
+      Object.entries(groups)
+        .map(([key, name]) => {
+          if (!rows.has(key)) return '';
+          const header =
+            rows.size > 1 || key === 'custom'
+              ? '<div class="combo-group-title">' + name + '<i></i></div>'
+              : '';
+          return header + rows.get(key).join('');
+        })
+        .join('') ||
+      '<span class="mini-note">' +
+        (shown.length
+          ? 'No matches. Try a number or move name.'
+          : 'No combos match this setup. Try adding another technique.') +
+        '</span>';
+    list.innerHTML = editOthers + choices;
+    $('#selectAllCombos').textContent = query ? 'Select ' + matches.length : 'Select all';
+    $('#clearAllCombos').textContent = query ? 'Clear ' + matches.length : 'Clear all';
+    const hint = $('#comboHint');
+    hint.hidden = false;
+    hint.textContent = query
+      ? 'Select and clear apply only to these results.'
+      : settings.skill === 'advanced' && settings.complexity === 'high' && included().size === 6
+        ? 'All techniques and skill levels are shown.'
+        : 'Up to ' + moveLimit() + ' moves · Adjust skill, techniques or complexity.';
   }
+  function saveComboChoices() {
+    settings.allowedCombos = combos.every((c) => locked.has(c.id)) ? null : [...locked];
+    saveSettings();
+    repeatLeft = 0;
+    focusPlan = {};
+    blockPlan = {};
+    newCombo(false);
+    render();
+    updateComboCount(visibleCombos());
+  }
+  $('#comboList').onchange = (e) => {
+    const input = e.target.closest('input[data-combo]');
+    if (!input) return;
+    if (input.checked) locked.add(input.dataset.combo);
+    else locked.delete(input.dataset.combo);
+    saveComboChoices();
+  };
+  $('#comboList').onclick = (e) => {
+    const edit = e.target.closest('[data-edit-custom]');
+    if (edit)
+      window.dispatchEvent(
+        new CustomEvent('cornerwork-edit-combo', { detail: { id: edit.dataset.editCustom } }),
+      );
+  };
+  $('#comboSearch').oninput = () => {
+    renderComboList();
+    $('#comboList').scrollTop = 0;
+  };
   function refreshShortcutInputs() {
     $$('.shortcut-input').forEach(
       (i) => (i.value = displayKey(settings.shortcuts[i.dataset.action])),
@@ -4521,24 +4578,31 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     }),
   );
   $('#customize').onclick = () => {
-    const open = $('#comboList').classList.toggle('open');
+    const list = $('#comboList'),
+      open = list.classList.toggle('open');
     $('#comboBulk').classList.toggle('open', open);
     $('#customize').textContent = open ? 'Done' : 'Customize';
+    $('#customize').setAttribute('aria-expanded', String(open));
+    $('#comboHint').hidden = !open;
+    $('#comboSearch').value = '';
+    if (open) {
+      renderComboList();
+      list.scrollTop = 0;
+      list.closest('section').scrollIntoView({ block: 'nearest' });
+    } else list.replaceChildren();
   };
-  $('#selectAllCombos').onclick = () => {
-    visibleCombos().forEach((c) => locked.add(c.id));
-    settings.allowedCombos = [...locked];
-    saveSettings();
-    renderComboList();
-    newCombo(false);
-  };
-  $('#clearAllCombos').onclick = () => {
-    visibleCombos().forEach((c) => locked.delete(c.id));
-    settings.allowedCombos = [...locked];
-    saveSettings();
-    renderComboList();
-    newCombo(false);
-  };
+  function selectMatchingCombos(checked) {
+    const query = comboQuery();
+    for (const c of visibleCombos()) {
+      if (!matchesComboSearch(c, query)) continue;
+      if (checked) locked.add(c.id);
+      else locked.delete(c.id);
+    }
+    $$('#comboList input').forEach((input) => (input.checked = checked));
+    saveComboChoices();
+  }
+  $('#selectAllCombos').onclick = () => selectMatchingCombos(true);
+  $('#clearAllCombos').onclick = () => selectMatchingCombos(false);
   function openPresetModal(id) {
     showWorkoutPanel(false);
     showPreferences(false);
@@ -4653,7 +4717,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       $('#settingsPage').classList.contains('open') &&
       !$('#settingsPage').contains(e.target) &&
       !$('#preferences').contains(e.target) &&
-      !e.target.closest('.preset-modal')
+      !e.target.closest('.preset-modal, #backgroundDialog')
     )
       showPreferences(false);
   });

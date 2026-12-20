@@ -2422,6 +2422,138 @@
     });
     document.addEventListener('click', () => closeAll());
   }
+  function setupBackgroundPicker() {
+    const photos = { gym: 'Gym', arena: 'Arena', sunset: 'Sunset', neon: 'Neon', dojo: 'Dojo' },
+      styles = {
+        classic: 'Classic',
+        glow: 'Glow',
+        waves: 'Waves',
+        rays: 'Beams',
+        grid: 'Grid',
+        rings: 'Rings',
+      },
+      colours = {
+        Slate: '#42516a',
+        Garnet: '#bb273c',
+        Copper: '#cd652c',
+        Forest: '#229477',
+        Ocean: '#2466bb',
+        Iris: '#8554c4',
+        Graphite: '#404044',
+      },
+      trigger = $('#openBackground'),
+      saved = api.settings.background,
+      dialog = modal(
+        'backgroundDialog',
+        'Background',
+        `
+        <div class="background-mode" role="group" aria-label="Background type">
+          <button data-mode="photo">Photos</button><button data-mode="colour">Colour</button>
+        </div>
+        <div id="backgroundPreview" class="backdrop-sample" aria-hidden="true">
+          <span>Round 1 of 6</span><strong>3:00</strong>
+        </div>
+        <div id="photoChoices" role="group" aria-label="Photos">
+          ${Object.entries(photos)
+            .map(
+              ([key, label]) =>
+                `<button data-photo="${key}"><i class="backdrop-sample" data-scene="${key}"></i>${label}</button>`,
+            )
+            .join('')}
+        </div>
+        <div id="colourChoices" hidden>
+          <div class="swatches" role="group" aria-label="Base colour">
+            ${Object.entries(colours)
+              .map(
+                ([name, hex]) =>
+                  `<button title="${name}" aria-label="${name}" data-tint="${hex}" style="--swatch:${hex}"></button>`,
+              )
+              .join('')}
+            <label class="custom-swatch" title="Custom colour"><input type="color" id="customTint" aria-label="Custom colour"></label>
+          </div>
+          <div id="styleChoices" role="group" aria-label="Background style">
+            ${Object.entries(styles)
+              .map(
+                ([key, label]) =>
+                  `<button data-style="${key}"><i class="backdrop-sample" data-scene="${key}"></i>${label}</button>`,
+              )
+              .join('')}
+          </div>
+        </div>
+        <p class="feature-note" id="backgroundContrast" hidden>High contrast keeps the training screen black. Turn it off in Accessibility to see this background.</p>
+        <div class="feature-actions">
+          <button class="feature-secondary" id="cancelBackground">Cancel</button>
+          <button class="feature-primary" id="applyBackground">Apply</button>
+        </div>`,
+      );
+    dialog.setAttribute('aria-label', 'Background');
+    let current = {
+        mode: saved?.mode === 'colour' ? 'colour' : 'photo',
+        photo: Object.hasOwn(photos, saved?.photo) ? saved.photo : 'gym',
+        style: Object.hasOwn(styles, saved?.style) ? saved.style : 'classic',
+        tint: /^#[a-f0-9]{6}$/i.test(saved?.tint) ? saved.tint.toLowerCase() : colours.Slate,
+      },
+      draft;
+    function paint(target, selection) {
+      target.dataset.scene = selection.mode === 'photo' ? selection.photo : selection.style;
+      target.style.setProperty('--tint', selection.tint);
+    }
+    function showCurrent() {
+      paint($('.app'), current);
+      paint(trigger.querySelector('i'), current);
+      const label = current.mode === 'photo' ? photos[current.photo] : styles[current.style];
+      trigger.querySelector('span').textContent = label;
+      trigger.setAttribute('aria-label', 'Choose background, ' + label);
+    }
+    function preview() {
+      const colour = draft.mode === 'colour';
+      $('#photoChoices').hidden = colour;
+      $('#colourChoices').hidden = !colour;
+      $('#backgroundContrast').hidden = !api.settings.highContrast;
+      $('#colourChoices').style.setProperty('--tint', draft.tint);
+      $('#customTint').value = draft.tint;
+      $('.custom-swatch').classList.toggle(
+        'selected',
+        !Object.values(colours).includes(draft.tint),
+      );
+      for (const key of ['mode', 'photo', 'style', 'tint']) {
+        dialog.querySelectorAll('[data-' + key + ']').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset[key] === draft[key]));
+        });
+      }
+      paint($('#backgroundPreview'), draft);
+      paint($('.app'), draft);
+    }
+    trigger.onclick = () => {
+      draft = { ...current };
+      preview();
+      open(dialog);
+    };
+    dialog.querySelector('.feature-shell').addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      for (const key of ['mode', 'photo', 'style', 'tint']) {
+        if (button.dataset[key]) {
+          draft[key] = button.dataset[key];
+          preview();
+          break;
+        }
+      }
+    });
+    $('#customTint').oninput = (event) => {
+      draft.tint = event.target.value;
+      preview();
+    };
+    $('#cancelBackground').onclick = () => dialog.close();
+    $('#applyBackground').onclick = () => {
+      current = { ...draft };
+      api.settings.background = current;
+      write('cornerwork-settings', api.settings);
+      dialog.close();
+    };
+    dialog.addEventListener('close', showCurrent);
+    showCurrent();
+  }
   function injectAppearanceSettings() {
     const group = [...document.querySelectorAll('.settings-group')].find(
       (x) => x.querySelector('h2')?.textContent === 'Accessibility',
@@ -3073,6 +3205,7 @@
     $('#preferences').before(fullscreen);
     injectSettings();
     injectAppearanceSettings();
+    setupBackgroundPicker();
     injectButtonBrightnessSetting();
     injectWorkoutTabMemorySettings();
     injectUtilities(techniquesEl, backup, about, privacy);

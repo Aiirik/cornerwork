@@ -1200,3 +1200,306 @@ body.compact-workout .workout-display {
     background-color: #111;
   }
 }
+
+/* Use the same painting rules for the workout, gallery tiles and settings swatch. */
+[data-scene] {
+  --tint-light: color-mix(in srgb, var(--tint) 78%, white);
+  --tint-mid: color-mix(in srgb, var(--tint) 68%, black);
+  --tint-deep: color-mix(in srgb, var(--tint) 14%, #040406);
+  --scene: url('../gym.webp');
+  --focal: center;
+}
+[data-scene='arena'] {
+  --scene: url('../backgrounds/arena.webp');
+  --focal: 82% center;
+}
+[data-scene='sunset'] {
+  --scene: url('../backgrounds/sunset.webp');
+  --focal: 28% center;
+}
+[data-scene='neon'] {
+  --scene: url('../backgrounds/neon.webp');
+  --focal: 20% center;
+}
+[data-scene='dojo'] {
+  --scene: url('../backgrounds/dojo.webp');
+  --focal: 85% center;
+}
+[data-scene='classic'] {
+  --scene: radial-gradient(ellipse at 50% -12%, var(--tint-mid), var(--tint-deep) 72%, #070708);
+}
+[data-scene='glow'] {
+  --scene:
+    radial-gradient(ellipse at 95% 10%, var(--tint), transparent 55%),
+    radial-gradient(ellipse at 5% 90%, var(--tint-light), transparent 56%),
+    linear-gradient(130deg, var(--tint-mid), var(--tint-deep) 55%);
+}
+[data-scene='waves'] {
+  --scene:
+    radial-gradient(
+      ellipse 135% 105% at 104% 123%,
+      var(--tint-deep) 48%,
+      var(--tint) 64%,
+      transparent 64.3%
+    ),
+    radial-gradient(
+      ellipse 140% 100% at 120% 105%,
+      var(--tint-deep) 62%,
+      var(--tint-light) 84%,
+      transparent 84.3%
+    ),
+    radial-gradient(
+      ellipse 120% 100% at 82% 114%,
+      var(--tint-mid) 70%,
+      var(--tint) 99%,
+      transparent 99.3%
+    ),
+    linear-gradient(130deg, var(--tint-light), var(--tint-deep) 59%);
+}
+[data-scene='rays'] {
+  --scene:
+    repeating-linear-gradient(
+      118deg,
+      #ffffff17 0%,
+      transparent 3%,
+      #0003 10%,
+      #ffffff18 10.2%,
+      transparent 16%
+    ),
+    linear-gradient(
+      118deg,
+      var(--tint),
+      var(--tint-deep) 52%,
+      var(--tint-mid) 76%,
+      var(--tint-deep)
+    );
+}
+[data-scene='grid'] {
+  --scene:
+    repeating-linear-gradient(0deg, #ffffff24 0 1px, transparent 1px 7%),
+    repeating-linear-gradient(90deg, #ffffff24 0 1px, transparent 1px 5%),
+    radial-gradient(ellipse at bottom right, var(--tint-light), var(--tint-deep) 72%);
+}
+[data-scene='rings'] {
+  --scene:
+    repeating-radial-gradient(
+      circle at 100% 105%,
+      transparent 0% 4%,
+      #ffffff29 4.1%,
+      #0003 4.3%,
+      transparent 6%
+    ),
+    radial-gradient(
+      circle at 100% 105%,
+      var(--tint-light),
+      var(--tint-mid) 39%,
+      var(--tint-deep) 85%
+    );
+}
+body:not(.high-contrast) .app[data-scene]:not([data-scene='gym']) {
+  background-image: linear-gradient(#09090999, #090909d9), var(--scene);
+  background-size: cover;
+  background-position: var(--focal);
+}
+body:not(.high-contrast) .app[data-scene]:not([data-scene='gym']) .stage {
+  background-image: linear-gradient(#05050575, #05050592 45%, #050505bb), var(--scene);
+  background-size: cover;
+  background-position: var(--focal);
+}
+.backdrop-sample {
+  display: block;
+  background-image: var(--scene);
+  background-position: center;
+  background-size: cover;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #ffffff26;
+}
+#openBackground {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: min(190px, 58%);
+  padding: 5px 10px 5px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  background: var(--panel2);
+  box-shadow: var(--edge);
+}
+#openBackground .backdrop-sample {
+  width: 38px;
+  height: 26px;
+  border-radius: 6px;
+}
+.background-chevron {
+  margin-left: auto;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--muted);
+  border-top: 2px solid var(--muted);
+  transform: rotate(45deg);
+}
+#backgroundDialog {
+  width: min(448px, calc(100vw - 24px));
+}
+#backgroundDialog [hidden] {
+  display: none;
+}
+.background-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 3px;
+  background: var(--recess);
+}
+.background-mode button {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-weight: 650;
+  font-size: 13px;
+  height: 36px;
+  background: none;
+  color: var(--muted);
+}
+.background-mode button[aria-pressed='true'] {
+  color: white;
+  background: var(--panel2);
+  border-color: var(--line);
+  box-shadow: var(--edge);
+}
+#backgroundPreview {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  border-radius: 14px;
+  margin: 16px 0;
+  height: clamp(92px, 21dvh, 166px);
+  background-image: linear-gradient(#05050575, #05050592 45%, #050505bb), var(--scene);
+  text-shadow: 0 1px 10px #000b;
+}
+#backgroundPreview span {
+  font:
+    700 14px/1 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  color: var(--red);
+  letter-spacing: 0.11em;
+}
+#backgroundPreview strong {
+  font:
+    900 clamp(54px, 10dvh, 86px) / 1 'Cornerwork League Spartan',
+    sans-serif;
+  transform: translateY(0.09em);
+}
+#photoChoices,
+#styleChoices {
+  display: grid;
+  gap: 10px 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#styleChoices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+}
+:is(#photoChoices, #styleChoices) button {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+#photoChoices .backdrop-sample {
+  aspect-ratio: 1.1;
+}
+#styleChoices .backdrop-sample {
+  height: clamp(32px, 7dvh, 54px);
+}
+:is(#photoChoices, #styleChoices) [aria-pressed='true'] {
+  color: var(--text);
+}
+:is(#photoChoices, #styleChoices) [aria-pressed='true'] .backdrop-sample {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(5px, 2vw, 11px);
+  align-items: center;
+}
+.swatches > * {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--swatch);
+  border: 1px solid #ffffff30;
+  box-shadow: var(--edge);
+  position: relative;
+}
+.swatches :is([aria-pressed='true'], .selected) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.custom-swatch {
+  background: conic-gradient(#fd6363, #ffdd86, #6affad, #76d7ff, #a27aff, #ff7da2, #fd6363);
+}
+.custom-swatch::before {
+  content: '+';
+  position: absolute;
+  inset: 14%;
+  color: white;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #121212;
+  font: 600 16px/1 sans-serif;
+}
+.custom-swatch.selected::before {
+  background: var(--tint);
+  text-shadow: 0 1px 3px #000;
+}
+#customTint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.custom-swatch:focus-within {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+#backgroundDialog .feature-actions {
+  margin-top: 20px;
+}
+#backgroundDialog .feature-actions button {
+  font-size: 14px;
+  min-width: 88px;
+}
+#backgroundContrast {
+  margin-top: 14px;
+}
+@media (max-width: 360px) {
+  #backgroundDialog .feature-shell {
+    padding: 12px;
+  }
+  #photoChoices button {
+    font-size: 11px;
+  }
+  #openBackground {
+    gap: 5px;
+    padding-right: 8px;
+  }
+  #openBackground .backdrop-sample {
+    width: 30px;
+  }
+}

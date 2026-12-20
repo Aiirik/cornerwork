@@ -170,6 +170,14 @@ These rules are easy to break and should be deliberately verified after related 
 - Focus planning is built when Start is pressed. Focus labels are not revealed on the ready screen.
 - Structured blocks announce focus changes and then resume the combo cadence.
 
+### Combo library and background picker
+
+The 350 selectable built-ins comprise 55 original sequences and 295 additions in `assets/js/combo-library.js`. The three Endless-only entries stay separate. Additional sequences use existing spoken moves, including both stances. Keep their code-based IDs stable across edits. Training references include [ExpertBoxing’s basic combinations](https://expertboxing.com/7-basic-boxing-combinations), [Evolve’s boxing combinations](https://evolve-mma.com/blog/15-basic-boxing-combinations-you-should-master-first/), [pull-back drills](https://evolve-mma.com/blog/10-pull-back-combinations-for-boxing/) and [kickboxing and Muay Thai combinations](https://evolve-mma.com/blog/25-basic-kickboxing-muay-thai-combinations-you-should-master-first/). The library combines standard patterns with authored variations and uses Cornerwork’s own movement vocabulary. Training never depends on fetching reference pages.
+
+Allowed combos and the timer share technique, skill and complexity limits. Low allows three movements, Medium five and High nine. Keep explicit selections intact when adding new entries. A null selection enables all compatible entries. Searching narrows bulk actions to matching entries. Custom entries outside the filters remain editable.
+
+Settings → Display → Background keeps a device-specific choice of photo, colour, and style in `cornerwork-settings`. The original gym is the default. High contrast overrides the training background without changing the saved selection. Keep the photo assets and combo module in the offline cache.
+
 ### Audio
 
 - Voice volume follows the main workout volume.
@@ -225,6 +233,7 @@ cornerwork/
         │   ├── features.css  Enhanced tools and component styling
         │   └── training.css  Version 2 workout shell, dial and controls
         ├── js/
+        │   ├── combo-library.js Additional boxing and kickboxing drills
         │   ├── app.js        Timer, combos, audio, settings, persistence, and sync
         │   ├── bootstrap.js  Early mobile behavior and enhancement loader
         │   ├── enhancements.js Additional workout types, tools, history, and UI
