@@ -836,8 +836,8 @@ body.high-contrast .stage {
 .customize-tools {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 6px;
+  margin-top: 6px;
 }
 .customize-tools .customize {
   width: 100%;
