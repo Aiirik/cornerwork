@@ -1,4 +1,4 @@
-const CACHE = 'cornerwork-v286';
+const CACHE = 'cornerwork-v287';
 const CORE = [
   './',
   './index.html',
@@ -6,7 +6,6 @@ const CORE = [
   './assets/css/training.css',
   './assets/gym.webp',
   './assets/fonts/barlow-ui.woff2',
-  './assets/fonts/barlow-brand.woff2',
   './assets/css/features.css',
   './assets/icons/ui-icons.svg',
   './assets/icons/Header-icon.webp',

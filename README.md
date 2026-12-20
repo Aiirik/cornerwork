@@ -77,7 +77,7 @@ The main workout view prioritizes the current phase, countdown, combination, and
 - Pause, resume, previous phase, and next phase controls
 - Hold-to-restart protection while paused
 - Wake Lock support to help keep compatible screens awake
-- Standard and Compact layouts
+- Big clock by default, with Circle, Compact and Landscape available under **Settings → Display**. Phones offer Big clock and Circle upright and switch to Landscape when rotated.
 - Adjustable clock font, clock size, and callout size
 - Responsive desktop and mobile layouts that keep the clock and controls visible
 

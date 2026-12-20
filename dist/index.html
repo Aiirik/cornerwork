@@ -48,7 +48,7 @@
       href="apple-touch-icon-v2.png"
     />
     <link id="appManifest" rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="assets/css/features.css?v=223" />
+    <link rel="stylesheet" href="assets/css/features.css?v=224" />
     <meta name="apple-mobile-web-app-title" content="Cornerwork" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -59,20 +59,14 @@
       type="font/woff"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/app.css?v=220" />
-    <link rel="stylesheet" href="assets/css/training.css?v=1" />
+    <link rel="stylesheet" href="assets/css/app.css?v=221" />
+    <link rel="stylesheet" href="assets/css/training.css?v=2" />
   </head>
   <body data-phase="ready">
     <main class="app">
       <header class="topbar">
         <div class="brand">
-          <span class="wordmark">
-            <svg viewBox="0 0 42 36" aria-hidden="true" fill="currentColor">
-              <path
-                d="M1 5 21 0l20 5v4L21 4 1 9zM1 12l17 5v4L1 16zm40 0-17 5v4l17-5zM1 20l17 5v4L1 24zm40 0-17 5v4l17-5zM1 27l17 5v4L1 31zm40 0-17 5v4l17-5zM19 11h4v25h-4z"
-              /></svg
-            >Cornerwork</span
-          ><span class="mark"
+          <span class="mark"
             ><img
               id="brandIcon"
               src="assets/icons/Header-icon.webp"
@@ -717,15 +711,16 @@
             <button class="help settings-help" aria-label="About display settings">?</button>
             <div class="settings-tip" role="tooltip">
               <span
-                ><strong>Main page layout:</strong> Standard keeps the open workout view. Compact
-                places the timer and workout information in a shorter wide card for small screens.
-                Landscape gives the clock and callouts half the workout area each.</span
+                ><strong>Main page layout:</strong> Big clock puts the countdown first. Circle shows
+                a progress ring. On phones, turn sideways for Landscape. Compact places the timer
+                and workout information in a shorter wide card for small screens. Landscape gives
+                the clock and callouts half the workout area each.</span
               ><span
                 ><strong>Landscape sides:</strong> Choose which side holds the clock and workout
                 information.</span
               ><span
                 ><strong>Auto layout:</strong> Uses Landscape when the workout area is wide and tall
-                enough, and Standard when it is smaller. Turn it off to use your selected
+                enough, and Big clock when it is smaller. Turn it off to use your selected
                 layout.</span
               ><span
                 ><strong>Clock size:</strong> Makes the main countdown smaller or larger without
@@ -759,10 +754,11 @@
               >
             </div>
           </div>
-          <div class="setting-row layout-setting-row">
+          <div class="setting-row layout-setting-row" id="mainLayoutRow">
             <span>Main page layout</span>
             <div class="segmented" data-setting="displayMode">
-              <button class="active" data-value="standard">Standard</button
+              <button class="active" data-value="standard">Big clock</button
+              ><button data-value="circle">Circle</button
               ><button data-value="compact">Compact</button
               ><button data-value="landscape">Landscape</button>
             </div>
@@ -1369,8 +1365,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=259"></script>
+    <script type="module" src="assets/js/app.js?v=260"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=265" defer></script>
+    <script src="assets/js/bootstrap.js?v=266" defer></script>
   </body>
 </html>

@@ -3777,6 +3777,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       '--landscape-clock-width-limit',
       mobileClockWidthLimits[settings.clockFont] / 2 + 'cqi',
     );
+    // Cap the large clock against the workout column, including on a narrow desktop.
+    document.documentElement.style.setProperty(
+      '--clock-width-limit',
+      mobileClockWidthLimits[settings.clockFont] + 'cqw',
+    );
     document.documentElement.style.setProperty('--clock-scale', settings.clockSize / 100);
     document.documentElement.style.setProperty('--callout-scale', settings.calloutSize / 100);
     $('#clockFont').value = settings.clockFont;
@@ -3790,16 +3795,18 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function syncWorkoutLayout() {
     const viewport = $('.workout');
     const mobile = window.matchMedia('(pointer: coarse) and (max-width: 1100px)').matches;
+    const portraitLayout = settings.displayMode === 'circle' ? 'circle' : 'standard';
     const layout = mobile
       ? window.matchMedia('(orientation: landscape)').matches
         ? 'landscape'
-        : 'standard'
+        : portraitLayout
       : settings.autoLayout
         ? viewport && viewport.clientWidth >= 760 && viewport.clientHeight >= 480
           ? 'landscape'
           : 'standard'
         : settings.displayMode;
     document.body.classList.toggle('mobile-workout', mobile);
+    document.body.classList.toggle('circle-workout', layout === 'circle');
     document.body.classList.toggle('compact-workout', layout === 'compact');
     document.body.classList.toggle('landscape-workout', layout === 'landscape');
     document.body.classList.toggle(
@@ -3808,10 +3815,12 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     );
     $('#landscapeSideRow').hidden = layout !== 'landscape';
     const group = $('.segmented[data-setting="displayMode"]');
-    group.classList.toggle('auto-layout-selected', !!settings.autoLayout);
+    group.classList.toggle('auto-layout-selected', !!settings.autoLayout && !mobile);
     group.querySelectorAll('button').forEach((button) => {
       button.disabled = !!settings.autoLayout && !mobile;
-      button.classList.toggle('active', button.dataset.value === layout);
+      const selected = button.dataset.value === (mobile ? portraitLayout : layout);
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
     });
     return layout;
   }
