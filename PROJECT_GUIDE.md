@@ -194,6 +194,7 @@ Settings → Display → Background keeps a device-specific choice of photo, col
 - Normal combo frequency begins after the complete spoken combination and any attached coaching cue finishes.
 - iPhone and iPad speech rate is compensated so it better matches desktop playback.
 - Round announcements use normal announcement timing, not combo readout speed.
+- The three clapper styles share three recorded strikes in `assets/sounds/clapper.wav`. Warm the samples on audio unlock, use the audio clock for hit spacing, and keep a local fallback so a failed load cannot delay the warning. Keep the WAV in the offline cache.
 - Warning audio plays over an active callout near the end of the round without interrupting the coach or restarting cadence.
 - Custom workouts, Quick Start, Presets, and Programs all use the same configured round-start, final-warning, and round-end sound sequence. Starting a workout unlocks one reusable audio engine so delayed program instructions cannot prevent later bells on mobile.
 - Sound tests must use the currently selected fine-tuning values.
@@ -206,6 +207,7 @@ Settings → Display → Background keeps a device-specific choice of photo, col
 - Activating an updated service worker must not reload an open setup or workout. The updated app loads on the next normal launch or navigation.
 - The main workout must fit inside the visible mobile viewport without the top being pushed offscreen.
 - Normal page scrolling and overscroll are suppressed during the workout interface.
+- Floating dropdowns use the browser’s popover layer above glass panels. The fallback anchors each menu to its own select wrapper inside the scrollable panel.
 - The Workout drawer and Settings popup must scroll internally when their content exceeds the viewport.
 - The volume panel overlays the interface instead of pushing controls or content.
 - Pinch zoom stays locked during workouts to avoid accidental scaling.

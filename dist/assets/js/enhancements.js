@@ -2743,29 +2743,43 @@
     };
   }
   let customSelectId = 0;
-  function closeCustomSelects(except) {
+  function closeCustomSelects() {
     document.querySelectorAll('.custom-select.open').forEach((wrap) => {
-      if (wrap === except) return;
+      wrap.querySelector('.custom-select-menu').hidePopover?.();
       wrap.classList.remove('open');
-      wrap.querySelector('.custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+      wrap.querySelector('.custom-select-trigger').setAttribute('aria-expanded', 'false');
     });
   }
-  function positionCustomSelect(trigger, menu) {
+  function openCustomSelect(trigger, menu) {
+    // A backdrop filter makes viewport-fixed descendants relative to the glass panel.
+    // Use the top layer to escape the panel, keeping the menu inside its form in the DOM.
+    const topLayer = !!menu.showPopover;
+    if (topLayer) menu.showPopover();
     const rect = trigger.getBoundingClientRect(),
+      panel =
+        !topLayer && trigger.closest('.settings-page, .feature-shell')?.getBoundingClientRect(),
+      edge = 8,
       gap = 5,
-      edge = 10,
-      below = innerHeight - rect.bottom - edge,
-      above = rect.top - edge,
-      desired = Math.min(menu.scrollHeight || 240, 240),
-      openUp = below < Math.min(desired, 150) && above > below,
-      maxHeight = Math.max(88, Math.min(240, (openUp ? above : below) - gap)),
-      width = Math.min(rect.width, innerWidth - edge * 2);
-    menu.style.left = Math.max(edge, Math.min(rect.left, innerWidth - width - edge)) + 'px';
+      left = Math.max(0, panel?.left || 0) + edge,
+      right = Math.min(innerWidth, panel?.right || innerWidth) - edge,
+      below = Math.min(innerHeight, panel?.bottom || innerHeight) - edge - gap - rect.bottom,
+      above = rect.top - Math.max(0, panel?.top || 0) - edge - gap,
+      width = Math.min(Math.max(rect.width, 152), right - left);
     menu.style.width = width + 'px';
-    menu.style.maxHeight = maxHeight + 'px';
+    menu.style.maxHeight = '240px';
+    const openUp = below < menu.offsetHeight && above > below;
+    menu.style.maxHeight = Math.min(240, openUp ? above : below) + 'px';
+    // Older browsers use absolute positioning within the select wrapper.
+    const origin = topLayer ? { left: 0, top: 0 } : trigger.parentElement.getBoundingClientRect();
+    menu.style.left = Math.max(left, Math.min(rect.left, right - width)) - origin.left + 'px';
     menu.style.top =
-      (openUp ? Math.max(edge, rect.top - gap - Math.min(desired, maxHeight)) : rect.bottom + gap) +
-      'px';
+      (openUp ? rect.top - gap - menu.offsetHeight : rect.bottom + gap) - origin.top + 'px';
+    const active =
+      menu.querySelector('.active:not(:disabled)') || menu.querySelector('button:not(:disabled)');
+    if (active) {
+      menu.scrollTop = active.offsetTop - (menu.clientHeight - active.offsetHeight) / 2;
+      active.focus({ preventScroll: true });
+    }
   }
   // Custom select menus and collapsible panel behavior.
   function installCustomSelects(root = document) {
@@ -2789,13 +2803,16 @@
       trigger.setAttribute('aria-controls', menuId);
       trigger.setAttribute('aria-label', label);
       menu.className = 'custom-select-menu';
+      if (menu.showPopover) menu.setAttribute('popover', 'manual');
       menu.id = menuId;
+      menu.setAttribute('aria-label', label);
       menu.setAttribute('role', 'listbox');
       select.before(wrap);
       wrap.append(select, trigger, menu);
       const sync = () => {
         const option = select.selectedOptions[0];
         trigger.textContent = option?.textContent || '';
+        trigger.setAttribute('aria-label', label + ', ' + trigger.textContent);
         trigger.disabled = select.disabled;
         menu.querySelectorAll('.custom-select-option').forEach((choice) => {
           const active = choice.dataset.value === select.value;
@@ -2808,6 +2825,7 @@
         [...select.options].forEach((option) => {
           const choice = document.createElement('button');
           choice.type = 'button';
+          choice.tabIndex = -1;
           choice.className = 'custom-select-option';
           choice.dataset.value = option.value;
           choice.innerHTML =
@@ -2819,9 +2837,10 @@
           choice.setAttribute('role', 'option');
           choice.onclick = (event) => {
             event.preventDefault();
+            closeCustomSelects();
+            trigger.focus({ preventScroll: true });
             select.value = option.value;
             select.dispatchEvent(new Event('change', { bubbles: true }));
-            closeCustomSelects();
           };
           menu.append(choice);
         });
@@ -2841,21 +2860,20 @@
         event.preventDefault();
         event.stopPropagation();
         const opening = !wrap.classList.contains('open');
-        closeCustomSelects(wrap);
-        wrap.classList.toggle('open', opening);
-        trigger.setAttribute('aria-expanded', String(opening));
-        if (opening) {
-          positionCustomSelect(trigger, menu);
-          menu.querySelector('.active')?.focus({ preventScroll: true });
-        }
+        closeCustomSelects();
+        if (!opening) return;
+        wrap.classList.add('open');
+        trigger.setAttribute('aria-expanded', 'true');
+        openCustomSelect(trigger, menu);
       };
       trigger.onkeydown = (event) => {
-        if (['ArrowDown', 'Enter', ' '].includes(event.key)) {
+        if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
           event.preventDefault();
           trigger.click();
-        } else if (event.key === 'Escape') {
+        } else if (event.key === 'Escape' && wrap.classList.contains('open')) {
+          event.preventDefault();
+          event.stopPropagation();
           closeCustomSelects();
-          trigger.focus();
         }
       };
       menu.onkeydown = (event) => {
@@ -2866,17 +2884,24 @@
           choices[
             (index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length
           ]?.focus();
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
+        } else if (event.key === 'Escape' || event.key === 'Tab') {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+          }
           closeCustomSelects();
-          trigger.focus();
+          trigger.focus({ preventScroll: true });
         }
       };
       populate();
     });
     if (!document.documentElement.dataset.customSelectListener) {
       document.documentElement.dataset.customSelectListener = 'true';
-      document.addEventListener('click', () => closeCustomSelects());
+      document.addEventListener('click', closeCustomSelects);
+      document.addEventListener('close', closeCustomSelects, true);
+      document.addEventListener('focusin', (event) => {
+        if (!event.target.closest('.custom-select.open')) closeCustomSelects();
+      });
       window.addEventListener('resize', () => closeCustomSelects());
       document.addEventListener(
         'scroll',
