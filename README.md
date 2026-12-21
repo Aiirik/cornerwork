@@ -18,7 +18,7 @@ Cornerwork combines a flexible round timer with spoken, randomized combination c
 
 Workouts can be as simple as a few timed rounds or as detailed as a complete training plan with technique filters, round focuses, structured blocks, coaching cues, custom sounds, and saved progress. Cornerwork works in a desktop browser, on mobile, and as an installable Progressive Web App.
 
-## Version 2.1 and rollback
+## Version 2.2 and rollback
 
 Open [version 1.0](https://cornerwork.ca/v1/) for comparison, or use **Settings → View v1**. Both versions share browser storage on the same origin and the same optional Google account. Changes to workouts, history and settings can affect both versions. Finish the active session before switching. To keep a separate data copy, use **Settings → Backup / export**.
 
@@ -29,11 +29,15 @@ The tag [cornerwork-1.0](https://github.com/Aiirik/cornerwork/tree/cornerwork-1.
 | Workout type       | What it does                                                                                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Custom**         | Build a workout from scratch by choosing the timing, skill level, techniques, combinations, round focuses, and coaching behavior.                                                     |
-| **Quick Start**    | Answer a few questions about duration, goal, skill, equipment, and training style to generate an editable workout.                                                                    |
+| **Quick Start**    | Choose time, goal and equipment for an editable workout. Advanced options cover skill, focus, round style, techniques and guidance.                                                   |
 | **Presets**        | Start from a ready-made general workout configuration, then adjust it using the normal Cornerwork controls.                                                                           |
 | **Programs**       | Follow purpose-built sessions for focus drills, heavy bag work, shadowboxing, foundations, intervals, and fight-style training.                                                       |
 | **Program Studio** | Create a locked multi-round plan with shared timing and a specific focus for each round. Studio programs can be saved, replayed, shared, and synced.                                  |
 | **Endless**        | Keep clearing progressively harder levels with no final round. Round length, rest, callout pace, skill, and combination length increase gradually while points track the work called. |
+
+For a guided introduction, choose **Workout → Quick Start → First boxing workout**. You need a little clear space and no equipment. A two-minute warmup leads into three two-minute rounds with two one-minute breaks. Follow the punch names and numbers together as you learn the jab, cross and lead hook. Your usual callout format returns for other workouts.
+
+Quick Start totals include the warmup, rounds and rests. Pauses, round introductions and opening bells sit outside the timed minutes.
 
 Built-in Programs show their session structure before loading. Completed sessions are tracked individually, and repeatable programs can create a fresh valid variation or replay the exact last-started sequence.
 
@@ -66,7 +70,7 @@ Cornerwork is built to reduce how often you need to look at the screen.
 - Configurable round-start, final-warning, and round-end sounds
 - Independent sound selection, volume, pitch, hit count, spacing, and decay controls
 - A shared workout volume control that can be adjusted without leaving the timer
-- Before starting, open the volume control and tap **Test audio** to hear the opening bell, a sample combo and the warning with your current settings.
+- Before starting, tap the speaker marked **Test** beside Start workout or open the volume control and tap **Test audio** to hear the opening bell, a sample combo and the warning with your current settings.
 
 Combinations remain hidden until the round begins. The timer waits for the opening announcement and start sound, then begins the normal callout cadence.
 
@@ -81,8 +85,9 @@ The main workout view prioritizes the current phase, countdown, combination, and
 - Remaining workout time, combo count, and move count
 - Round or level timeline with completed phases clearly marked
 - Pause, resume, previous phase, and next phase controls
-- Hold-to-restart protection while paused
-- Optional **Settings → Display → Glove mode** lets you tap the clock to pause or resume. Pause first to use the previous or next phase buttons.
+- During rest, choose **Slower**, **Keep pace** or **Faster**. Slower adds a second between combos and Faster removes one. The adjustment carries through this session only. Fixed drills, freestyle and Endless keep their own timing.
+- Pause and choose **Finish early → Finish & save** to keep a partial session. Holding Resume restarts the workout and discards the current run.
+- Tap **Gloves** beside Start workout or turn on **Settings → Display → Glove mode** to tap the clock to pause or resume. Pause first to use the previous or next phase buttons.
 - Wake Lock support to help keep compatible screens awake
 - Big clock by default, with Circle, Compact and Landscape available under **Settings → Display**. Phones offer Big clock and Circle upright and switch to Landscape when rotated.
 - Adjustable clock font, clock size, and callout size
@@ -103,7 +108,8 @@ You can:
 - Search, duplicate, load, or delete saved workouts.
 - Share workouts using a link or QR code.
 - Save and manage Program Studio plans.
-- Track workout history, streaks, and completed Program sessions.
+- Review total time, round time, active days in the last week, streaks and completed program sessions. Older records only include total time.
+- Only rounds that reach the bell count as complete. Replays add work time and each round counts once. A partial workout contributes to history when it contains at least one second of round time. Program credit requires finishing every round.
 - Tap a bar in **Workout history** to see training time and sessions for that day. Tap it again or choose **Show all** to return.
 - Export a Cornerwork backup and restore it in another browser.
 

@@ -1,3 +1,4 @@
+import { createTrainingLog, fitQuickTiming } from './training-session.js?v=1';
 import { extraCombos } from './combo-library.js?v=1';
 import {
   createIconTheme,
@@ -559,7 +560,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     punchOutAt = -1,
     punchOutUntil = -1,
     workoutStartedAt = 0,
-    activeSeconds = 0,
+    log = createTrainingLog(),
+    paceOffset = 0,
+    pendingPace = 0,
+    lastReminder = '',
     completionReported = false;
   let endlessLevelsCompleted = 0,
     endlessRoundFocus = '',
@@ -1910,7 +1914,43 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       return blockPlan[round]?.[blockIndex] || [];
     return focusPlan[round] || [];
   }
+  // A three-round lesson uses the regular filters, seeded shuffle and callout engine.
+  // Keep the names + numbers display local to the lesson, including saved replays.
+  const firstRounds = new Map([
+    [
+      'first-jab',
+      {
+        combos: ['jab', 'double-jab-only'],
+        title: 'Jab variations',
+        short: 'Jab',
+        goal: 'Bring the jab back to guard',
+      },
+    ],
+    [
+      'first-cross',
+      {
+        combos: ['one-two', 'double-jab', 'jab-reset'],
+        title: 'Straight punches',
+        short: 'Cross',
+        goal: 'Add the cross after your jab',
+      },
+    ],
+    [
+      'first-hook',
+      {
+        combos: ['hook-finish', 'one-two'],
+        title: 'Hook focus',
+        short: 'Hook',
+        goal: 'Add a short lead hook',
+      },
+    ],
+  ]);
+  function lessonRound(number = round) {
+    if (settings.endlessMode || settings.focusEnabled !== 'yes') return;
+    return firstRounds.get(settings.roundFocusPlan?.[number - 1]?.[0]);
+  }
   function matchesFocus(c, f) {
+    if (firstRounds.has(f)) return firstRounds.get(f).combos.includes(c.id);
     const firstBody = c.m.findIndex(bodyMove),
       lastBody = c.m.findLastIndex
         ? c.m.findLastIndex(bodyMove)
@@ -1992,6 +2032,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     return false;
   }
   function focusName(f) {
+    if (firstRounds.has(f)) return firstRounds.get(f).title;
     return (
       {
         'endless-jabs': 'Jab variations',
@@ -2035,6 +2076,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     );
   }
   function shortFocusName(f) {
+    if (firstRounds.has(f)) return firstRounds.get(f).short;
     return (
       {
         'endless-jabs': 'Jabs',
@@ -2164,6 +2206,28 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'Reset your guard and get ready',
     ];
   // Spoken coaching, cadence, and workout audio.
+  // Choose from the existing offline recordings. Never repeat the last reminder.
+  function reminderFor(combo, fallback) {
+    const focus = activeFocuses();
+    let cues = fallback;
+    if (!settings.endlessMode) {
+      if (combo.some(defenseMove) || focus.includes('defense'))
+        cues = [shadowCues[4], beginnerCues[0], standardCues[0]];
+      else if (combo.some(footworkMove) || focus.includes('movement'))
+        cues = [shadowCues[1], shadowCues[3], beginnerCues[2]];
+      else if (focus.some((f) => ['speed', 'high', 'explosive'].includes(f)))
+        cues = [standardCues[3], standardCues[4], beginnerCues[4]];
+      else if (focus.includes('power') && settings.trainingMode === 'bag')
+        cues = [bagCues[2], bagCues[3], beginnerCues[2]];
+      else if (focus.some((f) => ['jabs', 'straight', 'first-jab', 'first-cross'].includes(f)))
+        cues = [beginnerCues[1], beginnerCues[0], beginnerCues[3]];
+      else if (focus.includes('hooks') || focus.includes('first-hook'))
+        cues = [standardCues[0], beginnerCues[2], standardCues[3]];
+    }
+    const available = cues.filter((cue) => cue !== lastReminder);
+    lastReminder = available[Math.floor(sessionRandom() * available.length)];
+    return lastReminder;
+  }
   function deliverCombo(combo, options = {}) {
     combosSinceCue++;
     const frequency = Math.max(2, +settings.cueFrequency || 5),
@@ -2185,12 +2249,14 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         canSpeak && sessionRandom() < probability
           ? movementCues[Math.floor(sessionRandom() * movementCues.length)]
           : null,
-      cueDue = !movement && settings.coachCues && combosSinceCue >= frequency && canSpeak,
-      post = movement
-        ? movement[0]
-        : cueDue
-          ? cuePool[Math.floor(sessionRandom() * cuePool.length)]
-          : '';
+      cueDue =
+        !movement &&
+        settings.coachCues &&
+        combosSinceCue >= frequency &&
+        canSpeak &&
+        time > 5 &&
+        !punchOutActive,
+      post = movement ? movement[0] : cueDue ? reminderFor(combo, cuePool) : '';
     if (movement) pendingMovement = movement[1];
     if (cueDue) combosSinceCue = 0;
     callCombo(combo, {
@@ -2200,7 +2266,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         const finish = () => {
           if (options.schedule !== false && running && phase === 'work') beginComboCadence();
         };
-        if (post && running && phase === 'work') {
+        if (post && running && phase === 'work' && (!cueDue || time > 3)) {
           betweenCue = post;
           renderCombo();
           say(post, finish);
@@ -2244,7 +2310,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       }
       return;
     }
-    if (settings.technicalThemes) {
+    if (settings.technicalThemes && settings.structured === 'off') {
       const themes = shuffle([...valid]);
       for (let r = 1; r <= total; r++) focusPlan[r] = [themes[(r - 1) % themes.length]];
       return;
@@ -2385,6 +2451,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (speak && running && phase === 'work') deliverCombo(current, { schedule: !punchOutActive });
   }
   function renderCombo() {
+    $('#combo').classList.remove('lesson-call');
     // Configuration changes may prepare the next combo while the workout is idle.
     // Keep that internal state from leaking onto the ready screen before Start.
     if (phase === 'ready') {
@@ -2411,21 +2478,62 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       $('#comboNumbers').style.display = 'none';
       return;
     }
-    const primary = settings.format === 'numbers' ? current.map(numbered) : current.map(phrase),
-      secondary = settings.format === 'numbers' ? current.map(phrase) : current.map(numbered);
+    const lesson = lessonRound(),
+      numbersFirst = !lesson && settings.format === 'numbers',
+      primary = current.map(numbersFirst ? numbered : phrase),
+      secondary = current.map(numbersFirst ? phrase : numbered);
+    $('#combo').classList.toggle('lesson-call', !!lesson);
     $('#combo').textContent = primary.join(' · ');
     $('#comboNumbers').textContent = secondary.join(' · ');
-    $('#comboNumbers').style.display = isOn('secondary') ? 'block' : 'none';
+    $('#comboNumbers').style.display = lesson || isOn('secondary') ? 'block' : 'none';
   }
+  function plannedPace(focuses) {
+    const fast = focuses.some((f) => ['high', 'speed', 'explosive'].includes(f));
+    return focuses.includes('power')
+      ? Math.max(3, Math.round(val('pace') * 1.35))
+      : Math.max(2, Math.round(val('pace') * (fast ? 0.65 : 1)));
+  }
+  function sessionPace(focuses = activeFocuses()) {
+    const planned = plannedPace(focuses);
+    return settings.endlessMode
+      ? planned
+      : Math.max(2, Math.min(Math.max(60, planned), planned + paceOffset));
+  }
+  function nextRoundFocuses() {
+    return blockPlan[round + 1]?.[0] ?? focusPlan[round + 1] ?? [];
+  }
+  function renderBreakTools() {
+    const tools = $('#breakTools');
+    const nextFocus = nextRoundFocuses();
+    tools.hidden =
+      phase !== 'rest' ||
+      !running ||
+      settings.endlessMode ||
+      !!activeFocusedDrill() ||
+      nextFocus.includes('freestyle');
+    if (tools.hidden) return;
+    const pace = sessionPace(nextFocus);
+    const caption =
+      pace + pendingPace + 's' + (settings.adaptivePace ? '+' : '') + ' between combos';
+    if ($('#paceCaption').textContent !== caption) $('#paceCaption').textContent = caption;
+    for (const button of tools.querySelectorAll('button')) {
+      const change = +button.dataset.paceChange;
+      button.setAttribute('aria-pressed', String(pendingPace === change));
+      button.disabled = pace + change < 2 || pace + change > Math.max(60, plannedPace(nextFocus));
+    }
+  }
+  $$('#breakTools button').forEach((button) => {
+    button.onclick = () => {
+      if ($('#breakTools').hidden) return;
+      pendingPace = +button.dataset.paceChange;
+      renderBreakTools();
+    };
+  });
   function cadence() {
     const focuses = activeFocuses();
     if (focuses.includes('freestyle'))
       return settings.structured === 'off' ? 15 : +settings.structured;
-    const fast =
-      focuses.includes('high') || focuses.includes('speed') || focuses.includes('explosive');
-    const base = focuses.includes('power')
-      ? Math.max(3, Math.round(val('pace') * 1.35))
-      : Math.max(2, Math.round(val('pace') * (fast ? 0.65 : 1)));
+    const base = sessionPace(focuses);
     if (!settings.adaptivePace || settings.endlessMode || punchOutActive) return base;
     return base + Math.min(2, Math.max(0, current.length - 2) * 0.5);
   }
@@ -2446,8 +2554,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     const drill = activeFocusedDrill();
     if (drill) return drill.name;
     const next = round + 1;
-    const focuses = blockPlan[next]?.[0] ?? focusPlan[next] ?? [];
-    return focuses.map(focusName).join(' + ');
+    if (lessonRound(next)) return lessonRound(next).goal;
+    return nextRoundFocuses().map(focusName).join(' + ');
   }
   function workoutRemaining() {
     if (settings.endlessMode) return 0;
@@ -2547,7 +2655,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     speakUtterance(text, onend);
   }
   function comboSpeechSegments(combo) {
-    if (settings.format === 'names')
+    if (lessonRound() || settings.format === 'names')
       return combo.map((move) => ({ kind: 'word', text: phrase(move) }));
     const segments = [];
     combo.forEach((move) => {
@@ -2682,6 +2790,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     say(message, finishRoundAnnouncement);
   }
   function activateRound() {
+    if (phase === 'rest' && pendingPace) {
+      const focuses = blockPlan[round]?.[0] ?? focusPlan[round] ?? [];
+      paceOffset = sessionPace(focuses) + pendingPace - plannedPace(focuses);
+      pendingPace = 0;
+    }
     phase = 'work';
     time = val('roundTime');
     blockIndex = 0;
@@ -3081,7 +3194,13 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
           : !running
             ? 'Paused'
             : phase === 'warmup'
-              ? 'Get ready'
+              ? lessonRound()
+                ? time <= 30
+                  ? 'Hands up · Chin tucked'
+                  : time <= 60
+                    ? 'Find your stance'
+                    : 'Move lightly · Hands up'
+                : 'Get ready'
               : phase === 'rest'
                 ? nextPeriodLabel()
                 : '';
@@ -3089,14 +3208,17 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $('#restart').disabled = lockNavigation || phase === 'ready';
     $('#skip').disabled = lockNavigation || phase === 'ready' || phase === 'complete';
     $('#audioCheck').hidden = phase !== 'ready';
-    $('.mobile-audio-note').textContent =
-      phase === 'ready'
-        ? 'No voice? Turn off Silent Mode for callouts.'
-        : settings.gloveMode && workoutLocked
-          ? running
-            ? 'Tap the clock to pause'
-            : 'Tap the clock to resume'
-          : '';
+    $('#readyGloves').setAttribute('aria-pressed', String(settings.gloveMode));
+    renderReadyHint();
+    const paused = workoutLocked && !running && time > 0;
+    const hideFinish = !paused || settings.endlessMode;
+    if ($('#finishEarly').hidden !== hideFinish) {
+      $('#finishEarly').hidden = hideFinish;
+      fitWorkoutToViewport();
+    }
+    renderBreakTools();
+    $('#summary').hidden =
+      !$('#finishEarly').hidden || (!$('#breakTools').hidden && !upcomingFocus());
     const warmup = val('warmupTime'),
       work = val('rounds') * val('roundTime'),
       rest = restTotal(),
@@ -3148,7 +3270,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
             ? 'Long recovery'
             : 'Rest'
           : phase === 'complete'
-            ? 'Workout complete'
+            ? log.rounds === val('rounds')
+              ? 'Workout complete'
+              : 'Workout ended'
             : 'Round ' + round + ' of ' + val('rounds');
     const action = running
         ? 'Pause'
@@ -3206,6 +3330,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         displayKey(sc.mute) +
         '</kbd><span>Mute voice</span>',
     );
+    if (phase !== 'work') $('#combo').classList.remove('lesson-call');
     if (phase === 'ready') {
       $('#combo').textContent = 'Workout ready';
       $('#comboNumbers').style.display = 'none';
@@ -3231,7 +3356,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
                 ? 'Shadowboxing'
                 : 'General',
             settings.skill,
-            settings.complexity + ' complexity',
+            'Up to ' + moveLimit() + ' moves',
           ];
     if (!settings.endlessMode && settings.progressiveCombos)
       summary.push('Progressive combinations');
@@ -3251,7 +3376,14 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     const summaryIcons = settings.endlessMode
       ? ['skill', 'glove', 'watch']
       : [settings.trainingMode === 'bag' ? 'bag' : 'glove', 'skill', 'layers'];
-    const focus = phase === 'rest' && upcomingFocus();
+    const focus =
+      phase === 'rest'
+        ? upcomingFocus()
+        : phase === 'warmup' && lessonRound()
+          ? 'First round · ' + lessonRound().goal
+          : phase === 'work'
+            ? lessonRound()?.goal
+            : '';
     setHtmlIfChanged(
       $('#summary'),
       focus
@@ -3303,7 +3435,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
                 roundFocuses = planVisible && focusPlan[r] ? focusPlan[r] : [],
                 focus = roundFocuses.map(focusName).join(' + '),
                 shortFocus = roundFocuses.map(shortFocusName).join(' + '),
-                done = r < round || (r === round && (phase === 'rest' || phase === 'complete')),
+                done = phase !== 'ready' && log.hasRound(r),
                 current = r === round && phase === 'work',
                 resting = r === round && phase === 'rest' && r < total;
               return (
@@ -3327,29 +3459,21 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     );
     if (phase === 'complete' && !completionReported) {
       completionReported = true;
-      setTimeout(
-        () =>
-          window.dispatchEvent(
-            new CustomEvent('cornerwork-complete', {
-              detail: {
-                date: Date.now(),
-                startedAt: workoutStartedAt || Date.now(),
-                duration: activeSeconds,
-                plannedDuration: settings.endlessMode
-                  ? activeSeconds
-                  : val('warmupTime') + val('rounds') * val('roundTime') + restTotal(),
-                rounds: settings.endlessMode ? endlessLevelsCompleted : val('rounds'),
-                combos: comboTotal,
-                moves: moveTotal,
-                points: scoreTotal,
-                focuses: [...new Set(Object.values(focusPlan).flat())].map(focusName),
-                mode: settings.endlessMode ? 'Endless' : settings.trainingMode,
-                skill: settings.endlessMode ? endlessLevelProfile().skill : settings.skill,
-              },
-            }),
-          ),
-        0,
-      );
+      const detail = {
+        date: Date.now(),
+        startedAt: workoutStartedAt || Date.now(),
+        ...log.result(settings.endlessMode ? null : val('rounds')),
+        plannedDuration: settings.endlessMode
+          ? log.duration
+          : val('warmupTime') + val('rounds') * val('roundTime') + restTotal(),
+        combos: comboTotal,
+        moves: moveTotal,
+        points: scoreTotal,
+        focuses: [...new Set(Object.values(focusPlan).flat())].map(focusName),
+        mode: settings.endlessMode ? 'Endless' : settings.trainingMode,
+        skill: settings.endlessMode ? endlessLevelProfile().skill : settings.skill,
+      };
+      window.dispatchEvent(new CustomEvent('cornerwork-complete', { detail }));
     }
   }
   // Align each update to the phase clock. A late callback advances once, without
@@ -3400,7 +3524,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       endlessLevelsCompleted = 0;
       completionReported = false;
       workoutStartedAt = Date.now();
-      activeSeconds = 0;
+      log = createTrainingLog();
+      paceOffset = pendingPace = 0;
+      lastReminder = '';
       combosSinceCue = 0;
       lastKey = '';
       focusedAssignment = null;
@@ -3421,9 +3547,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         beep(650, 0.2);
       } else {
         comboVisible = false;
+        phase = 'work';
         planEndlessRoundFocus(round);
         newCombo(false);
-        phase = 'work';
         time = val('roundTime');
         beep(850, 0.25);
       }
@@ -3450,7 +3576,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function step(elapsed) {
     const previous = time;
     time = Math.max(0, time - elapsed);
-    activeSeconds += previous - time;
+    log.advance(phase, round, previous, time);
     const crossed = (threshold) => previous > threshold && time <= threshold;
     const burstDuration = focusPlan[round]?.includes('punchout30') ? 30 : 15;
     if (phase === 'work' && crossed(punchOutAt) && time > Math.max(1, punchOutAt - burstDuration)) {
@@ -3478,6 +3604,12 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (phase === 'work' && time > 0 && settings.clapperEnabled && crossed(+settings.clapperTime)) {
       playWarning();
     }
+    if (phase === 'warmup' && lessonRound() && settings.coachCues && time > 10) {
+      // Use the same warmup prompts in both voice modes. Never replay missed cues.
+      if (crossed(30)) say('Keep your guard up');
+      else if (crossed(60)) say('Reset your stance');
+      else if (crossed(90)) say('Keep moving lightly');
+    }
     if (time <= 0) {
       clear();
       running = false;
@@ -3492,7 +3624,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         if (!settings.endlessMode && round >= val('rounds')) {
           phase = 'complete';
           time = 0;
-          roundEndBell(() => say('Workout complete. Great work.'));
+          roundEndBell(
+            log.rounds === val('rounds') ? () => say('Workout complete. Great work.') : undefined,
+          );
         } else if (nextRest > 0) {
           if (settings.endlessMode) endlessLevelsCompleted = round;
           phase = 'rest';
@@ -3528,6 +3662,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   function restart() {
     if (settings.endlessMode) return;
+    pendingPace = 0;
     if (phase === 'ready') return;
     clear();
     cancelSpeech();
@@ -3598,7 +3733,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     roundAnnouncementActive = false;
     punchOutActive = false;
     workoutStartedAt = 0;
-    activeSeconds = 0;
+    log = createTrainingLog();
+    paceOffset = pendingPace = 0;
+    lastReminder = '';
     completionReported = false;
     endlessLevelsCompleted = 0;
     resetEndlessFocuses();
@@ -3668,7 +3805,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       running = false;
       phase = 'complete';
       time = 0;
-      say('Workout complete. Great work.');
+      // Skipping the last round ends the session without a victory announcement.
     }
     render();
   }
@@ -4486,10 +4623,41 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   $('#resetWarningSound').onclick = () => resetSound('warning', soundDefaults.warning);
   $('#resetRoundStartSound').onclick = () => resetSound('roundStart', soundDefaults.start);
   $('#resetRoundEndSound').onclick = () => resetSound('roundEnd', soundDefaults.end);
+  function renderReadyHint() {
+    const hint = $('.mobile-audio-note');
+    const message =
+      phase === 'ready'
+        ? $('#audioCheck').classList.contains('playing')
+          ? 'No sound? Check volume and Silent Mode.'
+          : settings.gloveMode
+            ? 'Gloves on · Tap the clock to pause or resume'
+            : ''
+        : settings.gloveMode && phase !== 'complete'
+          ? running
+            ? 'Tap the clock to pause'
+            : 'Tap the clock to resume'
+          : '';
+    if (hint.textContent !== message) hint.textContent = message;
+  }
+  $('#readyGloves').onclick = () => $('#gloveMode').click();
+  $('#readyAudio').onclick = (event) => {
+    event.stopPropagation();
+    if (!settings.volume) {
+      if (!$('#volumeControl').classList.contains('open')) $('#volumeToggle').click();
+      $('#volume').focus();
+    } else $('#audioCheck').click();
+  };
+  function showAudioState(playing) {
+    $('#audioCheck').classList.toggle('playing', playing);
+    $('#audioCheck span').textContent = playing ? 'Stop test' : 'Test audio';
+    $('#readyAudio').classList.toggle('playing', playing);
+    $('#readyAudio span').textContent = playing ? 'Stop' : 'Test';
+    $('#readyAudio').setAttribute('aria-label', playing ? 'Stop audio test' : 'Test workout audio');
+    renderReadyHint();
+  }
   function stopAudioCheck() {
     if (!$('#audioCheck').classList.contains('playing')) return;
-    $('#audioCheck').classList.remove('playing');
-    $('#audioCheck span').textContent = 'Test audio';
+    showAudioState(false);
     clearSoundTimers();
     cancelSpeech();
   }
@@ -4497,8 +4665,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (phase !== 'ready' || !settings.volume) return;
     if ($('#audioCheck').classList.contains('playing')) return stopAudioCheck();
     unlockAudio();
-    $('#audioCheck').classList.add('playing');
-    $('#audioCheck span').textContent = 'Stop test';
+    showAudioState(true);
     // Preview the actual settings without advancing the combo queue or totals.
     startDing(() =>
       sayCombo([1, 2, 3], {
@@ -5001,6 +5168,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       e.ctrlKey ||
       e.metaKey ||
       e.altKey ||
+      (e.key === ' ' &&
+        document.activeElement.matches('.ready-tool, #breakTools button, #finishEarly')) ||
       ['SELECT', 'INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)
     )
       return;
@@ -5032,7 +5201,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         comboCount: comboTotal,
         moveCount: moveTotal,
         score: scoreTotal,
-        activeSeconds,
+        activeSeconds: log.duration,
+        workSeconds: log.workSeconds,
+        completedRounds: log.rounds,
+        basePace: sessionPace(),
         levelsCompleted: endlessLevelsCompleted,
       };
     },
@@ -5066,6 +5238,17 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       if (settings.endlessMode) resetWorkout();
     },
     endEndlessWorkout,
+    fitQuickTiming,
+    finishWorkout() {
+      if (settings.endlessMode || running || ['ready', 'complete'].includes(phase)) return;
+      clear();
+      cancelSpeech();
+      roundAnnouncementActive = false;
+      comboVisible = false;
+      phase = 'complete';
+      time = 0;
+      render();
+    },
     get presets() {
       return presets.map((p) => ({ ...p }));
     },

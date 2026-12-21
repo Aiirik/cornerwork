@@ -241,12 +241,22 @@ cornerwork/
         ├── js/
         │   ├── combo-library.js Additional boxing and kickboxing drills
         │   ├── app.js        Timer, combos, audio, settings, persistence, and sync
+        │   ├── training-session.js  Quick Start timing and session accounting
         │   ├── bootstrap.js  Early mobile behavior and enhancement loader
         │   ├── enhancements.js Additional workout types, tools, history, and UI
         │   ├── endless.js     Endless workout setup, progression status, and manual end control
         │   └── icon-themes.js App icon discovery and gallery rendering
         └── icons/            Browser and installable-app icons plus addition guide
 ```
+
+### Version 2.2
+
+- Everyday workouts groups Custom, Quick Start and Presets. Training tools groups Programs, Studio and Endless. The Start screen uses the two inactive navigation slots for the audio test and Glove mode. During training the regular phase controls return.
+- Quick Start asks for duration, goal and equipment. Advanced options contain the other five choices. Preserve the exact timed budget for every selection, including warmup and all intervening rests. Pre-round announcements and opening bells stay outside timed phases.
+- First boxing workout is a ten-minute Shadowboxing program with a Quick Start shortcut. It uses the shared program loader, three ordered focuses and lesson-specific names plus numbers without overwriting display or voice preferences. Contextual reminders use the existing recordings and respect the coaching and voice controls.
+- During timed rests, the pace choice adjusts the next round’s callout delay by one second. It carries through the session and resets on restart. It leaves saved timing, fixed focus drills, freestyle, punch-out bursts and Endless unchanged.
+- Timer ticks accumulate total seconds and work seconds separately. Repeating a round adds time, and reaching zero credits its number once. The paused Finish early action confirms a partial save. Skips never credit a round. Zero-work sessions leave history untouched. Program completion requires every round. Existing history records have no measured work split and keep their original totals.
+- Run `node .github/scripts/test-training.mjs` to verify timing budgets and workout accounting.
 
 ### Version 2.1
 
