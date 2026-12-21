@@ -851,6 +851,19 @@ body.endless-mode:is(.compact-workout, .landscape-workout)[data-phase='ready'] .
 body:not(.mobile-workout) .workout .controls :disabled {
   opacity: 0.68;
 }
+body:not(.compact-workout, .landscape-workout)[data-phase='work'] .workout > .center .combo-wrap {
+  min-height: 0;
+  margin-block: min(1dvh, 8px);
+}
+#combo.lesson-call {
+  white-space: nowrap;
+  width: 100%;
+}
+#combo.lesson-call + .combo-numbers {
+  margin-top: min(1dvh, 10px);
+  font-size: max(16px, calc(24px * var(--callout-scale) * var(--callout-fit, 1)));
+  color: var(--soft-text);
+}
 body:not(.compact-workout, .landscape-workout)[data-phase='work'] .combo {
   font-size: calc(clamp(56px, 11dvh, 118px) * var(--callout-scale) * var(--callout-fit, 1));
 }
@@ -1599,6 +1612,10 @@ body:not(.high-contrast) .app[data-scene]:not([data-scene='gym']) .stage {
 .mobile-audio-note:empty {
   min-height: 1.3em;
 }
+.workout .summary-pill.next-focus,
+.workout .summary-pill:nth-child(3) {
+  text-transform: none;
+}
 .workout .summary-pill.next-focus {
   font-size: clamp(14px, 2dvh, 19px);
   white-space: normal;
@@ -1852,4 +1869,230 @@ body[data-phase='ready'] .volume-control .volume-panel {
   border: 1px solid var(--line);
   color: var(--text);
   background: var(--panel2);
+}
+
+/* Before the bell, use the two free phase-control slots for preflight checks. */
+body[data-phase='ready'] .controls :is(#restart, #skip),
+body:not([data-phase='ready']) .controls .circle.ready-tool,
+.workout-footer :is(#breakTools, #finishEarly, #summary)[hidden] {
+  display: none;
+}
+.workout .controls .circle.ready-tool {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  color: var(--soft-text);
+  font:
+    600 11px/1.1 system-ui,
+    sans-serif;
+}
+.workout .controls .ready-tool:is([aria-pressed='true'], .playing),
+.workout .break-tools button[aria-pressed='true'] {
+  color: color-mix(in srgb, var(--red) 66%, white);
+  border-color: var(--red);
+  background: linear-gradient(150deg, #ffffff0c, transparent), var(--red-soft-strong);
+  box-shadow: var(--edge);
+}
+.workout .break-tools {
+  display: grid;
+  width: min(100%, 374px);
+  margin: 10px auto 18px;
+  gap: 6px;
+}
+.workout .workout-summary:has(+ .break-tools:not([hidden])) {
+  margin-bottom: 0;
+}
+#paceCaption {
+  color: var(--soft-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.break-tools [role='group'] {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  gap: 7px;
+}
+.break-tools button,
+#finishEarly {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--glass);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  padding: 4px;
+  min-height: 46px;
+  box-shadow: var(--edge);
+  touch-action: manipulation;
+}
+.break-tools button:disabled {
+  opacity: 0.4;
+}
+#finishEarly {
+  display: block;
+  min-width: 146px;
+  margin: 8px auto 16px;
+}
+#finishDialog {
+  max-width: min(100% - 22px, 390px);
+}
+#finishDialog .feature-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#finishDialog button:not(.feature-close) {
+  min-height: 46px;
+}
+@media (max-height: 560px) {
+  .workout .break-tools {
+    margin: 3px auto 8px;
+    width: min(100%, 540px);
+    grid-template-columns: auto minmax(235px, 1fr);
+    align-items: center;
+  }
+  #paceCaption {
+    font-size: 11px;
+  }
+  .workout .break-tools button {
+    min-height: 40px;
+    font-size: 12px;
+  }
+  #finishEarly {
+    margin: 3px auto 8px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 440px) {
+  .workout .break-tools {
+    grid-template-columns: 1fr;
+  }
+  .workout .break-tools button {
+    font-size: 13px;
+  }
+  .workout .controls .circle.ready-tool {
+    font-size: 10px;
+  }
+}
+
+/* Keep the everyday choices first and the training library within one tap. */
+.app > .setup .feature-grid .training-tools-heading {
+  grid-column: 1/-1;
+  margin: 6px 0 1px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.app > .setup .feature-grid :is(.training-tool, .endless-launch) {
+  min-height: 44px;
+  flex-direction: row;
+  gap: 5px;
+  font-size: 12px;
+}
+.app > .setup .feature-grid :is(.training-tool, .endless-launch) .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 370px) {
+  .app > .setup .feature-grid :is(.training-tool, .endless-launch) {
+    flex-direction: column;
+  }
+}
+#quickStartDialog {
+  max-width: min(100% - 20px, 456px);
+}
+#quickStartDialog #firstWorkout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 15px 13px;
+  border-radius: 17px;
+  border: 1px solid color-mix(in srgb, var(--red) 40%, var(--line));
+  background: linear-gradient(115deg, var(--red-soft-strong), transparent), var(--glass);
+  color: var(--text);
+  box-shadow: var(--edge);
+}
+#firstWorkout .ui-icon {
+  color: color-mix(in srgb, var(--red) 80%, white);
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+#firstWorkout .ui-icon:last-child {
+  margin-left: auto;
+  width: 16px;
+}
+#firstWorkout strong {
+  display: block;
+  font-size: 16px;
+}
+#firstWorkout small {
+  display: block;
+  color: var(--soft-text);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.quick-divider {
+  margin: 19px 0 12px;
+  color: var(--text);
+  font:
+    700 17px/1 Barlow,
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+#quickStartDialog .quick-start-form {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.quick-advanced summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--soft-text);
+}
+.quick-advanced summary::-webkit-details-marker {
+  display: none;
+}
+.quick-advanced[open] summary .collapse-indicator::before {
+  transform: translateY(2px) rotate(225deg);
+}
+.quick-advanced .feature-form {
+  margin-top: 4px;
+  padding-bottom: 10px;
+}
+#quickStartDialog .feature-actions {
+  margin-top: 0;
+}
+#buildQuickWorkout {
+  flex: 1;
+  min-height: 48px;
+}
+.week-detail,
+.week-legacy {
+  display: block;
+  color: var(--soft-text);
+  font-size: 12px;
+  margin-top: 5px;
+}
+.week-legacy {
+  color: var(--muted);
+  font-size: 11px;
+}
+.history-item em {
+  font-style: normal;
+  color: #ffcf69;
+  font-weight: 600;
+  font-size: 11px;
+  margin-left: 5px;
+}
+.history-item span {
+  line-height: 1.55;
 }

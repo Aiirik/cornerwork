@@ -60,7 +60,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
-    <link rel="stylesheet" href="assets/css/training.css?v=9" />
+    <link rel="stylesheet" href="assets/css/training.css?v=10" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -572,8 +572,27 @@
                 No matching combos. Check your techniques, skill and allowed combos in Combo setup.
               </div>
               <div class="workout-summary" id="summary"></div>
+              <div class="break-tools" id="breakTools" hidden>
+                <span id="paceCaption" aria-live="polite"></span>
+                <div role="group" aria-label="Adjust next round's combo pace">
+                  <button data-pace-change="1">Slower</button>
+                  <button data-pace-change="0">Keep pace</button>
+                  <button data-pace-change="-1">Faster</button>
+                </div>
+              </div>
+              <button id="finishEarly" hidden>Finish early</button>
               <div class="timeline" id="timeline"></div>
               <div class="controls">
+                <button
+                  class="circle ready-tool"
+                  id="readyAudio"
+                  aria-label="Test workout audio"
+                  title="Test workout audio"
+                >
+                  <svg class="ui-icon" aria-hidden="true">
+                    <use href="assets/icons/ui-icons.svg#icon-volume-high"></use></svg
+                  ><span>Test</span>
+                </button>
                 <button class="circle" id="restart" aria-label="Previous phase">
                   <svg class="ui-icon control-icon" aria-hidden="true">
                     <use href="assets/icons/ui-icons.svg#icon-previous"></use>
@@ -584,8 +603,19 @@
                     <use href="assets/icons/ui-icons.svg#icon-next"></use>
                   </svg>
                 </button>
+                <button
+                  class="circle ready-tool"
+                  id="readyGloves"
+                  aria-pressed="false"
+                  aria-label="Glove mode"
+                  title="Glove mode lets you tap the clock to pause and resume"
+                >
+                  <svg class="ui-icon" aria-hidden="true">
+                    <use href="assets/icons/ui-icons.svg#icon-glove"></use></svg
+                  ><span>Gloves</span>
+                </button>
               </div>
-              <div class="mobile-audio-note">No voice? Turn off Silent Mode for callouts.</div>
+              <div class="mobile-audio-note" aria-live="polite"></div>
             </div>
           </div>
         </div>
@@ -1422,13 +1452,13 @@
         <footer class="settings-about" aria-label="About Cornerwork">
           <span>Created by <strong>Aiirik</strong></span>
           <span><a href="v1/" target="_blank" rel="noopener">View v1</a></span
-          ><span>2.1 · <code>__CORNERWORK_BUILD__</code></span>
+          ><span>2.2 · <code>__CORNERWORK_BUILD__</code></span>
         </footer>
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=267"></script>
+    <script type="module" src="assets/js/app.js?v=268"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=273" defer></script>
+    <script src="assets/js/bootstrap.js?v=274" defer></script>
   </body>
 </html>

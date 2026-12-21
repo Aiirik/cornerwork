@@ -97,7 +97,33 @@
       workout,
     };
   };
+  const firstWorkout = {
+    id: 'firstworkout',
+    equipment: 'shadow',
+    name: 'First boxing workout',
+    detail:
+      '10 minutes without a bag. Start with the jab, add the cross, then finish with a lead hook. Follow the names and numbers at your own pace.',
+    sessions: [
+      ['Learn the first three punches', 'first-jab', '2:00 warmup · 3 × 2:00 rounds · 1:00 rests'],
+    ],
+    sessionConfigs: [
+      workoutTemplate({
+        trainingMode: 'shadow',
+        skill: 'basic',
+        complexity: 'low',
+        guidedBeginner: true,
+        coachCues: true,
+        recoveryInstructions: true,
+        includeTypes: ['punch'],
+        focusEnabled: 'yes',
+        focuses: ['first-jab', 'first-cross', 'first-hook'],
+        roundFocusPlan: [['first-jab'], ['first-cross'], ['first-hook']],
+        workout: { rounds: 3, warmupTime: 120, roundTime: 120, restTime: 60, pace: 7 },
+      }),
+    ],
+  };
   const programs = [
+    firstWorkout,
     {
       id: 'jabreaction',
       equipment: 'bag',
@@ -785,6 +811,9 @@
         .map(
           (name) =>
             ({
+              'first-jab': 'Jab',
+              'first-cross': 'Cross',
+              'first-hook': 'Lead hook',
               jabs: 'Jabs',
               short: 'Short combos',
               mixed: 'Mixed combos',
@@ -857,8 +886,34 @@
     const el = modal(
       'quickStartDialog',
       'Quick Start',
-      '<p class="feature-note">Tell Cornerwork what you want to train. It will build a complete workout that you can still edit.</p><div class="feature-form quick-start-form"><label>Workout length<select id="quickDuration"><option value="10">10 minutes</option><option value="20" selected>20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label><label>Training goal<select id="quickGoal"><option value="technique">Technique</option><option value="cardio">Cardio</option><option value="power">Power</option><option value="defense">Defense</option><option value="mixed" selected>Mixed</option></select></label><label>Main focus<select id="quickFocus"><option value="auto" selected>Choose for me</option><option value="fundamentals">Fundamentals</option><option value="body">Body work</option><option value="defense">Defense &amp; counters</option><option value="footwork">Footwork &amp; angles</option><option value="speed">Speed &amp; conditioning</option><option value="power">Power</option><option value="mixed">All-around boxing</option></select></label><label>Skill level<select id="quickLevel"><option value="basic">Basic</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option></select></label><label>Equipment<select id="quickEquipment"><option value="bag">Heavy bag</option><option value="shadow">Shadowboxing</option><option value="either">General / no preference</option></select></label><label>Round style<select id="quickRoundStyle"><option value="balanced" selected>Balanced</option><option value="short">Short &amp; fast</option><option value="standard">Standard boxing rounds</option><option value="technical">Long technical rounds</option></select></label><label>Techniques<select id="quickTechniques"><option value="boxing" selected>Boxing mix</option><option value="punches">Punches only</option><option value="movement">Boxing &amp; movement</option><option value="striking">Full striking</option></select></label><label>Coach guidance<select id="quickCoaching"><option value="regular">Regular</option><option value="occasional" selected>Occasional</option><option value="off">Off</option></select></label></div><div class="feature-actions"><button class="feature-primary" id="buildQuickWorkout">Build workout</button></div>',
+      `<button id="firstWorkout" type="button">
+          ${uiIcon('glove')}
+          <span><strong>First boxing workout</strong><small>10 min · Guided shadowboxing · No bag</small></span>
+          ${uiIcon('play')}
+        </button>
+        <div class="quick-divider">Build your own</div>
+        <div class="feature-form quick-start-form">
+            <label>Workout length<select id="quickDuration"><option value="10">10 minutes</option><option value="20" selected>20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
+            <label>Training goal<select id="quickGoal"><option value="technique">Technique</option><option value="cardio">Cardio</option><option value="power">Power</option><option value="defense">Defense</option><option value="mixed" selected>Mixed</option></select></label>
+            <label>Equipment<select id="quickEquipment"><option value="bag">Heavy bag</option><option value="shadow">Shadowboxing</option><option value="either">General / no preference</option></select></label>
+          <details class="quick-advanced">
+            <summary>Advanced options<i class="collapse-indicator" aria-hidden="true"></i></summary>
+            <div class="feature-form">
+            <label>Skill level<select id="quickLevel"><option value="basic">Basic</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option></select></label>
+            <label>Main focus<select id="quickFocus"><option value="auto" selected>Choose for me</option><option value="fundamentals">Fundamentals</option><option value="body">Body work</option><option value="defense">Defense &amp; counters</option><option value="footwork">Footwork &amp; angles</option><option value="speed">Speed &amp; conditioning</option><option value="power">Power</option><option value="mixed">All-around boxing</option></select></label>
+            <label>Round style<select id="quickRoundStyle"><option value="balanced" selected>Balanced</option><option value="short">Short &amp; fast</option><option value="standard">Standard boxing rounds</option><option value="technical">Long technical rounds</option></select></label>
+            <label>Techniques<select id="quickTechniques"><option value="boxing" selected>Boxing mix</option><option value="punches">Punches only</option><option value="movement">Boxing &amp; movement</option><option value="striking">Full striking</option></select></label>
+            <label>Coach guidance<select id="quickCoaching"><option value="regular">Regular</option><option value="occasional" selected>Occasional</option><option value="off">Off</option></select></label>
+            </div>
+          </details>
+        </div>
+        <div class="feature-actions"><button class="feature-primary" id="buildQuickWorkout">Build workout</button></div>`,
     );
+    el.querySelector('#firstWorkout').onclick = () =>
+      loadProgramSession(firstWorkout, 0, createVariationSeed());
+    el.querySelector('#quickLevel').value = api.settings.skill;
+    el.querySelector('#quickEquipment').value =
+      api.settings.trainingMode === 'general' ? 'either' : api.settings.trainingMode;
     el.querySelector('#buildQuickWorkout').onclick = () => {
       const minutes = +$('#quickDuration').value,
         goal = $('#quickGoal').value,
@@ -892,12 +947,11 @@
           },
         },
         style = roundStyles[roundStyle],
-        roundTime = pick(style[skill]),
-        restTime = pick(style.rest),
-        warmupTime = minutes <= 10 ? pick([20, 30]) : pick([30, 45, 60]),
-        rounds = Math.max(
-          2,
-          Math.round((minutes * 60 - warmupTime + restTime) / (roundTime + restTime)),
+        timing = api.fitQuickTiming(
+          minutes,
+          pick(style[skill]),
+          pick(style.rest),
+          minutes <= 10 ? pick([20, 30]) : pick([30, 45, 60]),
         );
       const goalFocus = {
           technique: ['jabs', 'short', 'movement', 'uppercuts'],
@@ -915,8 +969,7 @@
           power: ['power', 'body', 'inside'],
           mixed: ['mixed', 'jabs', 'body', 'defense', 'footwork'],
         }[selectedFocus],
-        focusPool = chosenFocus || goalFocus[goal],
-        focuses = shuffle(focusPool).slice(0, Math.min(focusPool.length, pick([2, 3])));
+        focusPool = chosenFocus || goalFocus[goal];
       const techniqueTypes = {
           punches: ['punch'],
           boxing: ['punch', 'body', 'defense'],
@@ -933,6 +986,17 @@
         !includeTypes.includes('body')
       )
         includeTypes.push('body');
+      // Keep the stated goal achievable with the selected equipment and techniques.
+      const compatible = focusPool.filter((f) => {
+        if (f === 'power') return equipment !== 'shadow';
+        if (['footwork', 'movement', 'enterexit'].includes(f))
+          return includeTypes.includes('footwork');
+        if (['defense', 'counterdefense', 'finishdefense'].includes(f))
+          return includeTypes.includes('defense');
+        if (['body', 'bodyhead', 'headbody'].includes(f)) return includeTypes.includes('body');
+        return true;
+      });
+      const focuses = shuffle(compatible).slice(0, pick([2, 3]));
       const paceMap = {
           technique: [6, 7, 8],
           cardio: [3, 4, 5],
@@ -948,7 +1012,7 @@
           mixed: 'Mixed',
         }[goal],
         coachCues = coaching !== 'off',
-        cueFrequency = coaching === 'regular' ? 3 : 6;
+        cueFrequency = coaching === 'regular' ? 3 : 8;
       apply(
         {
           skill,
@@ -960,7 +1024,11 @@
           coachCues,
           cueFrequency,
           guidedBeginner: skill === 'basic',
-          workout: { rounds, warmupTime, roundTime, restTime, pace: pick(paceMap[goal]) },
+          structured: 'off',
+          technicalThemes: true,
+          movementBetween: 'off',
+          recoveryInstructions: coaching === 'regular',
+          workout: { ...timing, pace: pick(paceMap[goal]) },
         },
         'quick',
         { kind: 'Quick Start', name: goalName + ' · ' + minutes + ' minutes' },
@@ -1063,6 +1131,39 @@
         pace: skill === 'basic' ? 7 : skill === 'intermediate' ? 6 : 5,
       },
     };
+  }
+  function loadProgramSession(program, selectedIndex, seed) {
+    const selected = program.sessions[selectedIndex],
+      config = programConfig(program, selected[1], selectedIndex),
+      focused = focusedDrills[program.id],
+      variationKey = program.id + ':' + selectedIndex,
+      variationSeeds = read('cornerwork-program-variations', {});
+    variationSeeds[variationKey] = seed;
+    api.syncUserDataSection('programVariations', variationSeeds);
+    sessionStorage.setItem(
+      'cornerwork-active-program',
+      JSON.stringify({
+        id: program.id,
+        index: selectedIndex,
+        name: program.name,
+        session: selected[0],
+      }),
+    );
+    apply({ ...config, variationSeed: seed }, 'program', {
+      kind: focused ? 'Focus Drill' : 'Training Program',
+      name:
+        program.name +
+        (focused
+          ? ' · ' + selected[2] + ' minutes'
+          : program.sessions.length > 1
+            ? ' · Session ' +
+              (selectedIndex + 1) +
+              ' of ' +
+              program.sessions.length +
+              ': ' +
+              selected[0]
+            : ''),
+    });
   }
   function completedProgramSessions(progress, program) {
     const stored = progress[program.id];
@@ -1603,7 +1704,6 @@
       const renderDetail = (selectedIndex) => {
         const focused = focusedDrills[program.id],
           selected = program.sessions[selectedIndex],
-          config = programConfig(program, selected[1], selectedIndex),
           done = completed.size,
           variationKey = program.id + ':' + selectedIndex,
           variationSeeds = read('cornerwork-program-variations', {}),
@@ -1667,34 +1767,7 @@
           .forEach(
             (button) => (button.onclick = () => renderDetail(+button.dataset.programSession)),
           );
-        const startSession = (seed) => {
-          variationSeeds[variationKey] = seed;
-          api.syncUserDataSection('programVariations', variationSeeds);
-          sessionStorage.setItem(
-            'cornerwork-active-program',
-            JSON.stringify({
-              id: program.id,
-              index: selectedIndex,
-              name: program.name,
-              session: selected[0],
-            }),
-          );
-          apply({ ...config, variationSeed: seed }, 'program', {
-            kind: focused ? 'Focus Drill' : 'Training Program',
-            name:
-              program.name +
-              (focused
-                ? ' · ' + selected[2] + ' minutes'
-                : program.sessions.length > 1
-                  ? ' · Session ' +
-                    (selectedIndex + 1) +
-                    ' of ' +
-                    program.sessions.length +
-                    ': ' +
-                    selected[0]
-                  : ''),
-          });
-        };
+        const startSession = (seed) => loadProgramSession(program, selectedIndex, seed);
         detail.querySelector('.program-load-session').onclick = () =>
           startSession(createVariationSeed());
         const replayButton = detail.querySelector('.program-replay-session');
@@ -1966,12 +2039,15 @@
     };
     return el;
   }
+  function recordedTime(entry) {
+    return Number(entry.duration ?? entry.plannedDuration) || 0;
+  }
   function historyStats(history) {
-    const total = history.reduce((n, x) => n + (Number(x.duration ?? x.plannedDuration) || 0), 0),
+    const total = history.reduce((n, x) => n + recordedTime(x), 0),
       rounds = history.reduce((n, x) => n + (Number(x.rounds) || 0), 0),
       moves = history.reduce((n, x) => n + (Number(x.moves) || 0), 0),
       // Calendar dates here must match the local dates displayed in the history list.
-      days = new Set(history.map((x) => new Date(x.date).toDateString()));
+      days = new Set(history.filter(recordedTime).map((x) => new Date(x.date).toDateString()));
     const cursor = new Date();
     let streak = 0;
     if (!days.has(cursor.toDateString())) cursor.setDate(cursor.getDate() - 1);
@@ -1987,19 +2063,26 @@
     const days = Array.from({ length: 7 }, (_, i) => {
       const date = new Date(today);
       date.setDate(today.getDate() - 6 + i);
-      return { date, seconds: 0, count: 0 };
+      return { date, seconds: 0, work: 0, count: 0, legacy: false };
     });
     const byDay = new Map(days.map((day) => [day.date.toDateString(), day]));
     for (const entry of history) {
       const day = byDay.get(new Date(entry.date).toDateString());
-      if (!day) continue;
-      day.seconds += Number(entry.duration ?? entry.plannedDuration) || 0;
+      if (!day || !recordedTime(entry)) continue;
+      day.seconds += recordedTime(entry);
+      if (Number.isFinite(entry.workSeconds)) day.work += entry.workSeconds;
+      else day.legacy = true;
       day.count++;
     }
     const total = days.reduce((sum, day) => sum + day.seconds, 0);
     const peak = Math.max(1, ...days.map((day) => day.seconds));
+    const activeDays = days.filter((day) => day.count).length;
+    const work = days.reduce((sum, day) => sum + day.work, 0);
+    const legacy = days.some((day) => day.legacy);
     return `<section class="activity-week" aria-label="Training time over the last seven days">
-      <div class="week-heading">Last 7 days <strong>${fmt(total)}</strong></div>
+      <div class="week-heading">Last 7 days <strong>${fmt(total)} total</strong></div>
+      <div class="week-detail">${activeDays} of 7 days trained · ${legacy ? 'Tracked work' : 'Round time'} ${fmt(work)}</div>
+      ${legacy ? '<small class="week-legacy">Older workouts include total time only.</small>' : ''}
       <div class="week-bars">${days
         .map(({ date, seconds, count }, i) => {
           const detail =
@@ -2053,7 +2136,7 @@
       : history.slice(0, 50);
     const summary = selectedDay
       ? `${selectedDay} · ${fmt(historyStats(entries).total)} <button class="all-days">Show all</button>`
-      : `${month} workout${month === 1 ? '' : 's'} in the last 30 days · ${s.moves} move${s.moves === 1 ? '' : 's'} overall`;
+      : `${month} workout${month === 1 ? '' : 's'} in the last 30 days · ${s.moves} move${s.moves === 1 ? '' : 's'} called overall`;
     el.querySelector('#clearHistory').hidden = !history.length || !!selectedDay;
     el.querySelector('#historyContent').innerHTML =
       '<div class="stats-grid"><div class="stat-card"><strong>' +
@@ -2062,7 +2145,7 @@
       s.rounds +
       '</strong><span>Rounds</span></div><div class="stat-card"><strong>' +
       fmt(s.total) +
-      '</strong><span>Training</span></div><div class="stat-card"><strong>' +
+      '</strong><span>Total time</span></div><div class="stat-card"><strong>' +
       s.streak +
       '</strong><span>Day streak</span></div></div>' +
       weeklyActivity(history, selectedDay) +
@@ -2082,6 +2165,7 @@
                         ? 'Shadowboxing'
                         : 'Workout'),
                 ) +
+                (x.partial ? ' <em>Partial</em>' : '') +
                 '</strong><span>' +
                 new Date(x.date).toLocaleDateString(undefined, {
                   month: 'short',
@@ -2091,15 +2175,19 @@
                 ' · ' +
                 safe(x.skill) +
                 ' · ' +
-                Number(x.rounds) +
+                (x.partial
+                  ? Number(x.rounds) + ' of ' + Number(x.plannedRounds)
+                  : Number(x.rounds)) +
                 (x.mode === 'Endless'
                   ? x.rounds === 1
                     ? ' level · '
                     : ' levels · '
-                  : x.rounds === 1
+                  : (x.plannedRounds ?? x.rounds) === 1
                     ? ' round · '
                     : ' rounds · ') +
-                fmt(x.duration ?? x.plannedDuration) +
+                (Number.isFinite(x.workSeconds) ? fmt(x.workSeconds) + ' work · ' : '') +
+                fmt(recordedTime(x)) +
+                ' total' +
                 '</span></div><b>' +
                 (x.mode === 'Endless' && Number.isFinite(Number(x.points))
                   ? Number(x.points) + ' point' + (Number(x.points) === 1 ? '' : 's')
@@ -2107,7 +2195,7 @@
                 '</b></div>',
             )
             .join('')
-        : '<p class="feature-note">Your completed workouts will appear here.</p>') +
+        : '<p class="feature-note">Your workouts will appear here.</p>') +
       '</div>';
     el.querySelectorAll('.week-day:enabled, .all-days').forEach((button) => {
       button.onclick = () => {
@@ -2117,7 +2205,34 @@
       };
     });
   }
+  function setupEarlyFinish() {
+    const dialog = modal(
+      'finishDialog',
+      'Finish early?',
+      `
+      <p id="finishDetail" class="feature-note"></p>
+      <div class="feature-actions">
+        <button class="feature-secondary" id="keepTraining">Stay paused</button>
+        <button class="feature-primary" id="confirmFinish">Finish &amp; save</button>
+      </div>`,
+    );
+    $('#finishEarly').onclick = () => {
+      const { workSeconds, completedRounds, rounds, running } = api.workoutState;
+      if (running || api.settings.endlessMode || $('#finishEarly').hidden) return;
+      $('#finishDetail').textContent = workSeconds
+        ? `Save ${fmt(workSeconds)} of round time and ${completedRounds} of ${rounds} full rounds to history? This session will be marked partial.`
+        : 'No round time recorded yet. Ending now will leave history unchanged.';
+      $('#confirmFinish').textContent = workSeconds ? 'Finish & save' : 'End workout';
+      open(dialog);
+    };
+    $('#keepTraining').onclick = () => dialog.close();
+    $('#confirmFinish').onclick = () => {
+      dialog.close();
+      api.finishWorkout();
+    };
+  }
   function buildCompletion() {
+    setupEarlyFinish();
     return modal(
       'completionDialog',
       'Workout Complete',
@@ -3135,13 +3250,14 @@
     api = window.CornerworkApp;
     const launch = document.createElement('section');
     launch.className = 'feature-launch';
-    launch.innerHTML = `<div class="eyebrow">Workout type</div>
+    launch.innerHTML = `<div class="eyebrow">Everyday workouts</div>
       <div class="feature-grid">
         <button id="customWorkout">${uiIcon('sliders')}Custom</button>
         <button id="quickStart">${uiIcon('bolt')}Quick Start</button>
         <button id="workoutPresets">${uiIcon('layers')}Presets</button>
-        <button id="programStudio" aria-label="Program Studio">${uiIcon('studio')}Studio</button>
-        <button id="programs">${uiIcon('programs')}Programs</button>
+        <div class="eyebrow training-tools-heading">Training tools</div>
+        <button class="training-tool" id="programs">${uiIcon('programs')}Programs</button>
+        <button class="training-tool" id="programStudio" aria-label="Program Studio">${uiIcon('studio')}Studio</button>
       </div>`;
     $('#setup').prepend(launch);
     launch.after($('#rounds').closest('section'));
@@ -3384,9 +3500,10 @@
         detail = { ...e.detail, workoutName: endlessCompletion ? 'Endless' : selected?.name || '' };
       completion.querySelector('#completionSave').hidden = completionShare.hidden =
         endlessCompletion;
-      api.addWorkoutHistory(detail);
+      const recorded = detail.workSeconds > 0;
+      if (recorded) api.addWorkoutHistory(detail);
       const active = readSession('cornerwork-active-program');
-      if (active && !endlessCompletion) {
+      if (active && !endlessCompletion && !detail.partial && recorded) {
         const progress = read('cornerwork-program-progress', {}),
           trackedProgram = programs.find((item) => item.id === active.id);
         if (trackedProgram) {
@@ -3403,14 +3520,24 @@
         detail.workoutName ||
         { bag: 'Heavy bag', shadow: 'Shadowboxing' }[detail.mode] ||
         'Workout';
-      completion.querySelector('h2').innerHTML =
-        uiIcon('check') + (endlessCompletion ? 'Run complete' : 'Workout complete');
+      completion.querySelector('h2').innerHTML = !recorded
+        ? 'Workout ended'
+        : detail.partial
+          ? 'Partial workout saved'
+          : uiIcon('check') + (endlessCompletion ? 'Run complete' : 'Workout complete');
       $('#completionName').textContent = name + ' · ' + detail.skill;
-      $('#completionTime').textContent = fmt(detail.duration ?? detail.plannedDuration);
-      $('#completionStreak').textContent =
-        'Training time' + (streak > 1 ? ' · ' + streak + ' days in a row' : '');
+      $('#completionTime').textContent = fmt(detail.workSeconds);
+      $('#completionStreak').textContent = recorded
+        ? 'Round time · ' +
+          fmt(detail.duration) +
+          ' total' +
+          (streak > 1 ? ' · ' + streak + ' days in a row' : '')
+        : 'No round time recorded. History unchanged.';
       const stats = [
-        [detail.rounds, endlessCompletion ? 'Levels cleared' : 'Rounds'],
+        [
+          detail.partial ? detail.rounds + ' / ' + detail.plannedRounds : detail.rounds,
+          endlessCompletion ? 'Levels cleared' : 'Full rounds',
+        ],
         [detail.combos, 'Combos called'],
         [detail.moves, 'Moves called'],
       ];
