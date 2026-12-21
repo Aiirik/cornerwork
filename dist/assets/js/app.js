@@ -470,6 +470,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     format: 'numbers',
     displayMode: 'standard',
     autoLayout: false,
+    panelStartup: 'remember',
+    panelOpen: true,
     landscapeSide: 'clock-left',
     appIconTheme: 'default',
     headerIconShape: 'square',
@@ -1109,6 +1111,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     [
       'displayMode',
       'autoLayout',
+      'panelStartup',
+      'panelOpen',
       'landscapeSide',
       'compactRoundLabels',
       'clockSize',
@@ -5083,6 +5087,86 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       e.preventDefault();
     }
   };
+  function setupDesktopPanel() {
+    const root = document.documentElement,
+      app = $('.app'),
+      panel = $('#setup'),
+      toggle = $('#panelToggle'),
+      startup = $('#panelStartup'),
+      drawerMode = matchMedia(
+        '(max-width: 820px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (max-width: 1100px)',
+      );
+    let open = !root.classList.contains('panel-closed');
+    let drag = null;
+    let suppressClick = false;
+
+    function syncPanel() {
+      if (!drawerMode.matches && panel.classList.contains('drawer')) showWorkoutPanel(false);
+      panel.inert = !drawerMode.matches && !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.title = open ? 'Hide workout panel' : 'Show workout panel';
+      toggle.setAttribute('aria-label', toggle.title);
+    }
+    function setOpen(next) {
+      open = next;
+      root.classList.toggle('panel-closed', !open);
+      syncPanel();
+      settings.panelOpen = open;
+      saveSettings();
+    }
+    startup.value = settings.panelStartup;
+    startup.onchange = () => {
+      // This is a launch preference. Leave the current workout view in place.
+      settings.panelStartup = startup.value;
+      settings.panelOpen = open;
+      saveSettings();
+    };
+    toggle.onclick = (event) => {
+      // After a mouse click or drag, Space should still start or pause the timer.
+      if (event.detail) toggle.blur();
+      if (suppressClick && event.detail) return;
+      setOpen(!open);
+    };
+    toggle.onpointerdown = (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      suppressClick = false;
+      drag = {
+        id: event.pointerId,
+        start: event.clientX,
+        width: panel.getBoundingClientRect().right,
+        max: panel.offsetWidth,
+      };
+      toggle.setPointerCapture(event.pointerId);
+    };
+    toggle.onpointermove = (event) => {
+      if (drag?.id !== event.pointerId) return;
+      const delta = event.clientX - drag.start;
+      if (!suppressClick && Math.abs(delta) < 5) return;
+      suppressClick = true;
+      const width = Math.max(0, Math.min(drag.max, drag.width + delta));
+      app.classList.add('panel-dragging');
+      app.style.setProperty('--drag-width', width + 'px');
+    };
+    function finishDrag(event) {
+      if (!drag || (event.pointerId != null && event.pointerId !== drag.id)) return;
+      if (suppressClick && event.type === 'pointerup') {
+        const delta = event.clientX - drag.start;
+        setOpen(Math.abs(delta) >= 40 ? delta > 0 : open);
+      }
+      drag = null;
+      app.classList.remove('panel-dragging');
+      app.style.removeProperty('--drag-width');
+    }
+    toggle.onpointerup = toggle.onpointercancel = toggle.onlostpointercapture = finishDrag;
+    drawerMode.addEventListener('change', (event) => {
+      finishDrag(event);
+      syncPanel();
+      fitWorkoutToViewport();
+    });
+    document.addEventListener('fullscreenchange', finishDrag);
+    syncPanel();
+  }
+  setupDesktopPanel();
   function showWorkoutPanel(show) {
     const s = $('#setup'),
       button = $('#openSettings'),
@@ -5169,7 +5253,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       e.metaKey ||
       e.altKey ||
       (e.key === ' ' &&
-        document.activeElement.matches('.ready-tool, #breakTools button, #finishEarly')) ||
+        document.activeElement.matches(
+          '#panelToggle, .ready-tool, #breakTools button, #finishEarly',
+        )) ||
       ['SELECT', 'INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)
     )
       return;

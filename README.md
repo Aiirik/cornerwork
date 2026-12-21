@@ -90,6 +90,7 @@ The main workout view prioritizes the current phase, countdown, combination, and
 - Tap **Gloves** beside Start workout or turn on **Settings → Display → Glove mode** to tap the clock to pause or resume. Pause first to use the previous or next phase buttons.
 - Wake Lock support to help keep compatible screens awake
 - Big clock by default, with Circle, Compact and Landscape available under **Settings → Display**. Phones offer Big clock and Circle upright and switch to Landscape when rotated.
+- On desktop, click or drag the handle beside the workout panel to hide or show it. Under **Settings → Display → Workout panel on load**, choose **Always open**, **Remember last state** or **Always closed**. The panel opens on your first visit and remembers your choice in this browser by default.
 - Adjustable clock font, clock size, and callout size
 - **Settings → Display → Stats size** adjusts the timing preview and live counts from 70% to 130%. Small screens start at 85%. Choose 100% for the original size.
 - Responsive desktop and mobile layouts that keep the clock and controls visible

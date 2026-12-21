@@ -48,6 +48,15 @@
       href="apple-touch-icon-v2.png"
     />
     <link id="appManifest" rel="manifest" href="manifest.webmanifest" />
+    <script>
+      // Resolve the desktop layout before the first paint, even on a slow connection.
+      try {
+        const prefs = JSON.parse(localStorage.getItem('cornerwork-settings'));
+        const startup = prefs?.panelStartup || 'remember';
+        if (startup === 'closed' || (startup === 'remember' && prefs?.panelOpen === false))
+          document.documentElement.classList.add('panel-closed');
+      } catch {}
+    </script>
     <link rel="stylesheet" href="assets/css/features.css?v=226" />
     <meta name="apple-mobile-web-app-title" content="Cornerwork" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -60,7 +69,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
-    <link rel="stylesheet" href="assets/css/training.css?v=10" />
+    <link rel="stylesheet" href="assets/css/training.css?v=11" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -544,6 +553,17 @@
         </div>
       </aside>
       <section class="stage" id="stage">
+        <button
+          id="panelToggle"
+          type="button"
+          aria-label="Hide workout panel"
+          aria-controls="setup"
+          aria-expanded="true"
+        >
+          <svg class="ui-icon" aria-hidden="true">
+            <use href="assets/icons/ui-icons.svg#icon-arrow-left"></use>
+          </svg>
+        </button>
         <div class="workout">
           <div class="center">
             <div class="workout-display">
@@ -832,6 +852,14 @@
               ><button data-value="compact">Compact</button
               ><button data-value="landscape">Landscape</button>
             </div>
+          </div>
+          <div class="setting-row" id="panelStartupRow">
+            <label for="panelStartup">Workout panel on load</label>
+            <select id="panelStartup" aria-label="Workout panel on load">
+              <option value="open">Always open</option>
+              <option value="remember" selected>Remember last state</option>
+              <option value="closed">Always closed</option>
+            </select>
           </div>
           <div class="setting-row layout-setting-row" id="landscapeSideRow" hidden>
             <span>Landscape sides</span>
@@ -1457,8 +1485,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=268"></script>
+    <script type="module" src="assets/js/app.js?v=269"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=274" defer></script>
+    <script src="assets/js/bootstrap.js?v=275" defer></script>
   </body>
 </html>
