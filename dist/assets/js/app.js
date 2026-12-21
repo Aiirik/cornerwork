@@ -472,6 +472,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     autoLayout: false,
     panelStartup: 'remember',
     panelOpen: true,
+    panelAutoClose: true,
+    panelOpenOnPause: true,
+    panelOpenOnStop: true,
     landscapeSide: 'clock-left',
     appIconTheme: 'default',
     headerIconShape: 'square',
@@ -1113,6 +1116,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'autoLayout',
       'panelStartup',
       'panelOpen',
+      'panelAutoClose',
+      'panelOpenOnPause',
+      'panelOpenOnStop',
       'landscapeSide',
       'compactRoundLabels',
       'clockSize',
@@ -3215,6 +3221,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $('#readyGloves').setAttribute('aria-pressed', String(settings.gloveMode));
     renderReadyHint();
     const paused = workoutLocked && !running && time > 0;
+    syncPanelForWorkout(!workoutLocked ? 'stopped' : paused ? 'paused' : 'running');
     const hideFinish = !paused || settings.endlessMode;
     if ($('#finishEarly').hidden !== hideFinish) {
       $('#finishEarly').hidden = hideFinish;
@@ -3983,6 +3990,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     ['sidebarShortcutToggle', settings.sidebarShortcuts],
     ['showFullscreen', settings.showFullscreen],
     ['autoLayout', settings.autoLayout],
+    ['panelAutoClose', settings.panelAutoClose],
     ['gloveMode', settings.gloveMode],
     ['compactRoundLabels', settings.compactRoundLabels],
     ['voice', settings.voice],
@@ -4525,6 +4533,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         if (b.id === 'shortcutLabels') settings.shortcutLabels = on;
         if (b.id === 'showFullscreen') settings.showFullscreen = on;
         if (b.id === 'autoLayout') settings.autoLayout = on;
+        if (b.id === 'panelAutoClose') {
+          settings.panelAutoClose = on;
+          $('#panelReopenOptions').hidden = !on;
+        }
         if (b.id === 'compactRoundLabels') settings.compactRoundLabels = on;
         if (b.id === 'sidebarShortcutToggle') {
           settings.sidebarShortcuts = on;
@@ -5097,6 +5109,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         '(max-width: 820px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (max-width: 1100px)',
       );
     let open = !root.classList.contains('panel-closed');
+    let lastState = 'stopped';
     let drag = null;
     let suppressClick = false;
 
@@ -5111,9 +5124,20 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       open = next;
       root.classList.toggle('panel-closed', !open);
       syncPanel();
+    }
+    function rememberPanelPosition(next) {
+      setOpen(next);
       settings.panelOpen = open;
       saveSettings();
     }
+    $('#panelReopenOptions').hidden = !settings.panelAutoClose;
+    $$('#panelReopenOptions input').forEach((input) => {
+      input.checked = settings[input.id];
+      input.onchange = () => {
+        settings[input.id] = input.checked;
+        saveSettings();
+      };
+    });
     startup.value = settings.panelStartup;
     startup.onchange = () => {
       // This is a launch preference. Leave the current workout view in place.
@@ -5125,7 +5149,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       // After a mouse click or drag, Space should still start or pause the timer.
       if (event.detail) toggle.blur();
       if (suppressClick && event.detail) return;
-      setOpen(!open);
+      rememberPanelPosition(!open);
     };
     toggle.onpointerdown = (event) => {
       if (!event.isPrimary || event.button !== 0) return;
@@ -5151,7 +5175,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       if (!drag || (event.pointerId != null && event.pointerId !== drag.id)) return;
       if (suppressClick && event.type === 'pointerup') {
         const delta = event.clientX - drag.start;
-        setOpen(Math.abs(delta) >= 40 ? delta > 0 : open);
+        rememberPanelPosition(Math.abs(delta) >= 40 ? delta > 0 : open);
       }
       drag = null;
       app.classList.remove('panel-dragging');
@@ -5161,12 +5185,24 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     drawerMode.addEventListener('change', (event) => {
       finishDrag(event);
       syncPanel();
+      if (!drawerMode.matches) render();
       fitWorkoutToViewport();
     });
     document.addEventListener('fullscreenchange', finishDrag);
     syncPanel();
+
+    // Only react to workout transitions. Timer ticks must respect a manual
+    // override, and automatic movements must leave the launch preference alone.
+    return (state) => {
+      if (drawerMode.matches || state === lastState) return;
+      lastState = state;
+      if (!settings.panelAutoClose) return;
+      if (state === 'running') setOpen(false);
+      else if (state === 'paused' ? settings.panelOpenOnPause : settings.panelOpenOnStop)
+        setOpen(true);
+    };
   }
-  setupDesktopPanel();
+  const syncPanelForWorkout = setupDesktopPanel();
   function showWorkoutPanel(show) {
     const s = $('#setup'),
       button = $('#openSettings'),
