@@ -10,6 +10,20 @@
   document.addEventListener('gestureend', blockGesture, { passive: false });
   document.addEventListener('touchmove', blockMultiTouch, { passive: false });
 
+  // iOS can offer its selection menu even when the button's label changes mid-hold.
+  const protectInterface = (event) => {
+    if (!event.target.closest?.(':read-write')) event.preventDefault();
+  };
+  document.addEventListener('selectstart', protectInterface, true);
+  document.addEventListener(
+    'contextmenu',
+    (event) => {
+      if (event.pointerType === 'touch' || matchMedia('(pointer: coarse)').matches)
+        protectInterface(event);
+    },
+    true,
+  );
+
   // Keep help bubbles above nested workout groups and allow them to escape
   // the Advanced options container instead of being clipped by it.
   const tooltipStyle = document.createElement('style');
@@ -18,7 +32,7 @@
   document.head.appendChild(tooltipStyle);
 
   const core = document.createElement('script');
-  core.src = 'assets/js/enhancements.js?v=273';
+  core.src = 'assets/js/enhancements.js?v=274';
   core.defer = true;
   core.addEventListener('load', () => {
     const endless = document.createElement('script');

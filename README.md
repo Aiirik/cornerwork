@@ -76,7 +76,8 @@ The main workout view prioritizes the current phase, countdown, combination, and
 
 - Warmup, rest and total time on the ready screen, followed by live counts during training
 - A yellow **Rest** countdown with the next round's duration and planned focus
-- An amber frame around the visible app window during the final warning
+- An amber warning frame below the header, inset on phones to keep the corners visible
+- Big clock and Circle move up to make room for callouts and settle back during rest. This follows your device’s Reduce Motion setting.
 - Remaining workout time, combo count, and move count
 - Round or level timeline with completed phases clearly marked
 - Pause, resume, previous phase, and next phase controls
