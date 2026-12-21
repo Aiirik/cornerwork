@@ -512,6 +512,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   const appleMobile =
     /iP(hone|ad|od)/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (navigator.standalone === true) document.documentElement.classList.add('ios-standalone');
   let running = false,
     phase = 'ready',
     round = 1,

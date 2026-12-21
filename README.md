@@ -84,7 +84,7 @@ The main workout view prioritizes the current phase, countdown, combination, and
 
 Endless mode uses the same workout engine and audio controls while adding progressive levels, weighted points, focused levels, and Endless-specific coaching. It has no target score or finish line; pause and hold the main control when you are ready to end the run.
 
-Open **Settings → Display → Background** to preview a gym, arena, sunset, neon studio or dojo. Choose **Colour** for seven swatches or a custom colour with six styles. Apply saves the choice on this device. High contrast keeps the training screen black.
+Arena is the default background. Open **Settings → Display → Background** to preview Arena, Gym, Sunset, Neon or Dojo. Choose **Colour** for seven swatches or a custom colour with six styles. Apply saves the choice on this device. High contrast keeps the training screen black.
 
 ## Saving, sharing, and progress
 

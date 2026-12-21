@@ -51,7 +51,7 @@
     <link rel="stylesheet" href="assets/css/features.css?v=226" />
     <meta name="apple-mobile-web-app-title" content="Cornerwork" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <link
       rel="preload"
       href="assets/fonts/league-spartan-clock.woff"
@@ -60,10 +60,10 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=223" />
-    <link rel="stylesheet" href="assets/css/training.css?v=4" />
+    <link rel="stylesheet" href="assets/css/training.css?v=5" />
   </head>
   <body data-phase="ready">
-    <main class="app">
+    <main class="app" data-scene="arena">
       <header class="topbar">
         <div class="brand">
           <span class="mark"
@@ -777,7 +777,8 @@
               aria-haspopup="dialog"
               aria-label="Choose background"
             >
-              <i class="backdrop-sample" aria-hidden="true"></i><span>Gym</span>
+              <i class="backdrop-sample" data-scene="arena" aria-hidden="true"></i
+              ><span>Arena</span>
               <i class="background-chevron" aria-hidden="true"></i>
             </button>
           </div>
@@ -1392,8 +1393,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=262"></script>
+    <script type="module" src="assets/js/app.js?v=263"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=268" defer></script>
+    <script src="assets/js/bootstrap.js?v=269" defer></script>
   </body>
 </html>

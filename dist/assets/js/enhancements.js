@@ -2423,7 +2423,7 @@
     document.addEventListener('click', () => closeAll());
   }
   function setupBackgroundPicker() {
-    const photos = { gym: 'Gym', arena: 'Arena', sunset: 'Sunset', neon: 'Neon', dojo: 'Dojo' },
+    const photos = { arena: 'Arena', gym: 'Gym', sunset: 'Sunset', neon: 'Neon', dojo: 'Dojo' },
       styles = {
         classic: 'Classic',
         glow: 'Glow',
@@ -2489,7 +2489,7 @@
     dialog.setAttribute('aria-label', 'Background');
     let current = {
         mode: saved?.mode === 'colour' ? 'colour' : 'photo',
-        photo: Object.hasOwn(photos, saved?.photo) ? saved.photo : 'gym',
+        photo: Object.hasOwn(photos, saved?.photo) ? saved.photo : $('.app').dataset.scene,
         style: Object.hasOwn(styles, saved?.style) ? saved.style : 'classic',
         tint: /^#[a-f0-9]{6}$/i.test(saved?.tint) ? saved.tint.toLowerCase() : colours.Slate,
       },
