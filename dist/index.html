@@ -59,8 +59,8 @@
       type="font/woff"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/app.css?v=223" />
-    <link rel="stylesheet" href="assets/css/training.css?v=6" />
+    <link rel="stylesheet" href="assets/css/app.css?v=224" />
+    <link rel="stylesheet" href="assets/css/training.css?v=7" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -753,6 +753,9 @@
                 ><strong>Callout size:</strong> Adjusts the combo text independently from the
                 clock.</span
               ><span
+                ><strong>Stats size</strong> adjusts the workout totals and the live counts. Phones
+                start at 85%. Choose 100% for the original size.</span
+              ><span
                 ><strong>Compact round labels:</strong> Uses abbreviated one-line focus names inside
                 the round pips. When off, full labels can use two lines.</span
               ><span
@@ -876,6 +879,17 @@
                 value="100"
                 aria-label="Combo callout font size"
               /><output class="speed-value size-value" id="calloutSizeValue">100%</output>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="statsSize">Stats size</label>
+            <div class="speed-control">
+              <input id="statsSize" type="range" min="70" max="130" step="5" value="100" /><output
+                class="speed-value size-value"
+                id="statsSizeValue"
+                for="statsSize"
+                >100%</output
+              >
             </div>
           </div>
           <div class="setting-row">
@@ -1413,8 +1427,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=264"></script>
+    <script type="module" src="assets/js/app.js?v=265"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=270" defer></script>
+    <script src="assets/js/bootstrap.js?v=271" defer></script>
   </body>
 </html>
