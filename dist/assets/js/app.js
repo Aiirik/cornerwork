@@ -1110,6 +1110,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'clockSize',
       'clockFont',
       'calloutSize',
+      'statsSize',
       'highContrast',
       'background',
       'gloveMode',
@@ -3886,6 +3887,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     saveSettings();
     render();
   };
+  // Follow the screen until a size is explicitly chosen on this device.
+  const smallScreen = matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1100px)');
+  smallScreen.addEventListener('change', applyDisplaySizes);
   function applyDisplaySizes() {
     if (!clockFonts[settings.clockFont]) settings.clockFont = displayDefaults.clockFont;
     document.documentElement.style.setProperty('--clock-font', clockFonts[settings.clockFont]);
@@ -3910,6 +3914,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $('#clockSizeValue').textContent = settings.clockSize + '%';
     $('#calloutSize').value = settings.calloutSize;
     $('#calloutSizeValue').textContent = settings.calloutSize + '%';
+    const statsSize = $('#statsSize');
+    statsSize.value = settings.statsSize ?? (smallScreen.matches ? 85 : 100);
+    document.documentElement.style.setProperty('--stats-scale', statsSize.valueAsNumber / 100);
+    $('#statsSizeValue').textContent = statsSize.value + '%';
+    statsSize.setAttribute('aria-valuetext', statsSize.value + '%');
     fitWorkoutToViewport();
   }
   function syncWorkoutLayout() {
@@ -4373,7 +4382,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (settings.voiceSource === 'bundled') bundledSpeech.unlock();
     sayCombo([1, 2, 'body 3', 'slip outside', 'step in', 'pivot', 'step out']);
   };
-  ['clockSize', 'calloutSize'].forEach((id) => {
+  ['clockSize', 'calloutSize', 'statsSize'].forEach((id) => {
     $('#' + id).oninput = () => {
       settings[id] = +$('#' + id).value;
       applyDisplaySizes();

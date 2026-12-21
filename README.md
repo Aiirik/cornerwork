@@ -85,6 +85,7 @@ The main workout view prioritizes the current phase, countdown, combination, and
 - Wake Lock support to help keep compatible screens awake
 - Big clock by default, with Circle, Compact and Landscape available under **Settings → Display**. Phones offer Big clock and Circle upright and switch to Landscape when rotated.
 - Adjustable clock font, clock size, and callout size
+- **Settings → Display → Stats size** adjusts the timing preview and live counts from 70% to 130%. Small screens start at 85%. Choose 100% for the original size.
 - Responsive desktop and mobile layouts that keep the clock and controls visible
 
 Endless mode uses the same workout engine and audio controls while adding progressive levels, weighted points, focused levels, and Endless-specific coaching. It has no target score or finish line; pause and hold the main control when you are ready to end the run.

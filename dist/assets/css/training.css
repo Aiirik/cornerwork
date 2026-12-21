@@ -321,7 +321,7 @@ body:not(.legacy-brand) .topbar .mark {
 }
 .workout-stats {
   color: var(--soft-text);
-  font-size: 14px;
+  font-size: max(10px, calc(14px * var(--stats-scale)));
 }
 .workout-stats :is(b, strong) {
   color: white;
@@ -385,10 +385,11 @@ body:not(.compact-workout, .landscape-workout) {
     background: var(--phase-color);
   }
   & .workout-stats {
-    width: min(100%, 480px);
+    --stats-width: min(100%, 480px);
+    width: min(100%, calc(var(--stats-width) * var(--stats-scale)));
     color: var(--muted);
     text-transform: uppercase;
-    font-size: clamp(10px, 1.35dvh, 14px);
+    font-size: clamp(9.5px, calc(clamp(10px, 1.35dvh, 14px) * var(--stats-scale)), 3.6cqw);
     font-weight: 650;
     letter-spacing: 0.13em;
     gap: 0;
@@ -396,7 +397,7 @@ body:not(.compact-workout, .landscape-workout) {
   }
   & .workout-stats i {
     width: 1px;
-    height: 35px;
+    height: calc(35px * var(--stats-scale));
     border-radius: 0;
     background: #ffffff36;
   }
@@ -405,9 +406,9 @@ body:not(.compact-workout, .landscape-workout) {
   }
   & .workout-stats :is(b, strong) {
     display: block;
-    margin-top: 5px;
+    margin-top: calc(5px * var(--stats-scale));
     font:
-      700 clamp(23px, 3.6dvh, 42px) / 1 Barlow,
+      700 clamp(18px, calc(clamp(23px, 3.6dvh, 42px) * var(--stats-scale)), 10cqw) / 1 Barlow,
       sans-serif;
     letter-spacing: 0.02em;
   }
@@ -558,7 +559,7 @@ body:not(.circle-workout, .compact-workout, .landscape-workout) {
       );
     }
     & .workout-stats {
-      margin-top: 1.5dvh;
+      margin-top: calc(1.5dvh * var(--stats-scale));
     }
   }
 }
@@ -1007,11 +1008,11 @@ body:not(.landscape-workout, .compact-workout) .workout-stats {
   box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
-  border-radius: 24px;
-  padding: clamp(9px, 1.7dvh, 18px) 0;
+  border-radius: calc(24px * var(--stats-scale));
+  padding: calc(clamp(9px, 1.7dvh, 18px) * var(--stats-scale)) 0;
 }
 body:not(.landscape-workout, .compact-workout)[data-phase='work'] .workout-stats {
-  padding-block: clamp(6px, 1dvh, 12px);
+  padding-block: calc(clamp(6px, 1dvh, 12px) * var(--stats-scale));
 }
 .workout-stats i {
   opacity: 0.8;
@@ -1180,7 +1181,7 @@ body.compact-workout .workout-display {
     gap: 5px;
   }
   body:not(.landscape-workout, .compact-workout) .workout-stats {
-    width: min(96%, 470px);
+    --stats-width: min(96%, 470px);
   }
 }
 @media (max-width: 365px) {
@@ -1199,7 +1200,7 @@ body.compact-workout .workout-display {
 }
 @media (max-height: 680px) {
   body:not(.landscape-workout, .compact-workout) .workout-stats {
-    padding-block: 6px;
+    padding-block: calc(6px * var(--stats-scale));
   }
 }
 .high-contrast {

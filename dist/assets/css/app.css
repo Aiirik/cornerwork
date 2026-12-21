@@ -117,6 +117,7 @@ body {
   --shadow: 0 20px 70px #0008;
   --clock-scale: 1;
   --callout-scale: 1;
+  --stats-scale: 1;
 }
 * {
   box-sizing: border-box;
@@ -768,7 +769,7 @@ button {
 .setting-row:first-of-type {
   border-top: 0;
 }
-.setting-row > span {
+.setting-row > :is(span, label) {
   font-size: 13px;
 }
 .settings-group .segmented {
@@ -2394,7 +2395,7 @@ button *,
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: calc(9px * var(--stats-scale));
   color: var(--muted);
   font-size: 12px;
   font-weight: 750;
@@ -2498,7 +2499,7 @@ body.compact-workout .workout-display .workout-left {
   grid-area: remaining;
   margin: 0;
   text-align: right;
-  font-size: 12px;
+  font-size: max(10px, calc(12px * var(--stats-scale)));
 }
 body.compact-workout .workout-display .combo-wrap {
   grid-area: combo;
@@ -2513,7 +2514,7 @@ body.compact-workout .workout-display .workout-stats {
   grid-area: stats;
   justify-content: flex-end;
   margin: 0;
-  font-size: 11px;
+  font-size: max(10px, calc(11px * var(--stats-scale)));
 }
 body.compact-workout .workout-summary {
   margin: 10px 0 6px;
@@ -2803,7 +2804,7 @@ body.compact-round-labels .round-focus-short {
   }
   body.landscape-workout .workout-display .workout-stats,
   body.landscape-workout .workout-display .workout-left {
-    font-size: 10px;
+    font-size: max(10px, calc(10px * var(--stats-scale)));
   }
   body.landscape-workout .workout-summary {
     margin: 0 0 8px;
