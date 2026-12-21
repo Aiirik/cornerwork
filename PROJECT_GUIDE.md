@@ -143,6 +143,7 @@ Use these labels consistently in the interface and documentation:
 - Public link and browser suggestion previews use the separate 1200 x 630 `assets/icons/social-preview.png` artwork. Keep this wide branded image distinct from the square favicon and install icons, and update its cache-busting metadata whenever the artwork changes.
 - The Legacy logo layout preserves the framed selectable app icon with Corner and Work stacked beside it. The App icon selector is shown only in Legacy, retains the user's selected theme while Default is active, and includes a saved header-only shape choice. Square is the default, while Circle clips the Legacy header frame and artwork without changing the browser or installed app icon.
 - On mobile, the header order is Workout, brand, volume, then Settings, with the brand anchored to the true horizontal center of the screen. Desktop keeps the brand on the left and its controls on the right.
+- In the iOS Home Screen app, keep the header below the status bar fade. The stage and both panels use the same total header height. Short landscape screens keep the full workout area.
 - Interface controls use the shared `assets/icons/ui-icons.svg` sprite so volume, settings, navigation, fullscreen, favourite, completion, selection, and delete icons render consistently across browsers and devices. Do not replace these with Unicode symbols or emoji.
 - The Settings footer identifies the creator and shows the short Git commit for the deployed build. The Pages workflow stamps this identifier automatically so it never requires a manual source edit.
 
@@ -176,7 +177,7 @@ The 350 selectable built-ins comprise 55 original sequences and 295 additions in
 
 Allowed combos and the timer share technique, skill and complexity limits. Low allows three movements, Medium five and High nine. Keep explicit selections intact when adding new entries. A null selection enables all compatible entries. Searching narrows bulk actions to matching entries. Custom entries outside the filters remain editable.
 
-Settings → Display → Background keeps a device-specific choice of photo, colour, and style in `cornerwork-settings`. The original gym is the default. High contrast overrides the training background without changing the saved selection. Keep the photo assets and combo module in the offline cache.
+Settings → Display → Background keeps a device-specific choice of photo, colour, and style in `cornerwork-settings`. Arena is the default when there is no saved choice. High contrast overrides the training background without changing the saved selection. Keep the photo assets and combo module in the offline cache.
 
 ### Audio
 
