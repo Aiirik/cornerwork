@@ -75,8 +75,8 @@ Combinations remain hidden until the round begins. The timer waits for the openi
 The main workout view prioritizes the current phase, countdown, combination, and controls.
 
 - Warmup, rest and total time on the ready screen, followed by live counts during training
-- The next round's duration and planned focus during rest
-- An amber edge around the workout when the final warning sounds
+- A yellow **Rest** countdown with the next round's duration and planned focus
+- An amber frame around the visible app window during the final warning
 - Remaining workout time, combo count, and move count
 - Round or level timeline with completed phases clearly marked
 - Pause, resume, previous phase, and next phase controls

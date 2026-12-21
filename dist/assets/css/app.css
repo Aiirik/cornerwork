@@ -453,9 +453,6 @@ button {
   font-size: 12px;
   margin-top: 15px;
 }
-.resting .phase {
-  color: var(--green);
-}
 .resting .primary {
   background: var(--green);
   border-color: var(--green);
@@ -1528,9 +1525,6 @@ body.circular-header-icon .icon-picker-preview img {
 }
 .round-pip.done .round-focus-label {
   color: #07140b;
-}
-.resting .timer {
-  color: var(--yellow);
 }
 .help.block-help:after {
   white-space: pre-line;
@@ -2735,7 +2729,8 @@ body.compact-round-labels .round-focus-short {
   }
   body.mobile-workout .stage {
     height: 100dvh;
-    padding: 5px max(12px, env(safe-area-inset-right)) 5px max(12px, env(safe-area-inset-left));
+    padding: 5px calc(12px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom))
+      calc(12px + env(safe-area-inset-left));
   }
   body.mobile-workout .topbar {
     position: relative;

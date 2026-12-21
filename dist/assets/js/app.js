@@ -3142,7 +3142,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         : phase === 'rest'
           ? restAfterRound(round) > val('restTime')
             ? 'Long recovery'
-            : 'Rest and reset'
+            : 'Rest'
           : phase === 'complete'
             ? 'Workout complete'
             : 'Round ' + round + ' of ' + val('rounds');
