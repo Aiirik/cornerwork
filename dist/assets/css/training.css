@@ -7,12 +7,13 @@
 }
 :root {
   --bar: clamp(66px, 8dvh, 82px);
-  --status-space: 0px;
+  --status-space: env(safe-area-inset-top, 0px);
   --header-height: calc(var(--bar) + var(--status-space));
 }
 .app {
   grid-template-columns: clamp(324px, 26vw, 368px) minmax(0, 1fr);
   grid-template-rows: var(--bar) minmax(0, 1fr);
+  border-top: var(--status-space) solid var(--bg);
 }
 .app .topbar {
   grid-column: 1/-1;
@@ -31,9 +32,6 @@
 @media (orientation: portrait), (min-height: 561px) {
   :root.ios-standalone {
     --status-space: calc(env(safe-area-inset-top, 0px) + 20px);
-  }
-  .ios-standalone .app {
-    border-top: var(--status-space) solid var(--bg);
   }
   .ios-standalone .app .topbar {
     background: linear-gradient(var(--bg), #181818);
@@ -286,10 +284,13 @@ body:not(.legacy-brand) .topbar .mark {
   padding: 0 clamp(12px, 2vw, 40px);
   --phase-color: var(--red);
 }
-.stage.warming {
+.stage.warming,
+.stage.resting {
   --phase-color: var(--yellow);
 }
-.stage.resting,
+.stage.resting .timer {
+  color: var(--phase-color);
+}
 .stage.complete {
   --phase-color: var(--green);
 }
@@ -306,6 +307,9 @@ body:not(.legacy-brand) .topbar .mark {
 }
 .dial {
   display: contents;
+}
+.timer {
+  color: white;
 }
 .dial-note {
   display: none;
@@ -365,7 +369,6 @@ body:not(.compact-workout, .landscape-workout) {
   & .dial .timer {
     line-height: 0.74;
     margin: 0;
-    color: white;
   }
   & .dial .dial-note {
     display: flex;
@@ -483,7 +486,6 @@ body.circle-workout {
     font-size: min(calc(33cqw * var(--clock-scale)), 35cqw);
     line-height: 0.74;
     margin: 0;
-    color: #fff;
   }
   & .dial.long-clock .timer {
     font-size: min(calc(26cqw * var(--clock-scale)), 26cqw);
@@ -690,7 +692,7 @@ body.compact-workout .workout-display {
     background-position: 78% center;
   }
   .app .topbar {
-    padding: 0 12px;
+    padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
     min-height: 0;
   }
   .topbar :is(.settings-btn, .volume-toggle, .volume-control, #openSettings) {
@@ -1160,7 +1162,8 @@ body.compact-workout .workout-display {
 .switch i {
   box-shadow: 0 1px 4px #0005;
 }
-@media (max-width: 820px) {
+@media (max-width: 820px),
+  (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (max-width: 1100px) {
   .topbar :is(.volume-control, .settings-btn, #openSettings) {
     background: var(--panel2);
     border: 1px solid var(--line);
@@ -1529,16 +1532,38 @@ body:not(.high-contrast) .app[data-scene]:not([data-scene='gym']) .stage {
   }
 }
 
-/* Training cues stay behind the clock and callouts. */
+/* Dim only the scene. The warning follows the viewport, including the header and sidebar. */
 .app .stage,
 #backgroundPreview {
-  box-shadow:
-    var(--warning-edge, inset 0 0 0 transparent),
-    inset 0 0 0 100vmax rgb(0 0 0 / var(--dim, 0%));
+  box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / var(--dim, 0%));
 }
 .app .stage.final-seconds {
   --phase-color: #ffb340;
-  --warning-edge: inset 0 0 0 3px #ffb340, inset 0 0 clamp(26px, 5vmin, 68px) #ff9d005e;
+}
+.stage.final-seconds::after {
+  content: '';
+  position: fixed;
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  z-index: 16;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 3px var(--phase-color),
+    inset 0 0 clamp(26px, 5vmin, 68px) #ff9d005e;
+}
+@media (pointer: coarse) {
+  .stage.final-seconds::after {
+    border-radius: clamp(12px, 4vmin, 24px);
+  }
+}
+/* Tall iPhone Home Screen windows can extend to the curved bottom of the display.
+   Reduce the curve when the browser already reserves space for the home indicator. */
+@media (max-aspect-ratio: 1/2) {
+  .ios-standalone .stage.final-seconds::after {
+    --bottom-curve: clamp(16px, 13vmin - env(safe-area-inset-bottom, 0px), 56px);
+    border-bottom-left-radius: var(--bottom-curve);
+    border-bottom-right-radius: var(--bottom-curve);
+  }
 }
 .dial .timer[role='button'] {
   cursor: pointer;
@@ -1564,7 +1589,7 @@ body:not(.high-contrast) .app[data-scene]:not([data-scene='gym']) .stage {
   font-weight: 650;
 }
 .next-focus .ui-icon {
-  color: var(--green);
+  color: var(--phase-color);
 }
 #coachingDialog .enhanced-switch,
 #gloveMode {
