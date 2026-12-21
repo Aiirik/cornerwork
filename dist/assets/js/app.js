@@ -2700,6 +2700,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (settings.voiceSource === 'bundled') bundledSpeech.unlock();
     const a = audioEngine();
     if (!a) return;
+    prepareClapper(a);
     try {
       const source = a.createBufferSource(),
         gain = a.createGain();
@@ -2729,59 +2730,79 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function soundLevel(relative) {
     return (settings.volume / 100) * (relative / 100);
   }
-  function clapper() {
+  // Three equally spaced takes of a wooden slapstick. Decode once on the
+  // unlocked audio context, without holding up the timer or the coach.
+  let clapperSamples = null;
+  let clapperLoading = null;
+  function prepareClapper(context) {
+    if (clapperLoading) return clapperLoading;
+    clapperLoading = fetch(new URL('../sounds/clapper.wav', import.meta.url))
+      .then((response) => {
+        if (!response.ok) throw new Error('Clapper unavailable');
+        return response.arrayBuffer();
+      })
+      .then((bytes) => context.decodeAudioData(bytes))
+      .then((audio) => {
+        const size = Math.floor(audio.length / 3),
+          channel = audio.getChannelData(0);
+        clapperSamples = [0, 1, 2].map((i) => {
+          const hit = context.createBuffer(1, size, audio.sampleRate);
+          hit.getChannelData(0).set(channel.subarray(i * size, (i + 1) * size));
+          return hit;
+        });
+      })
+      .catch(() => {
+        // Retry on the next unlock. A missed download must never mute a warning.
+        clapperLoading = null;
+      });
+    return clapperLoading;
+  }
+  function fallbackKnock(context) {
+    const buffer = context.createBuffer(
+        1,
+        Math.ceil(context.sampleRate * 0.11),
+        context.sampleRate,
+      ),
+      data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const t = i / buffer.sampleRate;
+      data[i] =
+        (Math.random() * 2 - 1) * 0.65 * Math.exp(-145 * t) +
+        (0.28 * Math.sin(2 * Math.PI * 840 * t) + 0.2 * Math.sin(2 * Math.PI * 1430 * t)) *
+          Math.exp(-74 * t);
+    }
+    return buffer;
+  }
+  function playWarning() {
     if (settings.volume <= 0) return;
-    try {
-      const a = audioEngine();
-      if (!a) return;
-      const master = a.createGain(),
-        compressor = a.createDynamicsCompressor(),
-        style =
-          settings.warningSound === 'sharp' ? 1.22 : settings.warningSound === 'deep' ? 0.76 : 1,
-        pitchScale = style * (settings.warningPitch / 100),
-        hit = (when, pitch) => {
-          const length = Math.ceil(a.sampleRate * 0.105),
-            buffer = a.createBuffer(1, length, a.sampleRate),
-            data = buffer.getChannelData(0);
-          for (let i = 0; i < length; i++)
-            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 1.3);
-          const noise = a.createBufferSource(),
-            high = a.createBiquadFilter(),
-            band = a.createBiquadFilter(),
-            ng = a.createGain();
-          noise.buffer = buffer;
-          high.type = 'highpass';
-          high.frequency.value = 330 * pitchScale;
-          band.type = 'bandpass';
-          band.frequency.value = pitch * pitchScale;
-          band.Q.value = 0.42;
-          ng.gain.setValueAtTime(1, when);
-          ng.gain.exponentialRampToValueAtTime(0.001, when + 0.105);
-          noise.connect(high);
-          high.connect(band);
-          band.connect(ng);
-          ng.connect(master);
-          noise.start(when);
-          const knock = a.createOscillator(),
-            kg = a.createGain();
-          knock.type = 'square';
-          knock.frequency.setValueAtTime(pitch * 0.5 * pitchScale, when);
-          knock.frequency.exponentialRampToValueAtTime(175 * pitchScale, when + 0.075);
-          kg.gain.setValueAtTime(0.7, when);
-          kg.gain.exponentialRampToValueAtTime(0.001, when + 0.085);
-          knock.connect(kg);
-          kg.connect(master);
-          knock.start(when);
-          knock.stop(when + 0.09);
-        };
-      compressor.threshold.value = -14;
-      compressor.ratio.value = 18;
-      master.gain.value = 0.76 * soundLevel(settings.warningVolume);
-      master.connect(compressor);
-      compressor.connect(a.destination);
-      for (let i = 0; i < settings.warningHits; i++)
-        hit(a.currentTime + (i * settings.warningSpacing) / 1000, i % 2 ? 1250 : 1500);
-    } catch (e) {}
+    const a = audioEngine();
+    if (!a) return;
+    const hits = clapperSamples || [fallbackKnock(a)],
+      master = a.createGain(),
+      compressor = a.createDynamicsCompressor(),
+      output = a.createGain(),
+      style =
+        settings.warningSound === 'sharp' ? 1.22 : settings.warningSound === 'deep' ? 0.76 : 1,
+      rate = style * (settings.warningPitch / 100),
+      start = a.currentTime;
+    master.gain.value = 0.76 * soundLevel(settings.warningVolume);
+    compressor.threshold.value = -6;
+    compressor.knee.value = 8;
+    compressor.ratio.value = 12;
+    compressor.attack.value = 0.001;
+    compressor.release.value = 0.07;
+    // Leave headroom for the fast transients, even with overlapping hits at 250%.
+    output.gain.value = 0.82;
+    master.connect(compressor);
+    compressor.connect(output);
+    output.connect(a.destination);
+    for (let i = 0; i < settings.warningHits; i++) {
+      const source = a.createBufferSource();
+      source.buffer = hits[i % hits.length];
+      source.playbackRate.value = rate;
+      source.connect(master);
+      source.start(start + (i * settings.warningSpacing) / 1000);
+    }
   }
   function buzzer(relative = settings.warningVolume, duration = 0.7, pitch = 100) {
     if (settings.volume <= 0) return;
@@ -2808,9 +2829,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       master.gain.setValueAtTime(master.gain.value, now);
       master.gain.exponentialRampToValueAtTime(0.001, now + duration);
     } catch (e) {}
-  }
-  function playWarning() {
-    clapper();
   }
   function bellTone(
     style = 'boxing',
@@ -4301,7 +4319,17 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   $('#resetWarningSound').onclick = () => resetSound('warning', soundDefaults.warning);
   $('#resetRoundStartSound').onclick = () => resetSound('roundStart', soundDefaults.start);
   $('#resetRoundEndSound').onclick = () => resetSound('roundEnd', soundDefaults.end);
-  $('#testWarning').onclick = playWarning;
+  $('#testWarning').onclick = async () => {
+    const context = audioEngine();
+    if (!context || settings.volume <= 0) return;
+    // Only a first preview may wait briefly. Timed warnings always fire immediately.
+    if (!clapperSamples)
+      await Promise.race([
+        prepareClapper(context),
+        new Promise((resolve) => setTimeout(resolve, 450)),
+      ]);
+    playWarning();
+  };
   $('#testRoundStart').onclick = () => startDing();
   $('#testRoundEnd').onclick = () => playRoundEndSequence();
   $('#volume').oninput = () => {
