@@ -60,7 +60,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=223" />
-    <link rel="stylesheet" href="assets/css/training.css?v=5" />
+    <link rel="stylesheet" href="assets/css/training.css?v=6" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -106,6 +106,11 @@
                 value="80"
                 aria-label="Workout volume"
               /><output class="volume-value" id="volumeValue" for="volume">80%</output>
+              <button id="audioCheck" type="button">
+                <svg class="ui-icon" aria-hidden="true">
+                  <use href="assets/icons/ui-icons.svg#icon-play"></use></svg
+                ><span>Test audio</span>
+              </button>
             </div>
           </div>
           <button
@@ -549,10 +554,11 @@
                   <div class="dial-note" id="dialNote">Workout ready</div>
                 </div>
                 <div class="workout-stats">
-                  <span>Combos <b id="comboTotal">0</b></span
-                  ><i></i><span>Moves <b id="moveTotal">0</b></span> <i class="time-divider"></i
+                  <span><span id="firstStat">Warmup</span> <b id="comboTotal">0:45</b></span
+                  ><i></i><span><span id="secondStat">Rest</span> <b id="moveTotal">0:30</b></span>
+                  <i class="time-divider"></i
                   ><span class="workout-left" id="workoutLeft"
-                    >Time left <b id="remainingTime">21:15</b></span
+                    ><span id="timeStat">Total</span> <b id="remainingTime">21:15</b></span
                   >
                 </div>
               </div>
@@ -738,6 +744,9 @@
                 enough, and Big clock when it is smaller. Turn it off to use your selected
                 layout.</span
               ><span
+                ><strong>Glove mode</strong> lets you tap the clock to pause or resume. Pause before
+                using the previous and next buttons.</span
+              ><span
                 ><strong>Clock size:</strong> Makes the main countdown smaller or larger without
                 changing its timing.</span
               ><span
@@ -870,6 +879,17 @@
             </div>
           </div>
           <div class="setting-row">
+            <span
+              >Glove mode
+              <small class="glove-help"
+                >Tap the clock to pause or resume. Pause to skip.</small
+              ></span
+            >
+            <button class="switch" id="gloveMode" aria-label="Glove mode" aria-pressed="false">
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
             <span>Compact round labels</span
             ><button
               class="switch"
@@ -954,8 +974,8 @@
                 ><strong>Test combo:</strong> Speaks targeted punches followed by several word-based
                 moves using the readout settings.</span
               ><span
-                ><strong>Final-seconds warning:</strong> Enables or disables the warning and hides
-                its controls when off.</span
+                ><strong>Final-seconds warning</strong> plays a sound and highlights the screen
+                edges in amber. Turning it off hides its controls.</span
               ><span
                 ><strong>Warning timing:</strong> Sounds with 10, 15, or 20 seconds remaining.</span
               ><span
@@ -1388,13 +1408,13 @@
         <footer class="settings-about" aria-label="About Cornerwork">
           <span>Created by <strong>Aiirik</strong></span>
           <span><a href="v1/" target="_blank" rel="noopener">View v1</a></span
-          ><span>2.0 · <code>__CORNERWORK_BUILD__</code></span>
+          ><span>2.1 · <code>__CORNERWORK_BUILD__</code></span>
         </footer>
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=263"></script>
+    <script type="module" src="assets/js/app.js?v=264"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=269" defer></script>
+    <script src="assets/js/bootstrap.js?v=270" defer></script>
   </body>
 </html>

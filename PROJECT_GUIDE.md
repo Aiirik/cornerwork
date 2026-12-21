@@ -245,6 +245,16 @@ cornerwork/
         └── icons/            Browser and installable-app icons plus addition guide
 ```
 
+### Version 2.1
+
+The ready screen for timed workouts previews warmup, rest and total duration. Varying breaks show “Varies”. The live counters return after Start. Rest shows the upcoming duration and any planned focus, using the first block for structured rounds. The steady amber edge shares the enabled clapper threshold. Glove mode is a device preference under Display that lets the clock pause and resume training and disables the adjacent phase buttons while running.
+
+The timer aligns updates to the phase deadline using `performance.now()`. Preserve the fractional second across pauses, process crossed warning thresholds once, and stop at phase boundaries so delayed callbacks cannot skip the next announcement. The opening sound still finishes before timing the round. Test audio in the volume panel uses the current settings without changing the combo queue or counts.
+
+Extra time for long combos is an optional workout setting. Save and share `adaptivePace` with the workout, defaulting to off for older saves. After speech finishes, add half a second per move beyond two, capped at two seconds. Preserve the timing of Endless, focused drills, freestyle and punch-out intervals.
+
+The completion recap uses timed seconds and called moves. Workout history shows seven local calendar days. Tapping a day filters the list, and clearing the full history stays unavailable in that filtered view. Background dimming is a device preference within `settings.background` and applies to the scene and preview only.
+
 ### Version 2.0
 
 Big clock is the default layout. Settings → Display includes the main page layout, clock font and size controls. During work, Big clock uses a linear progress indicator. Circle keeps its progress ring throughout the workout and shrinks to leave room for callouts during work. Both indicators use the existing phase, remaining seconds and round-specific schedule. Keep the adjacent controls in place when changing phases. Desktop full screen hides the setup panel until exit.

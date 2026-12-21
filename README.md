@@ -18,7 +18,7 @@ Cornerwork combines a flexible round timer with spoken, randomized combination c
 
 Workouts can be as simple as a few timed rounds or as detailed as a complete training plan with technique filters, round focuses, structured blocks, coaching cues, custom sounds, and saved progress. Cornerwork works in a desktop browser, on mobile, and as an installable Progressive Web App.
 
-## Version 2.0 and rollback
+## Version 2.1 and rollback
 
 Open [version 1.0](https://cornerwork.ca/v1/) for comparison, or use **Settings → View v1**. Both versions share browser storage on the same origin and the same optional Google account. Changes to workouts, history and settings can affect both versions. Finish the active session before switching. To keep a separate data copy, use **Settings → Backup / export**.
 
@@ -62,9 +62,11 @@ Cornerwork is built to reduce how often you need to look at the screen.
 - Optional coaching reminders and guided beginner cues
 - Recovery instructions during rest periods
 - Adjustable callout frequency
+- Optional **Workout → Edit coaching → Extra time for long combos** adds half a second for each move after the second, up to two extra seconds.
 - Configurable round-start, final-warning, and round-end sounds
 - Independent sound selection, volume, pitch, hit count, spacing, and decay controls
 - A shared workout volume control that can be adjusted without leaving the timer
+- Before starting, open the volume control and tap **Test audio** to hear the opening bell, a sample combo and the warning with your current settings.
 
 Combinations remain hidden until the round begins. The timer waits for the opening announcement and start sound, then begins the normal callout cadence.
 
@@ -72,11 +74,14 @@ Combinations remain hidden until the round begins. The timer waits for the openi
 
 The main workout view prioritizes the current phase, countdown, combination, and controls.
 
-- Ready, warm-up, work, rest, and completion phases
+- Warmup, rest and total time on the ready screen, followed by live counts during training
+- The next round's duration and planned focus during rest
+- An amber edge around the workout when the final warning sounds
 - Remaining workout time, combo count, and move count
 - Round or level timeline with completed phases clearly marked
 - Pause, resume, previous phase, and next phase controls
 - Hold-to-restart protection while paused
+- Optional **Settings → Display → Glove mode** lets you tap the clock to pause or resume. Pause first to use the previous or next phase buttons.
 - Wake Lock support to help keep compatible screens awake
 - Big clock by default, with Circle, Compact and Landscape available under **Settings → Display**. Phones offer Big clock and Circle upright and switch to Landscape when rotated.
 - Adjustable clock font, clock size, and callout size
@@ -84,7 +89,7 @@ The main workout view prioritizes the current phase, countdown, combination, and
 
 Endless mode uses the same workout engine and audio controls while adding progressive levels, weighted points, focused levels, and Endless-specific coaching. It has no target score or finish line; pause and hold the main control when you are ready to end the run.
 
-Arena is the default background. Open **Settings → Display → Background** to preview Arena, Gym, Sunset, Neon or Dojo. Choose **Colour** for seven swatches or a custom colour with six styles. Apply saves the choice on this device. High contrast keeps the training screen black.
+Arena is the default background. Open **Settings → Display → Background** to preview Arena, Gym, Sunset, Neon or Dojo. Choose **Colour** for seven swatches or a custom colour with six styles. Use **Dim background** to darken the scene while keeping the clock bright. Apply saves the choice on this device. High contrast keeps the training screen black.
 
 ## Saving, sharing, and progress
 
@@ -97,6 +102,7 @@ You can:
 - Share workouts using a link or QR code.
 - Save and manage Program Studio plans.
 - Track workout history, streaks, and completed Program sessions.
+- Tap a bar in **Workout history** to see training time and sessions for that day. Tap it again or choose **Show all** to return.
 - Export a Cornerwork backup and restore it in another browser.
 
 Google sign-in is optional. When enabled, Cornerwork uses Firebase to sync saved workouts, workout history, custom combinations, the current Custom setup, Studio programs, repeatable variations, and built-in Program progress between signed-in devices. Display, audio, accessibility, icon, layout, shortcut, and panel-state preferences remain specific to each browser.

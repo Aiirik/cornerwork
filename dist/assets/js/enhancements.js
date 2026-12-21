@@ -837,6 +837,7 @@
     const config = mergedConfig({
       focusedDrill: null,
       progressiveCombos: false,
+      adaptivePace: false,
       technicalThemes: false,
       roundFocusPlan: null,
       variationSeed: '',
@@ -1236,6 +1237,7 @@
         cueFrequency: 5,
         recoveryInstructions: false,
         guidedBeginner: false,
+        adaptivePace: false,
       };
     const starterPlan = [
       'jabs',
@@ -1368,6 +1370,7 @@
         cueFrequency: Number(coachingSource.cueFrequency) || 5,
         recoveryInstructions: !!coachingSource.recoveryInstructions,
         guidedBeginner: !!coachingSource.guidedBeginner,
+        adaptivePace: !!coachingSource.adaptivePace,
       };
       updateStudioCoachingButton();
       roundElements.forEach((row, index) => {
@@ -1964,9 +1967,9 @@
     return el;
   }
   function historyStats(history) {
-    const total = history.reduce((n, x) => n + (x.duration ?? x.plannedDuration ?? 0), 0),
-      rounds = history.reduce((n, x) => n + (x.rounds || 0), 0),
-      moves = history.reduce((n, x) => n + (x.moves || 0), 0),
+    const total = history.reduce((n, x) => n + (Number(x.duration ?? x.plannedDuration) || 0), 0),
+      rounds = history.reduce((n, x) => n + (Number(x.rounds) || 0), 0),
+      moves = history.reduce((n, x) => n + (Number(x.moves) || 0), 0),
       // Calendar dates here must match the local dates displayed in the history list.
       days = new Set(history.map((x) => new Date(x.date).toDateString()));
     const cursor = new Date();
@@ -1977,6 +1980,48 @@
       cursor.setDate(cursor.getDate() - 1);
     }
     return { total, rounds, moves, streak };
+  }
+  // Use local calendar days so late-night workouts and DST stay on the right day.
+  function weeklyActivity(history, selectedDay) {
+    const today = new Date();
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(today);
+      date.setDate(today.getDate() - 6 + i);
+      return { date, seconds: 0, count: 0 };
+    });
+    const byDay = new Map(days.map((day) => [day.date.toDateString(), day]));
+    for (const entry of history) {
+      const day = byDay.get(new Date(entry.date).toDateString());
+      if (!day) continue;
+      day.seconds += Number(entry.duration ?? entry.plannedDuration) || 0;
+      day.count++;
+    }
+    const total = days.reduce((sum, day) => sum + day.seconds, 0);
+    const peak = Math.max(1, ...days.map((day) => day.seconds));
+    return `<section class="activity-week" aria-label="Training time over the last seven days">
+      <div class="week-heading">Last 7 days <strong>${fmt(total)}</strong></div>
+      <div class="week-bars">${days
+        .map(({ date, seconds, count }, i) => {
+          const detail =
+            date.toLocaleDateString(undefined, {
+              weekday: 'long',
+              month: 'short',
+              day: 'numeric',
+            }) +
+            ' · ' +
+            fmt(seconds) +
+            ' · ' +
+            count +
+            (count === 1 ? ' workout' : ' workouts');
+          const key = date.toDateString();
+          return `<button type="button" class="week-day" data-day="${key}" ${count ? '' : 'disabled'}
+          aria-pressed="${key === selectedDay}" aria-label="${safe(detail)}" title="${safe(detail)}">
+          <span class="week-track"><i style="height:${count ? Math.max(6, (seconds / peak) * 100) : 0}%"></i></span>
+          <span>${i === 6 ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+        </button>`;
+        })
+        .join('')}</div>
+    </section>`;
   }
   function buildHistory() {
     const el = modal(
@@ -1998,13 +2043,18 @@
     renderHistory(el);
     return el;
   }
-  function renderHistory(el = $('#historyDialog')) {
+  function renderHistory(el = $('#historyDialog'), selectedDay = '') {
     if (!el) return;
     const history = api?.workoutHistory || read('cornerwork-history', []),
       s = historyStats(history),
-      month = history.filter((x) => Date.now() - x.date < 2592000000).length,
-      week = history.filter((x) => Date.now() - x.date < 604800000).length;
-    el.querySelector('#clearHistory').hidden = !history.length;
+      month = history.filter((x) => Date.now() - x.date < 2592000000).length;
+    const entries = selectedDay
+      ? history.filter((x) => new Date(x.date).toDateString() === selectedDay)
+      : history.slice(0, 50);
+    const summary = selectedDay
+      ? `${selectedDay} · ${fmt(historyStats(entries).total)} <button class="all-days">Show all</button>`
+      : `${month} workout${month === 1 ? '' : 's'} in the last 30 days · ${s.moves} move${s.moves === 1 ? '' : 's'} overall`;
+    el.querySelector('#clearHistory').hidden = !history.length || !!selectedDay;
     el.querySelector('#historyContent').innerHTML =
       '<div class="stats-grid"><div class="stat-card"><strong>' +
       history.length +
@@ -2014,16 +2064,13 @@
       fmt(s.total) +
       '</strong><span>Training</span></div><div class="stat-card"><strong>' +
       s.streak +
-      '</strong><span>Day streak</span></div></div><p class="feature-note">' +
-      week +
-      ' in the last 7 days · ' +
-      month +
-      ' in the last 30 days · ' +
-      s.moves +
-      ' total moves</p><div class="history-list">' +
-      (history.length
-        ? history
-            .slice(0, 50)
+      '</strong><span>Day streak</span></div></div>' +
+      weeklyActivity(history, selectedDay) +
+      '<div class="feature-note history-summary" aria-live="polite">' +
+      summary +
+      '</div><div class="history-list">' +
+      (entries.length
+        ? entries
             .map(
               (x) =>
                 '<div class="history-item"><div><strong>' +
@@ -2044,26 +2091,47 @@
                 ' · ' +
                 safe(x.skill) +
                 ' · ' +
-                x.rounds +
-                (x.rounds === 1 ? ' round · ' : ' rounds · ') +
+                Number(x.rounds) +
+                (x.mode === 'Endless'
+                  ? x.rounds === 1
+                    ? ' level · '
+                    : ' levels · '
+                  : x.rounds === 1
+                    ? ' round · '
+                    : ' rounds · ') +
                 fmt(x.duration ?? x.plannedDuration) +
                 '</span></div><b>' +
                 (x.mode === 'Endless' && Number.isFinite(Number(x.points))
                   ? Number(x.points) + ' point' + (Number(x.points) === 1 ? '' : 's')
-                  : x.combos + ' combos') +
+                  : Number(x.combos) + (Number(x.combos) === 1 ? ' combo' : ' combos')) +
                 '</b></div>',
             )
             .join('')
         : '<p class="feature-note">Your completed workouts will appear here.</p>') +
       '</div>';
+    el.querySelectorAll('.week-day:enabled, .all-days').forEach((button) => {
+      button.onclick = () => {
+        const day = button.dataset.day || '';
+        renderHistory(el, day === selectedDay ? '' : day);
+        el.querySelector(`[data-day="${day || selectedDay}"]`)?.focus({ preventScroll: true });
+      };
+    });
   }
   function buildCompletion() {
     return modal(
       'completionDialog',
       'Workout Complete',
-      '<div class="completion-hero"><div class="completion-mark">' +
-        uiIcon('check') +
-        '</div><p class="feature-note">Session complete. Your workout has been added to your history.</p></div><div class="completion-stats" id="completionStats"></div><div class="feature-actions"><button class="feature-secondary" id="completionHistory">View history</button><button class="feature-secondary" id="completionSave">Save setup</button><button class="feature-primary" id="completionRepeat">Repeat workout</button></div>',
+      `<div class="completion-hero">
+          <div id="completionName"></div>
+          <strong id="completionTime"></strong>
+          <div id="completionStreak"></div>
+        </div>
+        <div class="completion-stats" id="completionStats"></div>
+        <div class="feature-actions">
+          <button class="feature-primary" id="completionRepeat">${uiIcon('play')}Repeat workout</button>
+          <button class="feature-secondary" id="completionHistory">History</button>
+          <button class="feature-secondary" id="completionSave">Save setup</button>
+        </div>`,
     );
   }
   // Backup, coaching, sharing, and saved workout tools.
@@ -2115,6 +2183,12 @@
       'Coaching',
       '<p class="feature-note">Choose how much guidance the coach adds around your combinations. These choices are included when you save or share the workout.</p><div class="coaching-dialog-options"><div class="enhanced-row"><label>Coach reminders</label><button class="enhanced-switch" data-coaching-setting="coachCues" aria-label="Toggle coach reminders"><i></i></button></div><div class="enhanced-row"><label>Cue frequency</label><select id="coachingCueFrequency" aria-label="Coach reminder frequency"><option value="3">Often</option><option value="5">Balanced</option><option value="8">Occasional</option></select></div><div class="enhanced-row"><label>Recovery instructions during rest</label><button class="enhanced-switch" data-coaching-setting="recoveryInstructions" aria-label="Toggle recovery instructions"><i></i></button></div><div class="enhanced-row"><label>Guided beginner</label><button class="enhanced-switch" data-coaching-setting="guidedBeginner" aria-label="Toggle guided beginner coaching"><i></i></button></div></div>',
     );
+    const pacing = document.createElement('div');
+    pacing.className = 'enhanced-row';
+    pacing.innerHTML = `<label for="adaptivePace">Extra time for long combos
+      <small>Allow half a second per move after the first two, up to two extra seconds.</small></label>
+      <button id="adaptivePace" class="enhanced-switch" data-coaching-setting="adaptivePace" aria-label="Extra time for long combos"><i></i></button>`;
+    el.querySelector('.coaching-dialog-options').append(pacing);
     let target = api.settings,
       onUpdate = () => write('cornerwork-settings', api.settings);
     const frequency = el.querySelector('#coachingCueFrequency');
@@ -2129,6 +2203,7 @@
     };
     el.openFor = (settings = api.settings, update) => {
       target = settings;
+      pacing.hidden = !!target.endlessMode;
       onUpdate =
         typeof update === 'function' ? update : () => write('cornerwork-settings', api.settings);
       el.refresh();
@@ -2480,6 +2555,10 @@
               .join('')}
           </div>
         </div>
+        <label class="dim-control" for="backgroundDim">Dim background
+          <input id="backgroundDim" type="range" min="0" max="100" step="5" value="0">
+          <output id="dimValue" for="backgroundDim">0%</output>
+        </label>
         <p class="feature-note" id="backgroundContrast" hidden>High contrast keeps the training screen black. Turn it off in Accessibility to see this background.</p>
         <div class="feature-actions">
           <button class="feature-secondary" id="cancelBackground">Cancel</button>
@@ -2491,12 +2570,14 @@
         mode: saved?.mode === 'colour' ? 'colour' : 'photo',
         photo: Object.hasOwn(photos, saved?.photo) ? saved.photo : $('.app').dataset.scene,
         style: Object.hasOwn(styles, saved?.style) ? saved.style : 'classic',
+        dim: Number.isFinite(saved?.dim) ? Math.min(100, Math.max(0, saved.dim)) : 0,
         tint: /^#[a-f0-9]{6}$/i.test(saved?.tint) ? saved.tint.toLowerCase() : colours.Slate,
       },
       draft;
     function paint(target, selection) {
       target.dataset.scene = selection.mode === 'photo' ? selection.photo : selection.style;
       target.style.setProperty('--tint', selection.tint);
+      target.style.setProperty('--dim', selection.dim + '%');
     }
     function showCurrent() {
       paint($('.app'), current);
@@ -2511,6 +2592,8 @@
       $('#colourChoices').hidden = !colour;
       $('#backgroundContrast').hidden = !api.settings.highContrast;
       $('#colourChoices').style.setProperty('--tint', draft.tint);
+      $('#backgroundDim').value = draft.dim;
+      $('#dimValue').textContent = draft.dim + '%';
       $('#customTint').value = draft.tint;
       $('.custom-swatch').classList.toggle(
         'selected',
@@ -2540,6 +2623,10 @@
         }
       }
     });
+    $('#backgroundDim').oninput = (event) => {
+      draft.dim = Number(event.target.value);
+      preview();
+    };
     $('#customTint').oninput = (event) => {
       draft.tint = event.target.value;
       preview();
@@ -3091,7 +3178,7 @@
     $('.combo-wrap').prepend(selectionCard);
     const completionShare = document.createElement('button');
     completionShare.className = 'feature-secondary';
-    completionShare.textContent = 'Share workout';
+    completionShare.textContent = 'Share';
     completionShare.onclick = async () => {
       const payload = btoa(
           unescape(
@@ -3111,7 +3198,7 @@
         prompt('Copy this workout link', url);
       }
     };
-    completion.querySelector('#completionRepeat').before(completionShare);
+    completion.querySelector('.feature-actions').append(completionShare);
     function setSetupMode(mode) {
       write('cornerwork-setup-mode', mode);
       const lockedMode = mode === 'program' || mode === 'studio';
@@ -3160,6 +3247,7 @@
           'displayMode',
           'autoLayout',
           'landscapeSide',
+          'gloveMode',
           'compactRoundLabels',
           'clockSize',
           'clockFont',
@@ -3310,22 +3398,26 @@
         sessionStorage.removeItem('cornerwork-active-program');
         program.refresh();
       }
-      completion.querySelector('#completionStats').innerHTML =
-        '<div><strong>' +
-        e.detail.rounds +
-        '</strong><span>Rounds</span></div><div><strong>' +
-        e.detail.combos +
-        '</strong><span>Combos</span></div><div><strong>' +
-        (endlessCompletion ? e.detail.points : e.detail.moves) +
-        '</strong><span>' +
-        (endlessCompletion ? 'Points' : 'Moves') +
-        '</span></div><div><strong>' +
-        fmt(e.detail.duration ?? e.detail.plannedDuration) +
-        '</strong><span>Time</span></div><div><strong>' +
-        safe(e.detail.skill) +
-        '</strong><span>Level</span></div><div><strong>' +
-        safe(selected?.name || e.detail.mode) +
-        '</strong><span>Workout</span></div>';
+      const streak = historyStats(api.workoutHistory).streak;
+      const name =
+        detail.workoutName ||
+        { bag: 'Heavy bag', shadow: 'Shadowboxing' }[detail.mode] ||
+        'Workout';
+      completion.querySelector('h2').innerHTML =
+        uiIcon('check') + (endlessCompletion ? 'Run complete' : 'Workout complete');
+      $('#completionName').textContent = name + ' · ' + detail.skill;
+      $('#completionTime').textContent = fmt(detail.duration ?? detail.plannedDuration);
+      $('#completionStreak').textContent =
+        'Training time' + (streak > 1 ? ' · ' + streak + ' days in a row' : '');
+      const stats = [
+        [detail.rounds, endlessCompletion ? 'Levels cleared' : 'Rounds'],
+        [detail.combos, 'Combos called'],
+        [detail.moves, 'Moves called'],
+      ];
+      if (endlessCompletion) stats.push([detail.points, 'Points']);
+      $('#completionStats').innerHTML = stats
+        .map(([value, label]) => `<div><strong>${value}</strong><span>${label}</span></div>`)
+        .join('');
       open(completion);
     });
     completion.addEventListener('close', () => {
