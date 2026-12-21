@@ -525,7 +525,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     comboTick = null,
     primaryHoldTimer = null,
     primaryHoldTriggered = false,
-    primaryHoldResetTimer = null,
+    primaryTouchTap = false,
     wakeLock = null,
     wakeLockPending = false,
     audioContext = null,
@@ -2993,7 +2993,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   function render() {
     syncWakeLock();
-    if (document.body.dataset.phase !== phase) fitWorkoutToViewport();
+    const previousPhase = document.body.dataset.phase;
+    if (previousPhase !== phase) {
+      captureRoundLayout(previousPhase);
+      fitWorkoutToViewport();
+    }
     document.body.dataset.phase = phase;
     document.body.classList.toggle('high-contrast', !!settings.highContrast);
     document.body.classList.toggle('white-outline-text', !!settings.whiteOutlineText);
@@ -3618,12 +3622,13 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function cancelPrimaryHold() {
     clearTimeout(primaryHoldTimer);
     primaryHoldTimer = null;
+    primaryTouchTap = false;
     $('#start').classList.remove('holding');
   }
-  function startPrimaryHold() {
-    if (running || ['ready', 'complete'].includes(phase) || primaryHoldTimer) return;
+  function startPrimaryHold(event) {
+    if (!event.isPrimary || event.button !== 0) return;
     primaryHoldTriggered = false;
-    clearTimeout(primaryHoldResetTimer);
+    if (running || ['ready', 'complete'].includes(phase) || primaryHoldTimer) return;
     $('#start').classList.add('holding');
     primaryHoldTimer = setTimeout(() => {
       primaryHoldTimer = null;
@@ -3631,7 +3636,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       $('#start').classList.remove('holding');
       if (settings.endlessMode) endEndlessWorkout();
       else resetWorkout();
-      primaryHoldResetTimer = setTimeout(() => (primaryHoldTriggered = false), 700);
     }, 1200);
   }
   function nextAction() {
@@ -3956,6 +3960,54 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   let workoutFitFrame = 0;
   let calloutFitFrame = 0;
   let lastFittedCenterSize = null;
+  let roundPositions = [];
+  let roundAnimations = [];
+  function captureRoundLayout(previousPhase) {
+    roundPositions = [];
+    if (
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !Element.prototype.animate ||
+      document.hidden ||
+      (phase !== 'work' && previousPhase !== 'work') ||
+      phase === 'complete' ||
+      document.body.matches('.compact-workout, .landscape-workout')
+    )
+      return;
+    // Read the current positions even if a quick skip interrupted the last move.
+    const parts = [$('#phase'), $('#timer'), $('.workout-stats')];
+    if (document.body.classList.contains('circle-workout')) parts.push($('.dial'));
+    roundPositions = parts.map((element) => ({ element, from: element.getBoundingClientRect() }));
+  }
+  function animateRoundLayout(scale) {
+    if (!roundPositions.length) return;
+    const centerY = (rect) => rect.top + rect.height / 2;
+    const parts = roundPositions.map((part) => ({
+      ...part,
+      to: part.element.getBoundingClientRect(),
+    }));
+    roundPositions = [];
+    const ring = parts.find(({ element }) => element.matches('.dial'));
+    for (const { element, from, to } of parts) {
+      if (!from.height || !to.height) continue;
+      let y = centerY(from);
+      let zoom = element.matches('.workout-stats') ? 1 : from.height / to.height;
+      // The ring moves and scales its children too. Only animate their shift
+      // inside the ring when the next-round note appears or disappears.
+      if (ring && element.parentElement === ring.element) {
+        const ratio = ring.to.height / ring.from.height;
+        y = centerY(ring.to) + (y - centerY(ring.from)) * ratio;
+        zoom *= ratio;
+      }
+      const dy = (y - centerY(to)) / scale;
+      if (Math.abs(dy) < 1 && Math.abs(zoom - 1) < 0.01) continue;
+      roundAnimations.push(
+        element.animate(
+          [{ transform: `translateY(${dy}px) scale(${zoom})` }, { transform: 'none' }],
+          { duration: 380, easing: 'cubic-bezier(0.22, 0.75, 0.25, 1)' },
+        ),
+      );
+    }
+  }
   function fitCalloutToSpace() {
     const wrap = $('.combo-wrap'),
       primary = $('#combo'),
@@ -3998,6 +4050,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       const viewport = $('.workout'),
         content = $('.center');
       if (!viewport || !content) return;
+      // Measure the destination without any previous round's transforms.
+      for (const animation of roundAnimations) animation.cancel();
+      roundAnimations = [];
       syncWorkoutLayout();
       content.style.setProperty('--workout-fit', '1');
       content.style.setProperty('--workout-fit-inverse', '1');
@@ -4101,6 +4156,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       // The clock cap can resize .center. Remember the settled layout so its
       // ResizeObserver notification does not start another fit cycle.
       lastFittedCenterSize = { width: content.offsetWidth, height: content.offsetHeight };
+      animateRoundLayout(scale);
     });
   }
   function syncSoundControls(prefix) {
@@ -4488,7 +4544,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   $('#volumeControl').onclick = (e) => e.stopPropagation();
   const primaryControl = $('#start');
   primaryControl.onclick = (e) => {
-    if (primaryHoldTriggered) {
+    // Ignore the release click no matter how long the button was held.
+    if (primaryHoldTriggered && e.detail) {
       primaryHoldTriggered = false;
       e.preventDefault();
       return;
@@ -4496,14 +4553,29 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     start();
   };
   primaryControl.onpointerdown = startPrimaryHold;
-  primaryControl.onpointerup = cancelPrimaryHold;
+  // Cancel the native long press only on the paused control. This also cancels
+  // the browser's synthetic click, so handle a short tap on release ourselves.
+  primaryControl.addEventListener(
+    'touchstart',
+    (event) => {
+      if (!primaryHoldTimer || !event.cancelable || event.touches.length !== 1) return;
+      event.preventDefault();
+      primaryTouchTap = true;
+    },
+    { passive: false },
+  );
+  primaryControl.onpointerup = (event) => {
+    if (!event.isPrimary) return;
+    const resume = primaryTouchTap && primaryHoldTimer;
+    cancelPrimaryHold();
+    if (resume && primaryControl.contains(document.elementFromPoint(event.clientX, event.clientY)))
+      primaryControl.click();
+  };
   primaryControl.onpointercancel = cancelPrimaryHold;
   primaryControl.onpointerleave = (e) => {
     if (e.pointerType === 'mouse') cancelPrimaryHold();
   };
-  primaryControl.oncontextmenu = (e) => {
-    if (primaryHoldTimer) e.preventDefault();
-  };
+  primaryControl.oncontextmenu = (event) => event.preventDefault();
   const gloveClock = $('#timer');
   gloveClock.onclick = () => {
     if (

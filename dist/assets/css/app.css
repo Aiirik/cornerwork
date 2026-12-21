@@ -1225,12 +1225,6 @@ button {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-.brand,
-.brand * {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
 .icon-picker-preview,
 body.legacy-brand .mark {
   --mark-frame: var(--raised);
@@ -1790,13 +1784,18 @@ body.circular-header-icon .icon-picker-preview img {
     height: 26px;
   }
 }
-button,
-button *,
-.stage,
-.stage * {
+/* Keep long presses on controls and labels out of the system text menu. */
+html,
+body,
+body * {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+:read-write {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 .mobile-audio-note {
   display: none;
@@ -2404,7 +2403,7 @@ button *,
   background: var(--track);
 }
 .primary {
-  touch-action: manipulation;
+  touch-action: none;
 }
 .primary > * {
   pointer-events: none;
