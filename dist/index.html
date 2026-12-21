@@ -69,7 +69,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
-    <link rel="stylesheet" href="assets/css/training.css?v=11" />
+    <link rel="stylesheet" href="assets/css/training.css?v=12" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -861,6 +861,23 @@
               <option value="closed">Always closed</option>
             </select>
           </div>
+          <div class="setting-row" id="panelAutoRow">
+            <label for="panelAutoClose">Close panel on start and resume</label>
+            <button
+              class="switch on"
+              id="panelAutoClose"
+              type="button"
+              aria-pressed="true"
+              aria-controls="panelReopenOptions"
+            >
+              <i></i>
+            </button>
+            <div id="panelReopenOptions" role="group" aria-labelledby="panelReopenLabel">
+              <span id="panelReopenLabel">Reopen when</span>
+              <label><input type="checkbox" id="panelOpenOnPause" checked />Paused</label>
+              <label><input type="checkbox" id="panelOpenOnStop" checked />Stopped</label>
+            </div>
+          </div>
           <div class="setting-row layout-setting-row" id="landscapeSideRow" hidden>
             <span>Landscape sides</span>
             <div class="segmented" data-setting="landscapeSide">
@@ -1485,8 +1502,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=269"></script>
+    <script type="module" src="assets/js/app.js?v=270"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=275" defer></script>
+    <script src="assets/js/bootstrap.js?v=276" defer></script>
   </body>
 </html>
