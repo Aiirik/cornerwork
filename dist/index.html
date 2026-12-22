@@ -816,146 +816,6 @@
             </div>
           </div>
         </div>
-        <div class="settings-group" id="trainingAids">
-          <div class="settings-title">
-            <h2>Training aids</h2>
-            <button class="help settings-help" aria-label="About training aids">?</button>
-            <div class="settings-tip" role="tooltip">
-              <span
-                >Resume countdown gives you time to get back in position. Extra rest adds time to
-                the current break only.</span
-              >
-              <span
-                >Five soft tones count down the end of each rest. They follow the workout
-                volume.</span
-              >
-              <span
-                >While paused, use Previous and Next to change phases, or open Workout to adjust the
-                pace and voice.</span
-              >
-              <span
-                >Recovery works after a reload in this tab. History can repeat the latest full
-                workout completed in this browser.</span
-              >
-            </div>
-          </div>
-          <div class="setting-row">
-            <label for="resumeCountdownToggle">Resume countdown</label>
-            <div class="aid-duration">
-              <select id="resumeCountdownSeconds" aria-label="Resume countdown duration">
-                <option value="1">1 sec</option>
-                <option value="2">2 sec</option>
-                <option value="3">3 sec</option>
-                <option value="4">4 sec</option>
-                <option value="5">5 sec</option>
-                <option value="10">10 sec</option>
-                <option value="15">15 sec</option>
-                <option value="20">20 sec</option>
-                <option value="30">30 sec</option>
-              </select>
-            </div>
-            <button
-              class="switch"
-              type="button"
-              data-aid="resumeCountdown"
-              id="resumeCountdownToggle"
-              aria-pressed="true"
-            >
-              <i></i>
-            </button>
-          </div>
-          <div class="setting-row">
-            <label for="extraRestToggle">Extra rest button</label>
-            <div class="aid-duration">
-              <select id="extraRestSeconds" aria-label="Extra rest button duration">
-                <option value="5">5 sec</option>
-                <option value="10">10 sec</option>
-                <option value="15">15 sec</option>
-                <option value="20">20 sec</option>
-                <option value="25">25 sec</option>
-                <option value="30">30 sec</option>
-                <option value="45">45 sec</option>
-                <option value="60">60 sec</option>
-                <option value="90">90 sec</option>
-                <option value="120">120 sec</option>
-              </select>
-            </div>
-            <button
-              class="switch"
-              type="button"
-              data-aid="extraRest"
-              id="extraRestToggle"
-              aria-pressed="true"
-            >
-              <i></i>
-            </button>
-          </div>
-          <div class="setting-row">
-            <label for="restCountdownToggle">5-second rest warning</label>
-
-            <button
-              class="switch"
-              type="button"
-              data-aid="restCountdown"
-              id="restCountdownToggle"
-              aria-pressed="true"
-            >
-              <i></i>
-            </button>
-          </div>
-          <div class="setting-row">
-            <label for="keepPausedToggle">Stay paused when skipping</label>
-
-            <button
-              class="switch"
-              type="button"
-              data-aid="keepPaused"
-              id="keepPausedToggle"
-              aria-pressed="true"
-            >
-              <i></i>
-            </button>
-          </div>
-          <div class="setting-row">
-            <label for="recoverSessionToggle">Recover interrupted workouts</label>
-
-            <button
-              class="switch"
-              type="button"
-              data-aid="recoverSession"
-              id="recoverSessionToggle"
-              aria-pressed="true"
-            >
-              <i></i>
-            </button>
-          </div>
-          <div class="setting-row">
-            <label for="pausedPanelToggle">Paused workout summary</label>
-
-            <button
-              class="switch"
-              type="button"
-              data-aid="pausedPanel"
-              id="pausedPanelToggle"
-              aria-pressed="true"
-            >
-              <i></i>
-            </button>
-          </div>
-          <div class="setting-row">
-            <label for="historyRepeatToggle">Repeat last workout in History</label>
-
-            <button
-              class="switch"
-              type="button"
-              data-aid="historyRepeat"
-              id="historyRepeatToggle"
-              aria-pressed="true"
-            >
-              <i></i>
-            </button>
-          </div>
-        </div>
         <div class="settings-group">
           <div class="settings-title">
             <h2>Display</h2>
@@ -1600,6 +1460,146 @@
                 ><button class="sound-reset" id="resetRoundEndSound">Reset round-end sound</button>
               </div>
             </div>
+          </div>
+        </div>
+        <div class="settings-group" id="trainingAids">
+          <div class="settings-title">
+            <h2>Training aids</h2>
+            <button class="help settings-help" aria-label="About training aids">?</button>
+            <div class="settings-tip" role="tooltip">
+              <span
+                >Resume countdown gives you time to get back in position. Extra rest adds time to
+                the current break only.</span
+              >
+              <span
+                >Five soft tones count down the end of each rest. They follow the workout
+                volume.</span
+              >
+              <span
+                >While paused, use Previous and Next to change phases, or open Workout to adjust the
+                pace and voice.</span
+              >
+              <span
+                >Recovery works after a reload in this tab. History can repeat the latest full
+                workout completed in this browser.</span
+              >
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="resumeCountdownToggle">Resume countdown</label>
+            <div class="aid-duration">
+              <select id="resumeCountdownSeconds" aria-label="Resume countdown duration">
+                <option value="1">1 sec</option>
+                <option value="2">2 sec</option>
+                <option value="3">3 sec</option>
+                <option value="4">4 sec</option>
+                <option value="5">5 sec</option>
+                <option value="10">10 sec</option>
+                <option value="15">15 sec</option>
+                <option value="20">20 sec</option>
+                <option value="30">30 sec</option>
+              </select>
+            </div>
+            <button
+              class="switch"
+              type="button"
+              data-aid="resumeCountdown"
+              id="resumeCountdownToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="extraRestToggle">Extra rest button</label>
+            <div class="aid-duration">
+              <select id="extraRestSeconds" aria-label="Extra rest button duration">
+                <option value="5">5 sec</option>
+                <option value="10">10 sec</option>
+                <option value="15">15 sec</option>
+                <option value="20">20 sec</option>
+                <option value="25">25 sec</option>
+                <option value="30">30 sec</option>
+                <option value="45">45 sec</option>
+                <option value="60">60 sec</option>
+                <option value="90">90 sec</option>
+                <option value="120">120 sec</option>
+              </select>
+            </div>
+            <button
+              class="switch"
+              type="button"
+              data-aid="extraRest"
+              id="extraRestToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="restCountdownToggle">5-second rest warning</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="restCountdown"
+              id="restCountdownToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="keepPausedToggle">Stay paused when skipping</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="keepPaused"
+              id="keepPausedToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="recoverSessionToggle">Recover interrupted workouts</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="recoverSession"
+              id="recoverSessionToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="pausedPanelToggle">Paused workout summary</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="pausedPanel"
+              id="pausedPanelToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="historyRepeatToggle">Repeat last workout in History</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="historyRepeat"
+              id="historyRepeatToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
           </div>
         </div>
         <div class="settings-group">
