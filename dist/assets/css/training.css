@@ -608,14 +608,23 @@ body:not(.circle-workout, .compact-workout, .landscape-workout) {
   transform: none;
 }
 .workout .timeline:not(:has(.round-focus-full:not(:empty), .endless-level-marker)) .round-pip,
-.workout .phase-pip {
+.workout .rest-pip {
   height: 7px;
   padding: 0;
   border-radius: 3px;
   background: var(--track);
 }
-.workout .phase-pip {
+.workout .rest-pip {
   flex-basis: 14px;
+}
+/* Follow the round height even when focus labels or level numbers appear. */
+.workout .warmup-pip {
+  align-self: stretch;
+  height: auto;
+  flex: 0.45;
+  min-width: 6px;
+  max-width: 32px;
+  border-radius: 10px;
 }
 .workout .timeline .phase-pip.current {
   background: var(--yellow);
