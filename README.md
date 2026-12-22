@@ -63,6 +63,7 @@ The combination generator respects the selected skill, complexity, techniques, s
 Cornerwork is built to reduce how often you need to look at the screen.
 
 - Spoken combinations with separate speed controls for numbers and words
+- **Workout → Timing → Coaching** shows **ON** or **OFF** for coach reminders. The voice toggle controls whether you hear the coach.
 - Optional coaching reminders and guided beginner cues
 - Recovery instructions during rest periods
 - Adjustable callout frequency
@@ -99,6 +100,17 @@ The main workout view prioritizes the current phase, countdown, combination, and
 Endless mode uses the same workout engine and audio controls while adding progressive levels, weighted points, focused levels, and Endless-specific coaching. It has no target score or finish line; pause and hold the main control when you are ready to end the run.
 
 Arena is the default background. Open **Settings → Display → Background** to preview Arena, Gym, Sunset, Neon or Dojo. Choose **Colour** for seven swatches or a custom colour with six styles. Use **Dim background** to darken the scene while keeping the clock bright. Apply saves the choice on this device. High contrast keeps the training screen black.
+
+## Training aids
+
+Open **Settings → Training aids** to customize these options. Each starts enabled and is saved in this browser.
+
+- Resume gives you three seconds to get into position. Choose a duration from 1 to 30 seconds or turn it off for instant resume. Tap the countdown to stay paused.
+- Five soft tones count down the end of rest. Tap **+15s rest** to extend just that break. The duration menu offers 5 seconds to 2 minutes per tap.
+- Changing phases while paused keeps the timer paused. With Glove mode on, previous and next shortcuts also wait for a pause.
+- The paused Workout panel shows your place and the next focus. Adjust voice, combo spacing where available, or the current rest. On phones, tap **Workout** to open it.
+- If you reload the same tab, choose **Resume workout** to continue from the interruption. Time away and the resume countdown do not count toward training.
+- **History → Repeat last workout** starts the latest full workout recorded with this feature in this browser. Partial sessions keep the previous workout available to repeat.
 
 ## Saving, sharing, and progress
 

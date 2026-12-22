@@ -27,11 +27,14 @@ export function fitQuickTiming(minutes, preferredRound, preferredRest, preferred
 
 // Only the timer credits work. Navigation can skip or repeat a round but can
 // never complete it. Replays add training time without duplicating progress.
-export function createTrainingLog() {
-  const completed = new Set();
-  let duration = 0,
-    workSeconds = 0;
+export function createTrainingLog(saved) {
+  const completed = new Set(saved?.completed || []);
+  let duration = saved?.duration || 0,
+    workSeconds = saved?.workSeconds || 0;
   return {
+    snapshot() {
+      return { duration, workSeconds, completed: [...completed] };
+    },
     advance(phase, round, before, after) {
       duration += before - after;
       if (phase !== 'work') return;

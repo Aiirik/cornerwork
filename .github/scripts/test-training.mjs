@@ -44,6 +44,20 @@ assert.deepEqual(log.result(2), {
   plannedRounds: 2,
   partial: true,
 });
+// A reloaded tab restores actual completed round numbers, including skips and repeats.
+const restored = createTrainingLog(JSON.parse(JSON.stringify(log.snapshot())));
+assert.deepEqual(restored.result(2), log.result(2));
+assert(restored.hasRound(2) && !restored.hasRound(1));
+restored.advance('rest', 2, 25, 10);
+restored.advance('work', 1, 45, 0);
+assert.deepEqual(restored.result(2), {
+  rounds: 2,
+  plannedRounds: 2,
+  duration: 315,
+  workSeconds: 270,
+  partial: false,
+});
+assert.equal(log.rounds, 1);
 log.advance('work', 1, 45, 0);
 assert.equal(log.result(2).partial, false);
 assert.equal(log.result(null).partial, false);

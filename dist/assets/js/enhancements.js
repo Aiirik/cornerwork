@@ -2106,6 +2106,36 @@
         .join('')}</div>
     </section>`;
   }
+  // Keep one reusable setup on this device instead of adding a full combo
+  // library and round plan to each record in the synced history document.
+  const replayKey = 'cornerwork-last-complete';
+  function saveReplay(entry, program) {
+    if (entry.partial) return;
+    try {
+      if (!api.settings.historyRepeat) {
+        localStorage.removeItem(replayKey);
+        return;
+      }
+      write(replayKey, {
+        id: entry.id,
+        name:
+          entry.workoutName ||
+          (entry.mode === 'shadow'
+            ? 'Shadowboxing'
+            : entry.mode === 'bag'
+              ? 'Bag workout'
+              : 'Workout'),
+        config: api.trainingConfig(),
+        mode: read('cornerwork-setup-mode', 'custom'),
+        program: api.settings.endlessMode ? null : program,
+        endless: api.settings.endlessMode,
+        warmup: api.settings.endlessWarmup,
+        difficulty: api.settings.endlessDifficulty,
+      });
+    } catch {
+      // Low storage must not interrupt the completion recap.
+    }
+  }
   function buildHistory() {
     const el = modal(
       'historyDialog',
@@ -2118,6 +2148,7 @@
           "Clear your workout history? If you're signed in, it will also be cleared from your synced devices.",
         )
       ) {
+        localStorage.removeItem(replayKey);
         api.clearWorkoutHistory();
         renderHistory(el);
       }
@@ -2131,6 +2162,13 @@
     const history = api?.workoutHistory || read('cornerwork-history', []),
       s = historyStats(history),
       month = history.filter((x) => Date.now() - x.date < 2592000000).length;
+    const replay = read(replayKey, null);
+    const repeatable =
+      api.settings.historyRepeat &&
+      replay?.config?.workout &&
+      ['ready', 'complete'].includes(api.phase) &&
+      !selectedDay &&
+      history.some((item) => item.id === replay.id && !item.partial);
     const entries = selectedDay
       ? history.filter((x) => new Date(x.date).toDateString() === selectedDay)
       : history.slice(0, 50);
@@ -2149,6 +2187,17 @@
       s.streak +
       '</strong><span>Day streak</span></div></div>' +
       weeklyActivity(history, selectedDay) +
+      (repeatable
+        ? '<button type="button" id="repeatLast"><span><strong>Repeat last workout</strong><small>' +
+          safe(replay.name) +
+          ' · ' +
+          (replay.endless
+            ? safe(replay.difficulty)
+            : safe(replay.config.workout.rounds) + ' × ' + fmt(replay.config.workout.roundTime)) +
+          '</small></span>' +
+          uiIcon('play') +
+          '</button>'
+        : '') +
       '<div class="feature-note history-summary" aria-live="polite">' +
       summary +
       '</div><div class="history-list">' +
@@ -2197,6 +2246,12 @@
             .join('')
         : '<p class="feature-note">Your workouts will appear here.</p>') +
       '</div>';
+    if (repeatable)
+      el.querySelector('#repeatLast').onclick = () => {
+        if (!['ready', 'complete'].includes(api.phase)) return;
+        el.close();
+        repeatFromHistory(replay);
+      };
     el.querySelectorAll('.week-day:enabled, .all-days').forEach((button) => {
       button.onclick = () => {
         const day = button.dataset.day || '';
@@ -2307,7 +2362,16 @@
     let target = api.settings,
       onUpdate = () => write('cornerwork-settings', api.settings);
     const frequency = el.querySelector('#coachingCueFrequency');
+    const syncCoachingState = () => {
+      const status = $('#coachingState');
+      const enabled = !!api.settings.coachCues;
+      status.textContent = enabled ? 'ON' : 'OFF';
+      status.classList.toggle('on', enabled);
+      status.title = enabled ? 'Coach reminders on' : 'Coach reminders off';
+    };
+    window.addEventListener('cornerwork-config-applied', syncCoachingState);
     el.refresh = () => {
+      syncCoachingState();
       el.querySelectorAll('[data-coaching-setting]').forEach((button) => {
         const on = !!target[button.dataset.coachingSetting];
         button.classList.toggle('on', on);
@@ -3215,6 +3279,7 @@
     };
     setup.addEventListener('click', () => setTimeout(refresh, 0));
     setup.addEventListener('change', () => setTimeout(refresh, 0));
+    window.addEventListener('cornerwork-config-applied', refresh);
     refresh();
     const groups = [...document.querySelectorAll('#settingsPage .settings-group')],
       alwaysOpen = new Set(['Combo callouts', 'Boxing stance']);
@@ -3243,6 +3308,7 @@
       title.onclick = activate;
     });
   }
+  let repeatFromHistory;
   // Enhancement initialization.
   function init() {
     if (window.__cornerworkFeatures) return;
@@ -3341,6 +3407,7 @@
       for (const section of sections) {
         if (
           section === launch ||
+          section.id === 'pausedPanel' ||
           section.classList.contains('endless-setup') ||
           section.classList.contains('shortcut-card') ||
           section.contains($('#cloudAccount'))
@@ -3381,6 +3448,38 @@
       // Display preferences belong to the app view, not a workout type. Keep the active layout
       // when returning from Endless or another preset instead of restoring an older snapshot.
       if (saved) api.applyConfig({ ...saved, ...currentDisplay }, { reload: false });
+    };
+    repeatFromHistory = (replay) => {
+      if (read('cornerwork-setup-mode', 'custom') === 'custom')
+        api.syncUserDataSection('customWorkout', api.snapshot());
+      if (replay.program)
+        sessionStorage.setItem('cornerwork-active-program', JSON.stringify(replay.program));
+      else sessionStorage.removeItem('cornerwork-active-program');
+      if (replay.endless) {
+        api.setEndlessWarmup(replay.warmup);
+        api.setEndlessDifficulty(replay.difficulty);
+      } else {
+        const mode = ['studio', 'program'].includes(replay.mode) ? replay.mode : 'mode';
+        const selection = {
+          kind: 'History',
+          name: replay.name,
+          detail: describeConfig(replay.config),
+        };
+        write('cornerwork-setup-mode', mode);
+        write('cornerwork-active-selection', selection);
+        selectionCard.innerHTML =
+          '<span>History</span><strong>' +
+          safe(selection.name) +
+          '</strong><small>' +
+          safe(selection.detail) +
+          '</small>';
+        selectionCard.classList.remove('hidden-feature');
+        setSetupMode(mode);
+        api.applyConfig(replay.config, { reload: false });
+      }
+      api.setEndlessMode(!!replay.endless);
+      if ($('#setup').classList.contains('drawer')) $('#openSettings').click();
+      api.startWorkout();
     };
     $('#quickStart').onclick = () => open(quick);
     $('#programStudio').onclick = () => studio.openLibrary();
@@ -3501,8 +3600,8 @@
       completion.querySelector('#completionSave').hidden = completionShare.hidden =
         endlessCompletion;
       const recorded = detail.workSeconds > 0;
-      if (recorded) api.addWorkoutHistory(detail);
       const active = readSession('cornerwork-active-program');
+      if (recorded) saveReplay(api.addWorkoutHistory(detail), active);
       if (active && !endlessCompletion && !detail.partial && recorded) {
         const progress = read('cornerwork-program-progress', {}),
           trackedProgram = programs.find((item) => item.id === active.id);

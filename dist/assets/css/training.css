@@ -82,19 +82,46 @@ body:not(.legacy-brand) .topbar .mark {
   overflow: visible;
   z-index: 12;
 }
-.volume-control .volume-panel {
+/* Size the contents once. Only the surface moves as it opens. */
+#volumeControl .volume-panel {
+  display: flex;
+  width: 190px;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-5px);
+  transition:
+    opacity 150ms ease,
+    transform 180ms ease-out,
+    visibility 0s 180ms;
   position: absolute;
   top: 100%;
   right: -1px;
   z-index: 10;
   height: 52px;
-  background: var(--panel2);
-  border: 1px solid var(--line);
   border-radius: 12px;
   justify-content: center;
 }
-.volume-control:is(:hover, .open, :focus-within) .volume-panel {
-  width: 190px;
+#volumeControl:is(.open, :focus-within) .volume-panel {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  transition-delay: 0s;
+}
+@media (hover: hover) and (pointer: fine) {
+  #volumeControl:hover .volume-panel {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    transition-delay: 0s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #volumeControl .volume-panel {
+    transition: none;
+  }
 }
 .volume-control input {
   width: 120px;
@@ -220,6 +247,21 @@ body:not(.legacy-brand) .topbar .mark {
   font-size: 12px;
   color: var(--muted);
   font-weight: 550;
+}
+#workoutTiming .coaching-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#coachingState {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.07em;
+  color: var(--soft-text);
+}
+#coachingState.on {
+  color: var(--green);
 }
 #workoutTiming .number-control {
   grid-template-columns: min(26%, 35px) minmax(0, 1fr) min(26%, 35px);
@@ -676,8 +718,9 @@ body[data-phase='ready']:not(.endless-mode) .warmup-pip + .round-marker .round-p
   width: 23px;
   height: 23px;
 }
-.controls .primary.is-resume {
+.workout .controls .primary {
   flex-direction: column;
+  align-items: center;
   gap: 5px;
 }
 .controls .keycap,
@@ -1105,7 +1148,6 @@ body:not(.compact-workout, .landscape-workout)[data-phase='work'] .combo {
 @media (min-width: 821px) and (max-width: 1199px) {
   .controls .primary {
     font-size: 20px;
-    gap: 8px;
   }
   .controls .action-label {
     gap: 6px;
@@ -1777,7 +1819,7 @@ body:not(.high-contrast) .app[data-scene]:not([data-scene='gym']) .stage {
 #gloveMode {
   flex-shrink: 0;
 }
-body[data-phase='ready'] .volume-control .volume-panel {
+body[data-phase='ready'] #volumeControl .volume-panel {
   flex-wrap: wrap;
   height: 98px;
   padding: 8px 11px 10px;
@@ -2241,4 +2283,206 @@ body:not([data-phase='ready']) .controls .circle.ready-tool,
 }
 .history-item span {
   line-height: 1.55;
+}
+
+/* Training aids */
+#trainingAids .setting-row {
+  gap: 10px;
+}
+#trainingAids .setting-row > label {
+  margin-right: auto;
+  cursor: pointer;
+}
+#trainingAids .switch {
+  flex-shrink: 0;
+}
+#trainingAids .aid-duration {
+  width: 98px;
+  flex-shrink: 0;
+}
+#trainingAids .custom-select {
+  width: 100%;
+}
+#trainingAids .custom-select-trigger {
+  min-height: 32px;
+  padding: 5px 9px;
+}
+#resumeCue:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(10px, 3dvh, 30px);
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: #090909de;
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+  color: var(--text);
+  touch-action: manipulation;
+}
+#resumeCue span:first-child {
+  font:
+    700 clamp(22px, 4dvh, 44px) / 1 Barlow,
+    sans-serif;
+  color: var(--yellow);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+#resumeCue strong {
+  font:
+    900 min(42vw, 44dvh) / 0.94 var(--clock-font, 'Cornerwork League Spartan'),
+    system-ui;
+  font-variant-numeric: tabular-nums;
+}
+#resumeCue span:last-child {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  padding: 12px 20px;
+  border-radius: 15px;
+  font-size: 15px;
+}
+#pausedPanel:not([hidden]) {
+  order: -1;
+  margin: 14px 0 0;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow: var(--edge);
+  background: linear-gradient(135deg, var(--red-soft), transparent 70%), var(--panel);
+}
+#pausedPanel .eyebrow {
+  color: var(--red-text);
+  margin-bottom: 6px;
+}
+#pausedRound {
+  font-size: 17px;
+}
+#pausedFocus:not([hidden]) {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+  margin-top: 6px;
+}
+#pausedNext {
+  margin: 5px 0 14px;
+  font-size: 13px;
+  color: var(--soft-text);
+  line-height: 1.45;
+}
+#pausedPace:not([hidden]),
+.paused-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+}
+#pausedPace {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--soft-text);
+}
+#pausedPanel button {
+  border: 1px solid var(--line);
+  padding: 6px;
+  background: var(--panel2);
+  border-radius: 12px;
+  min-height: 40px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+}
+#pausedPace button {
+  width: 42px;
+  font-size: 18px;
+}
+#pausedPanel button:disabled {
+  opacity: 0.45;
+}
+.paused-actions button {
+  flex: 1;
+  white-space: nowrap;
+}
+#pausedPanel #pausedResume,
+.workout #extraRest {
+  color: var(--red-text);
+  border-color: var(--red-border);
+  background: var(--red-soft-strong);
+}
+#pausedPanel button:hover,
+.workout #extraRest:hover {
+  background-color: var(--panel);
+}
+.break-tools [role='group']:has(#extraRest:not([hidden])) {
+  grid-template-columns: 1fr 1.15fr 1fr 1fr;
+}
+.break-tools.extra-only:not([hidden]) {
+  display: block;
+}
+.break-tools.extra-only [role='group'] {
+  display: block;
+}
+.break-tools.extra-only #extraRest {
+  min-width: 145px;
+}
+#breakTools [hidden] {
+  display: none;
+}
+#recoveryDialog {
+  width: min(390px, calc(100% - 28px));
+  padding: 22px;
+}
+#recoveryDialog h2 {
+  margin: 0 0 8px;
+  font:
+    700 26px/1.1 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+}
+#recoveryDialog .feature-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  position: static;
+  margin-top: 20px;
+  padding: 0;
+}
+#repeatLast {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  margin: 0 0 14px;
+  min-height: 52px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--red-soft-strong);
+  border: 1px solid var(--red-border);
+  color: var(--text);
+}
+#repeatLast small {
+  display: block;
+  font-size: 12px;
+  color: var(--soft-text);
+  margin-top: 4px;
+}
+#repeatLast .ui-icon {
+  color: var(--red-text);
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 440px), (max-height: 560px) {
+  .workout .break-tools [role='group'] {
+    gap: 4px;
+  }
+  .workout .break-tools button {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
 }

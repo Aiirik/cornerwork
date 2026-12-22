@@ -69,7 +69,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
-    <link rel="stylesheet" href="assets/css/training.css?v=13" />
+    <link rel="stylesheet" href="assets/css/training.css?v=14" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -143,6 +143,24 @@
         </div>
       </header>
       <aside class="setup" id="setup">
+        <div id="pausedPanel" hidden>
+          <div class="eyebrow">Paused</div>
+          <strong id="pausedRound"></strong>
+          <span id="pausedFocus" hidden></span>
+          <p id="pausedNext"></p>
+          <div id="pausedPace">
+            <button id="paceFaster" type="button" aria-label="Reduce time between combos">−</button>
+            <span id="pausedGap"></span>
+            <button id="paceSlower" type="button" aria-label="Increase time between combos">
+              +
+            </button>
+          </div>
+          <div class="paused-actions">
+            <button type="button" id="pausedVoice">Voice</button>
+            <button type="button" id="pausedExtra">Add rest</button>
+            <button type="button" id="pausedResume">Resume</button>
+          </div>
+        </div>
         <section>
           <div class="eyebrow-row">
             <div class="eyebrow">Include</div>
@@ -460,8 +478,16 @@
               </div>
             </div>
             <div class="field">
-              <label>Coaching</label
-              ><button class="workout-option-button" id="editCoaching" type="button">
+              <label class="coaching-label" for="editCoaching">
+                Coaching <span id="coachingState" role="status"></span>
+              </label>
+              <button
+                class="workout-option-button"
+                id="editCoaching"
+                type="button"
+                aria-label="Edit coaching"
+                aria-describedby="coachingState"
+              >
                 Edit coaching
               </button>
             </div>
@@ -553,6 +579,11 @@
         </div>
       </aside>
       <section class="stage" id="stage">
+        <button type="button" id="resumeCue" hidden>
+          <span>Get ready</span>
+          <strong id="resumeCount" aria-live="polite"></strong>
+          <span>Cancel countdown</span>
+        </button>
         <button
           id="panelToggle"
           type="button"
@@ -594,10 +625,11 @@
               <div class="workout-summary" id="summary"></div>
               <div class="break-tools" id="breakTools" hidden>
                 <span id="paceCaption" aria-live="polite"></span>
-                <div role="group" aria-label="Adjust next round's combo pace">
+                <div role="group" aria-label="Rest controls">
                   <button data-pace-change="1">Slower</button>
                   <button data-pace-change="0">Keep pace</button>
                   <button data-pace-change="-1">Faster</button>
+                  <button type="button" id="extraRest" aria-label="Add time to this rest"></button>
                 </div>
               </div>
               <button id="finishEarly" hidden>Finish early</button>
@@ -730,6 +762,14 @@
         </details>
       </div>
     </dialog>
+    <dialog class="feature-dialog" id="recoveryDialog" aria-labelledby="recoveryTitle">
+      <h2 id="recoveryTitle">Resume interrupted workout?</h2>
+      <p id="recoveryDetail" class="feature-note"></p>
+      <div class="feature-actions">
+        <button class="feature-secondary" id="discardRecovery">Discard</button>
+        <button class="feature-primary" id="resumeRecovery" autofocus>Resume workout</button>
+      </div>
+    </dialog>
     <section class="settings-page" id="settingsPage" aria-hidden="true">
       <div class="settings-shell">
         <header class="settings-header">
@@ -774,6 +814,146 @@
               <button class="active" data-value="orthodox">Orthodox</button
               ><button data-value="southpaw">Southpaw</button>
             </div>
+          </div>
+        </div>
+        <div class="settings-group" id="trainingAids">
+          <div class="settings-title">
+            <h2>Training aids</h2>
+            <button class="help settings-help" aria-label="About training aids">?</button>
+            <div class="settings-tip" role="tooltip">
+              <span
+                >Resume countdown gives you time to get back in position. Extra rest adds time to
+                the current break only.</span
+              >
+              <span
+                >Five soft tones count down the end of each rest. They follow the workout
+                volume.</span
+              >
+              <span
+                >While paused, use Previous and Next to change phases, or open Workout to adjust the
+                pace and voice.</span
+              >
+              <span
+                >Recovery works after a reload in this tab. History can repeat the latest full
+                workout completed in this browser.</span
+              >
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="resumeCountdownToggle">Resume countdown</label>
+            <div class="aid-duration">
+              <select id="resumeCountdownSeconds" aria-label="Resume countdown duration">
+                <option value="1">1 sec</option>
+                <option value="2">2 sec</option>
+                <option value="3">3 sec</option>
+                <option value="4">4 sec</option>
+                <option value="5">5 sec</option>
+                <option value="10">10 sec</option>
+                <option value="15">15 sec</option>
+                <option value="20">20 sec</option>
+                <option value="30">30 sec</option>
+              </select>
+            </div>
+            <button
+              class="switch"
+              type="button"
+              data-aid="resumeCountdown"
+              id="resumeCountdownToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="extraRestToggle">Extra rest button</label>
+            <div class="aid-duration">
+              <select id="extraRestSeconds" aria-label="Extra rest button duration">
+                <option value="5">5 sec</option>
+                <option value="10">10 sec</option>
+                <option value="15">15 sec</option>
+                <option value="20">20 sec</option>
+                <option value="25">25 sec</option>
+                <option value="30">30 sec</option>
+                <option value="45">45 sec</option>
+                <option value="60">60 sec</option>
+                <option value="90">90 sec</option>
+                <option value="120">120 sec</option>
+              </select>
+            </div>
+            <button
+              class="switch"
+              type="button"
+              data-aid="extraRest"
+              id="extraRestToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="restCountdownToggle">5-second rest warning</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="restCountdown"
+              id="restCountdownToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="keepPausedToggle">Stay paused when skipping</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="keepPaused"
+              id="keepPausedToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="recoverSessionToggle">Recover interrupted workouts</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="recoverSession"
+              id="recoverSessionToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="pausedPanelToggle">Paused workout summary</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="pausedPanel"
+              id="pausedPanelToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="historyRepeatToggle">Repeat last workout in History</label>
+
+            <button
+              class="switch"
+              type="button"
+              data-aid="historyRepeat"
+              id="historyRepeatToggle"
+              aria-pressed="true"
+            >
+              <i></i>
+            </button>
           </div>
         </div>
         <div class="settings-group">
@@ -1502,8 +1682,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=270"></script>
+    <script type="module" src="assets/js/app.js?v=271"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=277" defer></script>
+    <script src="assets/js/bootstrap.js?v=278" defer></script>
   </body>
 </html>
