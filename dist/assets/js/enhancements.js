@@ -2384,7 +2384,13 @@
       target = settings;
       pacing.hidden = !!target.endlessMode;
       onUpdate =
-        typeof update === 'function' ? update : () => write('cornerwork-settings', api.settings);
+        typeof update === 'function'
+          ? update
+          : () => {
+              write('cornerwork-settings', api.settings);
+              if (api.settings.endlessMode)
+                window.dispatchEvent(new Event('cornerwork-endless-update'));
+            };
       el.refresh();
       if (!el.open) open(el);
     };

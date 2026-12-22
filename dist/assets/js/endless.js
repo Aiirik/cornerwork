@@ -5,8 +5,6 @@
   let points;
   let pointsDivider;
   let coachingButton;
-  let syncTimer = 0;
-  let enabled = false;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const fmt = (seconds) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -21,25 +19,23 @@
     return Number.isFinite(seconds) ? seconds : null;
   }
 
-  function initialize(attempt = 0) {
+  function initialize() {
     api = window.CornerworkApp;
     const launch = $('.feature-launch');
     const workoutDisplay = $('.workout-display');
     const controls = $('.controls');
-    if ((!api || !launch || !workoutDisplay || !controls) && attempt < 100) {
-      setTimeout(() => initialize(attempt + 1), 50);
-      return;
-    }
     if (!api || !launch || !workoutDisplay || !controls || $('#endlessMode')) return;
 
     buildModeButton(launch);
     buildSetup(launch);
     buildPoints(workoutDisplay);
     watchOtherWorkoutTypes(launch);
-    syncMode(true);
-    window.addEventListener('cornerwork-endless-mode', () => syncMode(true));
-    window.addEventListener('cornerwork-config-applied', () => syncMode(true));
-    syncTimer = window.setInterval(sync, 200);
+    syncMode();
+    window.addEventListener('cornerwork-endless-mode', syncMode);
+    window.addEventListener('cornerwork-config-applied', syncMode);
+    window.addEventListener('cornerwork-endless-update', sync);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pageshow', sync);
   }
 
   function buildModeButton(launch) {
@@ -120,10 +116,8 @@
     );
   }
 
-  function syncMode(force = false) {
-    const next = !!api.settings.endlessMode;
-    if (!force && next === enabled) return;
-    enabled = next;
+  function syncMode() {
+    const enabled = !!api.settings.endlessMode;
     document.body.classList.toggle('endless-mode', enabled);
     modeButton.classList.toggle('active', enabled);
     modeButton.setAttribute('aria-pressed', String(enabled));
@@ -138,38 +132,41 @@
     sync();
   }
 
+  function setText(element, text) {
+    if (element && element.textContent !== text) element.textContent = text;
+  }
+
   function sync() {
-    if (!api || !modeButton) return;
-    const state = api.workoutState;
+    if (!api.settings.endlessMode || document.hidden) return;
     const profile = api.endlessProfile;
     const input = $('#endlessWarmup', setup);
-    if (document.activeElement !== input) input.value = fmt(api.settings.endlessWarmup);
+    const warmup = fmt(api.settings.endlessWarmup);
+    if (document.activeElement !== input && input.value !== warmup) input.value = warmup;
     setup.querySelectorAll('.endless-progression-toggle button').forEach((button) => {
       const active = button.dataset.value === api.settings.endlessDifficulty;
+      if (button.getAttribute('aria-pressed') === String(active)) return;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
-    $('#endlessNextRules', setup).textContent =
+    setText(
+      $('#endlessNextRules', setup),
       'Level ' +
-      profile.level +
-      ' · ' +
-      fmt(profile.roundTime) +
-      ' work · ' +
-      fmt(profile.restTime) +
-      ' rest · callouts every ' +
-      profile.pace +
-      's';
+        profile.level +
+        ' · ' +
+        fmt(profile.roundTime) +
+        ' work · ' +
+        fmt(profile.restTime) +
+        ' rest · callouts every ' +
+        profile.pace +
+        's',
+    );
     const frequency =
       { 3: 'Often', 5: 'Balanced', 8: 'Occasional' }[Number(api.settings.cueFrequency)] || 'Custom';
-    coachingButton.textContent = api.settings.coachCues
-      ? 'On · ' + frequency
-      : 'Off · Edit coaching';
-    const score = $('#endlessScore', points);
-    if (score) score.textContent = String(state.score);
+    setText(coachingButton, api.settings.coachCues ? 'On · ' + frequency : 'Off · Edit coaching');
+    setText($('#endlessScore'), String(api.workoutState.score));
   }
 
-  window.addEventListener('pagehide', () => clearInterval(syncTimer));
-  if (document.readyState === 'loading')
-    document.addEventListener('DOMContentLoaded', () => initialize(), { once: true });
-  else initialize();
+  // bootstrap loads this after enhancements, which creates the workout picker on ready.
+  if (window.CornerworkApp) initialize();
+  else window.addEventListener('cornerwork-ready', initialize, { once: true });
 })();

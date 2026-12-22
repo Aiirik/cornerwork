@@ -2179,12 +2179,16 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       }[f] || f
     );
   }
+  function notifyEndlessUpdate() {
+    if (settings.endlessMode) window.dispatchEvent(new Event('cornerwork-endless-update'));
+  }
   function callCombo(combo, options) {
     comboTotal++;
     moveTotal += combo.length;
     scoreTotal += combo.reduce((total, move) => total + endlessMovePoints(move), 0);
     $('#comboTotal').textContent = comboTotal;
     $('#moveTotal').textContent = moveTotal;
+    notifyEndlessUpdate();
     sayCombo(combo, options);
   }
   function endlessMovePoints(move) {
@@ -2942,6 +2946,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (settings.endlessMode) {
       roundUsed.clear();
       planEndlessRoundFocus(round);
+      notifyEndlessUpdate();
     }
     const planned = focusPlan[round] || [],
       requested = planned.includes('punchout30') ? 30 : planned.includes('punchout15') ? 15 : 0,
@@ -3880,6 +3885,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       moveTotal = 0;
       scoreTotal = 0;
       endlessLevelsCompleted = 0;
+      notifyEndlessUpdate();
       completionReported = false;
       workoutStartedAt = Date.now();
       log = createTrainingLog();
@@ -4104,6 +4110,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     completionReported = false;
     endlessLevelsCompleted = 0;
     resetEndlessFocuses();
+    notifyEndlessUpdate();
     newCombo(false);
     render();
   }
