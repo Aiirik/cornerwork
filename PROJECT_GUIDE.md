@@ -97,6 +97,7 @@ Use these labels consistently in the interface and documentation:
 - Endless has no final level or target score. Clearing a level starts its generated recovery, then the next level begins. When paused, the primary Resume control shows the current points beside “Hold to end run”; holding it ends the run. There is no separate End run button and no restart action.
 - Endless reuses the normal Cornerwork workout engine, including speech, sounds, coaching, stance, display settings, pause/resume, Wake Lock, and completion history. Previous- and next-phase controls are hidden and disabled in Endless because levels must be completed in order. Its warm-up uses the normal phase pip, and its level markers use centered `Lvl N` labels. It requires no camera, microphone, pose tracking, recording, or network opponent.
 - Endless uses the standard `Warmup` heading, shows `Endless mode` in the shared phase row before the run begins, and describes its recovery countdown as `Next rest`.
+- Endless refreshes from workout, score and coaching changes. Keep its controls idle in other modes and while hidden. Returning to a visible page refreshes the current values without restarting the timer.
 - On mobile Big clock and Circle layouts, combo callouts stay visually centered between the top-aligned clock block and the fixed content below it. Callout font scaling preserves that center point. Endless omits its redundant `Endless` summary pill while retaining skill, upcoming move count, and next-rest details.
 - Endless omits the redundant `No finish line` and levels-cleared line below the clock. Current level progress remains available in its level timeline, and points appear in the shared Combos and Moves line without adding another row.
 - Endless offers Basic and Advanced progression. Both add 0:15 work every three levels and 0:05 rest every four levels. Basic uses Basic difficulty for Levels 1–5, Intermediate for 6–11, and Advanced from 12 onward; Advanced uses Basic for 1–2, Intermediate for 3–6, and Advanced from 7 onward. Maximum combination length advances every three levels; callout delay advances every four levels from seven seconds to a three-second minimum.
@@ -316,6 +317,12 @@ Keep this boundary stable until a deliberate module migration is planned and tes
 | `cornerwork-last-complete`            | Local setup for the last repeatable History entry             |
 
 Session storage is used for pending shared workouts, active program sessions, service-worker update coordination and the current tab’s `cornerwork-interrupted-v1` recovery point. Restore the phase, timer fraction, training log, combo state and focus plan only on explicit resume. Discard, reset, completion and disabling recovery clear that recovery point. Recovery and replay data stay out of Firebase history records.
+
+## Automated checks
+
+Pull requests into `main` and every Pages build run `npm test`. The checks cover timing and accounting, both bundled voice packs, playback and fallback, and the browser flows in `.github/tests/`. Browser tests use a temporary local server, a fresh profile per test and a simulated clock. They block external requests, including Firebase. The deployment job publishes the tested artifact only after all checks pass on `main`.
+
+To run the same checks locally, use Node 24, Python 3 and Chrome. Run `npm ci --ignore-scripts --omit=optional` for the test dependencies, then `npm test`. Set `CHROME_BIN` to a Chromium executable to use it in place of Chrome. The server uses loopback port 4173. Use the separate voice generation setup when rebuilding voice packs.
 
 ## Change workflow
 
