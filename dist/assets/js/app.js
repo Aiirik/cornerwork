@@ -1,4 +1,4 @@
-import { createTrainingLog, fitQuickTiming } from './training-session.js?v=1';
+import { createTrainingLog, fitQuickTiming } from './training-session.js?v=2';
 import { extraCombos } from './combo-library.js?v=1';
 import {
   createIconTheme,
@@ -481,6 +481,15 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     brandLayout: 'default',
     compactRoundLabels: false,
     gloveMode: false,
+    keepPaused: true,
+    recoverSession: true,
+    resumeCountdown: true,
+    resumeCountdownSeconds: 3,
+    restCountdown: true,
+    extraRest: true,
+    extraRestSeconds: 15,
+    pausedPanel: true,
+    historyRepeat: true,
     shortcutLabels: true,
     sidebarShortcuts: false,
     showFullscreen: true,
@@ -528,6 +537,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     tick = null,
     nextTickAt = 0,
     pausedDelay = 1000,
+    resumeTimer = null,
+    addedRest = 0,
     comboTick = null,
     primaryHoldTimer = null,
     primaryHoldTriggered = false,
@@ -792,6 +803,36 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       ? [...settings.allowedCombos]
       : null;
     return config;
+  }
+  // Replays carry training choices only. Display, volume, sounds and keyboard
+  // bindings continue to come from the browser that is running the workout.
+  function trainingConfig() {
+    const config = workoutSnapshot();
+    const keys = [
+      'trainingMode',
+      'structured',
+      'focusedDrill',
+      'skill',
+      'complexity',
+      'repeats',
+      'movementBetween',
+      'progressiveCombos',
+      'adaptivePace',
+      'technicalThemes',
+      'roundFocusPlan',
+      'variationSeed',
+      'unique',
+      'focusEnabled',
+      'focuses',
+      'includeTypes',
+      'workout',
+      'allowedCombos',
+      'coachCues',
+      'cueFrequency',
+      'recoveryInstructions',
+      'guidedBeginner',
+    ];
+    return Object.fromEntries(keys.map((key) => [key, config[key]]));
   }
   function applyWorkout(config) {
     if (!config || typeof config !== 'object') return false;
@@ -1128,6 +1169,15 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'highContrast',
       'background',
       'gloveMode',
+      'resumeCountdown',
+      'resumeCountdownSeconds',
+      'extraRest',
+      'extraRestSeconds',
+      'restCountdown',
+      'keepPaused',
+      'recoverSession',
+      'pausedPanel',
+      'historyRepeat',
     ].forEach((key) => delete clean[key]);
     return clean;
   }
@@ -1716,12 +1766,12 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   async function syncWakeLock() {
     if (!('wakeLock' in navigator)) return;
-    if (running && document.visibilityState === 'visible') {
+    if ((running || resumeTimer !== null) && document.visibilityState === 'visible') {
       if (wakeLock || wakeLockPending) return;
       wakeLockPending = true;
       try {
         const lock = await navigator.wakeLock.request('screen');
-        if (running && document.visibilityState === 'visible') {
+        if ((running || resumeTimer !== null) && document.visibilityState === 'visible') {
           wakeLock = lock;
           lock.addEventListener('release', () => {
             if (wakeLock === lock) wakeLock = null;
@@ -2512,33 +2562,107 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function nextRoundFocuses() {
     return blockPlan[round + 1]?.[0] ?? focusPlan[round + 1] ?? [];
   }
+  function paceEditable(focuses) {
+    return !settings.endlessMode && !activeFocusedDrill() && !focuses.includes('freestyle');
+  }
   function renderBreakTools() {
     const tools = $('#breakTools');
     const nextFocus = nextRoundFocuses();
-    tools.hidden =
-      phase !== 'rest' ||
-      !running ||
-      settings.endlessMode ||
-      !!activeFocusedDrill() ||
-      nextFocus.includes('freestyle');
+    const adjustable = paceEditable(nextFocus);
+    tools.hidden = phase !== 'rest' || !running || (!adjustable && !settings.extraRest);
     if (tools.hidden) return;
+    tools.classList.toggle('extra-only', !adjustable);
+    $('#paceCaption').hidden = !adjustable;
+    const extra = $('#extraRest');
+    extra.hidden = !settings.extraRest;
+    extra.textContent = '+' + settings.extraRestSeconds + 's rest';
+    extra.setAttribute('aria-label', 'Add ' + settings.extraRestSeconds + ' seconds to this rest');
     const pace = sessionPace(nextFocus);
     const caption =
       pace + pendingPace + 's' + (settings.adaptivePace ? '+' : '') + ' between combos';
     if ($('#paceCaption').textContent !== caption) $('#paceCaption').textContent = caption;
-    for (const button of tools.querySelectorAll('button')) {
+    for (const button of tools.querySelectorAll('[data-pace-change]')) {
+      button.hidden = !adjustable;
       const change = +button.dataset.paceChange;
       button.setAttribute('aria-pressed', String(pendingPace === change));
       button.disabled = pace + change < 2 || pace + change > Math.max(60, plannedPace(nextFocus));
     }
   }
-  $$('#breakTools button').forEach((button) => {
+  $$('#breakTools [data-pace-change]').forEach((button) => {
     button.onclick = () => {
       if ($('#breakTools').hidden) return;
       pendingPace = +button.dataset.paceChange;
       renderBreakTools();
+      saveInterruption();
     };
   });
+  function extendRest() {
+    if (!settings.extraRest || phase !== 'rest' || resumeTimer !== null) return;
+    time += settings.extraRestSeconds;
+    addedRest += settings.extraRestSeconds;
+    render();
+  }
+  $('#extraRest').onclick = $('#pausedExtra').onclick = extendRest;
+
+  function pausedFocuses() {
+    if (phase === 'rest') return nextRoundFocuses();
+    return phase === 'warmup' ? (blockPlan[1]?.[0] ?? focusPlan[1] ?? []) : activeFocuses();
+  }
+  function renderPausedPanel(paused) {
+    const panel = $('#pausedPanel');
+    const show = paused && settings.pausedPanel;
+    if (show && panel.hidden) $('#setup').scrollTop = 0;
+    panel.hidden = !show;
+    if (!show) return;
+    const level = settings.endlessMode;
+    const label = level ? 'Level ' : 'Round ';
+    const next = phase === 'warmup' ? 1 : round + 1;
+    const focus = pausedFocuses();
+    const currentFocus =
+      lessonRound()?.goal || activeFocusedDrill()?.name || focus.map(focusName).join(' + ');
+    const nextFocus = next === 1 ? currentFocus : upcomingFocus();
+    const header =
+      phase === 'warmup'
+        ? 'Warmup'
+        : phase === 'rest'
+          ? 'Rest after ' + label.toLowerCase() + round
+          : label + round + (level ? '' : ' of ' + val('rounds'));
+    $('#pausedRound').textContent = header + ' · ' + fmt(time);
+    const upcoming =
+      !level && next > val('rounds')
+        ? 'Final round'
+        : 'Next · ' +
+          label +
+          next +
+          ' · ' +
+          (nextFocus || fmt(level ? endlessLevelProfile(next).roundTime : val('roundTime')));
+    $('#pausedFocus').hidden = phase !== 'work' || !currentFocus;
+    $('#pausedFocus').textContent = currentFocus;
+    $('#pausedNext').textContent = upcoming;
+    const gap = sessionPace(focus) + (phase === 'rest' ? pendingPace : 0);
+    $('#pausedPace').hidden = !paceEditable(focus) || (phase === 'work' && punchOutActive);
+    $('#pausedGap').textContent = gap + 's between combos';
+    $('#paceFaster').disabled = gap <= 2;
+    $('#paceSlower').disabled = gap >= Math.max(60, plannedPace(focus));
+    $('#pausedVoice').textContent = settings.voice ? 'Voice on' : 'Voice off';
+    $('#pausedVoice').setAttribute('aria-pressed', String(settings.voice));
+    $('#pausedExtra').hidden = phase !== 'rest' || !settings.extraRest;
+    $('#pausedExtra').textContent = '+' + settings.extraRestSeconds + 's rest';
+  }
+  function changePausedGap(delta) {
+    if (running || $('#pausedPace').hidden || $('#pausedPanel').hidden) return;
+    const focus = pausedFocuses();
+    paceOffset = sessionPace(focus) + pendingPace + delta - plannedPace(focus);
+    pendingPace = 0;
+    render();
+  }
+  $('#paceFaster').onclick = () => changePausedGap(-1);
+  $('#paceSlower').onclick = () => changePausedGap(1);
+  $('#pausedVoice').onclick = () => $('#voice').click();
+  $('#pausedResume').onclick = () => {
+    showWorkoutPanel(false);
+    start();
+  };
   function cadence() {
     const focuses = activeFocuses();
     if (focuses.includes('freestyle'))
@@ -2799,7 +2923,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     }
     say(message, finishRoundAnnouncement);
   }
-  function activateRound() {
+  function activateRound(stayPaused = false) {
     if (phase === 'rest' && pendingPace) {
       const focuses = blockPlan[round]?.[0] ?? focusPlan[round] ?? [];
       paceOffset = sessionPace(focuses) + pendingPace - plannedPace(focuses);
@@ -2808,7 +2932,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     phase = 'work';
     time = val('roundTime');
     blockIndex = 0;
-    running = true;
+    addedRest = 0;
+    running = !stayPaused;
     comboVisible = false;
     betweenCue = '';
     pendingMovement = '';
@@ -2826,7 +2951,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         ? Math.floor(val('roundTime') * (0.42 + sessionRandom() * 0.25))
         : -1;
     newCombo(false);
-    announceRound();
+    if (running) announceRound();
   }
   function audioEngine() {
     try {
@@ -2867,7 +2992,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       source.start();
     } catch (e) {}
   }
-  function beep(freq = 720, dur = 0.11) {
+  function beep(freq = 720, dur = 0.11, level = 0.12) {
     if (settings.volume <= 0) return;
     try {
       const a = audioEngine();
@@ -2877,7 +3002,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       o.connect(g);
       g.connect(a.destination);
       o.frequency.value = freq;
-      g.gain.setValueAtTime(0.12 * (settings.volume / 100), a.currentTime);
+      g.gain.setValueAtTime(level * (settings.volume / 100), a.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
       o.start();
       o.stop(a.currentTime + dur);
@@ -3167,9 +3292,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     );
     const workoutLocked = !['ready', 'complete'].includes(phase);
     $('#setup').classList.toggle('workout-locked', workoutLocked);
-    $$('#setup button:not(.close),#setup input,#setup select').forEach(
-      (el) => (el.disabled = workoutLocked || !!el.closest('.config-locked')),
-    );
+    $$('#setup button:not(.close),#setup input,#setup select').forEach((el) => {
+      if (!el.closest('#pausedPanel'))
+        el.disabled = workoutLocked || !!el.closest('.config-locked');
+    });
     const clockText = fmt(time);
     renderClock(clockText);
     const ready = phase === 'ready' && !settings.endlessMode;
@@ -3189,7 +3315,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       phase === 'warmup'
         ? val('warmupTime')
         : phase === 'rest'
-          ? restAfterRound(round)
+          ? restAfterRound(round) + addedRest
           : val('roundTime');
     $('.dial').style.setProperty(
       '--progress',
@@ -3214,13 +3340,14 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
               : phase === 'rest'
                 ? nextPeriodLabel()
                 : '';
-    const lockNavigation = settings.endlessMode || (settings.gloveMode && running);
+    const lockNavigation = navigationLocked();
     $('#restart').disabled = lockNavigation || phase === 'ready';
     $('#skip').disabled = lockNavigation || phase === 'ready' || phase === 'complete';
     $('#audioCheck').hidden = phase !== 'ready';
     $('#readyGloves').setAttribute('aria-pressed', String(settings.gloveMode));
     renderReadyHint();
-    const paused = workoutLocked && !running && time > 0;
+    const paused = workoutLocked && !running && time > 0 && resumeTimer === null;
+    renderPausedPanel(paused);
     syncPanelForWorkout(!workoutLocked ? 'stopped' : paused ? 'paused' : 'running');
     const hideFinish = !paused || settings.endlessMode;
     if ($('#finishEarly').hidden !== hideFinish) {
@@ -3468,6 +3595,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
               );
             }).join(''),
     );
+    if (workoutLocked) saveInterruption();
+    else if (previousPhase !== phase) clearInterruption();
     if (phase === 'complete' && !completionReported) {
       completionReported = true;
       const detail = {
@@ -3505,6 +3634,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     tick = setTimeout(update, Math.ceil(delay));
   }
   function clear() {
+    cancelCountdown();
     clearTimeout(tick);
     pausedDelay = 1000;
     clearInterval(comboTick);
@@ -3515,11 +3645,227 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     soundTimers.forEach(clearTimeout);
     soundTimers = [];
   }
-  function start() {
+  // Checkpoints belong to one tab so another open workout cannot replace them.
+  // Never accrue training time while the page is closed or during a count-in.
+  const interruptionKey = 'cornerwork-interrupted-v1';
+  function clearInterruption() {
+    try {
+      sessionStorage.removeItem(interruptionKey);
+    } catch {}
+  }
+  function saveInterruption() {
+    if (!settings.recoverSession || phase === 'ready' || phase === 'complete' || time <= 0) return;
+    const delay =
+      running && tick !== null ? Math.max(0, nextTickAt - performance.now()) : pausedDelay;
+    try {
+      sessionStorage.setItem(
+        interruptionKey,
+        JSON.stringify({
+          config: trainingConfig(),
+          endless: settings.endlessMode,
+          difficulty: settings.endlessDifficulty,
+          warmup: settings.endlessWarmup,
+          phase,
+          round,
+          time,
+          delay,
+          addedRest,
+          workoutStartedAt,
+          log: log.snapshot(),
+          current,
+          comboVisible,
+          focusedAssignment,
+          focusedAssignmentIndex,
+          focusedAssignmentDeck,
+          focusedAssignmentDrillId,
+          betweenCue,
+          pendingMovement,
+          lastKey,
+          used: [...roundUsed],
+          repeatLeft,
+          comboTotal,
+          moveTotal,
+          scoreTotal,
+          focusPlan,
+          blockPlan,
+          blockIndex,
+          combosSinceCue,
+          punchOutActive,
+          punchOutAt,
+          punchOutUntil,
+          paceOffset,
+          pendingPace,
+          lastReminder,
+          endlessLevelsCompleted,
+          endlessRoundFocus,
+          endlessLastFocusRound,
+          endlessPreviousFocus,
+          endlessRepeatCombo,
+          sessionRandomState,
+        }),
+      );
+    } catch {
+      clearInterruption();
+    }
+  }
+  function restoreInterruption(saved) {
+    clear();
+    cancelSpeech();
+    settings.endlessMode = !!saved.endless;
+    if (saved.endless) {
+      settings.endlessDifficulty = saved.difficulty;
+      settings.endlessWarmup = saved.warmup;
+    }
+    applyWorkout(saved.config);
+    syncConfigurationControls();
+    ({
+      phase,
+      round,
+      time,
+      addedRest,
+      workoutStartedAt,
+      current,
+      comboVisible,
+      focusedAssignment,
+      focusedAssignmentIndex,
+      focusedAssignmentDeck,
+      focusedAssignmentDrillId,
+      betweenCue,
+      pendingMovement,
+      lastKey,
+      repeatLeft,
+      comboTotal,
+      moveTotal,
+      scoreTotal,
+      focusPlan,
+      blockPlan,
+      blockIndex,
+      combosSinceCue,
+      punchOutActive,
+      punchOutAt,
+      punchOutUntil,
+      paceOffset,
+      pendingPace,
+      lastReminder,
+      endlessLevelsCompleted,
+      endlessRoundFocus,
+      endlessLastFocusRound,
+      endlessPreviousFocus,
+      endlessRepeatCombo,
+      sessionRandomState,
+    } = saved);
+    roundUsed = new Set(saved.used);
+    log = createTrainingLog(saved.log);
+    running = roundAnnouncementActive = completionReported = false;
+    pausedDelay = Math.max(0, Math.min(1000, saved.delay));
+    if (phase === 'work') renderCombo();
+    window.dispatchEvent(new CustomEvent('cornerwork-config-applied'));
+    fitWorkoutToViewport();
+    start();
+  }
+  function offerRecovery() {
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(interruptionKey));
+    } catch {
+      clearInterruption();
+    }
+    if (!saved) return;
+    if (
+      !settings.recoverSession ||
+      !['warmup', 'work', 'rest'].includes(saved.phase) ||
+      !(saved.time > 0) ||
+      !(saved.round >= 1) ||
+      !saved.config?.workout ||
+      !Array.isArray(saved.log?.completed) ||
+      !Array.isArray(saved.current) ||
+      !Array.isArray(saved.used)
+    ) {
+      clearInterruption();
+      return;
+    }
+    const dialog = $('#recoveryDialog');
+    const label =
+      saved.phase === 'warmup'
+        ? 'Warmup'
+        : (saved.phase === 'rest' ? 'Rest after ' : '') +
+          (saved.endless ? 'Level ' : 'Round ') +
+          saved.round;
+    $('#recoveryDetail').textContent =
+      label +
+      ' · ' +
+      fmt(saved.time) +
+      ' left · ' +
+      saved.comboTotal +
+      (saved.comboTotal === 1 ? ' combo' : ' combos');
+    $('#discardRecovery').onclick = () => {
+      clearInterruption();
+      dialog.close();
+    };
+    $('#resumeRecovery').onclick = () => {
+      dialog.close();
+      restoreInterruption(saved);
+    };
+    dialog.showModal();
+  }
+  window.addEventListener('pagehide', saveInterruption);
+  function navigationLocked() {
+    return settings.endlessMode || resumeTimer !== null || (settings.gloveMode && running);
+  }
+  function cancelCountdown() {
+    if (resumeTimer === null) return;
+    clearTimeout(resumeTimer);
+    resumeTimer = null;
+    $('#resumeCue').hidden = true;
+    $('.workout').inert = false;
+  }
+  function countIn() {
+    const deadline = performance.now() + settings.resumeCountdownSeconds * 1000;
+    const cue = $('#resumeCue');
+    if ($('#setup').classList.contains('drawer')) showWorkoutPanel(false);
+    cue.hidden = false;
+    $('.workout').inert = true;
+    cue.focus({ preventScroll: true });
+    function tickCountdown() {
+      const remaining = deadline - performance.now();
+      const seconds = Math.ceil(remaining / 1000);
+      if (seconds <= 0) {
+        cancelCountdown();
+        start(true);
+        return;
+      }
+      $('#resumeCount').textContent = seconds;
+      beep(520, 0.09, 0.06);
+      resumeTimer = setTimeout(tickCountdown, Math.ceil(remaining - (seconds - 1) * 1000));
+    }
+    tickCountdown();
+    render();
+  }
+  $('#resumeCue').onclick = () => {
+    cancelCountdown();
+    render();
+    $('#start').focus({ preventScroll: true });
+  };
+  function start(afterCountdown = false) {
+    if (resumeTimer !== null) {
+      $('#resumeCue').click();
+      return;
+    }
     stopAudioCheck();
     unlockAudio();
     if (phase === 'ready' && !activeFocusedDrill() && !available().length) {
       $('#setupWarning').hidden = false;
+      return;
+    }
+    if (
+      !running &&
+      phase !== 'ready' &&
+      phase !== 'complete' &&
+      time > 0 &&
+      settings.resumeCountdown &&
+      afterCountdown !== true
+    ) {
+      countIn();
       return;
     }
     if (phase === 'complete') {
@@ -3529,6 +3875,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       newCombo(false);
     }
     if (phase === 'ready') {
+      addedRest = 0;
       comboTotal = 0;
       moveTotal = 0;
       scoreTotal = 0;
@@ -3589,6 +3936,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     time = Math.max(0, time - elapsed);
     log.advance(phase, round, previous, time);
     const crossed = (threshold) => previous > threshold && time <= threshold;
+    if (phase === 'rest' && time > 0 && time <= 5 && settings.restCountdown)
+      beep(time === 1 ? 740 : 560, 0.12, 0.065);
     const burstDuration = focusPlan[round]?.includes('punchout30') ? 30 : 15;
     if (phase === 'work' && crossed(punchOutAt) && time > Math.max(1, punchOutAt - burstDuration)) {
       punchOutActive = true;
@@ -3640,9 +3989,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
           );
         } else if (nextRest > 0) {
           if (settings.endlessMode) endlessLevelsCompleted = round;
-          phase = 'rest';
-          time = nextRest;
-          running = true;
+          beginRest(nextRest);
           roundEndBell(() =>
             say(restCall, () => {
               if (settings.recoveryInstructions && running && phase === 'rest')
@@ -3656,7 +4003,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
                 );
             }),
           );
-          startClock();
         } else {
           roundEndBell(() => {
             round++;
@@ -3671,8 +4017,20 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     } else maybeAdvanceBlock();
     render();
   }
+  function beginRest(seconds, stayPaused = false) {
+    phase = 'rest';
+    time = seconds;
+    addedRest = 0;
+    running = !stayPaused;
+    comboVisible = false;
+    if (running) {
+      if (seconds <= 5 && settings.restCountdown) beep(560, 0.12, 0.065);
+      startClock();
+    }
+  }
   function restart() {
-    if (settings.endlessMode) return;
+    if (navigationLocked()) return;
+    const stayPaused = settings.keepPaused && !running && phase !== 'complete';
     pendingPace = 0;
     if (phase === 'ready') return;
     clear();
@@ -3687,13 +4045,15 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       time = val('roundTime');
       newCombo(false);
     } else if (phase === 'work' && round === 1 && val('warmupTime') > 0) {
-      running = true;
+      running = !stayPaused;
       phase = 'warmup';
       time = val('warmupTime');
       comboVisible = false;
-      say('Warmup. Get ready.');
-      beep(650, 0.2);
-      startClock();
+      if (running) {
+        say('Warmup. Get ready.');
+        beep(650, 0.2);
+        startClock();
+      }
     } else if (phase === 'work' && round === 1) {
       running = false;
       phase = 'ready';
@@ -3701,16 +4061,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       newCombo(false);
     } else if (phase === 'work') {
       round--;
-      if (!restAfterRound(round)) activateRound();
-      else {
-        phase = 'rest';
-        time = restAfterRound(round);
-        running = true;
-        comboVisible = false;
-        startClock();
-      }
+      if (!restAfterRound(round)) activateRound(stayPaused);
+      else beginRest(restAfterRound(round), stayPaused);
     } else if (phase === 'rest') {
-      activateRound();
+      activateRound(stayPaused);
     } else if (phase === 'complete') {
       round = settings.endlessMode ? 1 : val('rounds');
       activateRound();
@@ -3776,7 +4130,13 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function startPrimaryHold(event) {
     if (!event.isPrimary || event.button !== 0) return;
     primaryHoldTriggered = false;
-    if (running || ['ready', 'complete'].includes(phase) || primaryHoldTimer) return;
+    if (
+      running ||
+      resumeTimer !== null ||
+      ['ready', 'complete'].includes(phase) ||
+      primaryHoldTimer
+    )
+      return;
     $('#start').classList.add('holding');
     primaryHoldTimer = setTimeout(() => {
       primaryHoldTimer = null;
@@ -3787,7 +4147,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     }, 1200);
   }
   function nextAction() {
-    if (settings.endlessMode) return;
+    if (navigationLocked()) return;
+    const stayPaused = settings.keepPaused && !running;
     if (phase === 'ready' || phase === 'complete') return;
     clear();
     cancelSpeech();
@@ -3796,22 +4157,19 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     repeatLeft = 0;
     if (phase === 'warmup') {
       round = 1;
-      activateRound();
+      activateRound(stayPaused);
     } else if (phase === 'rest') {
       round++;
-      activateRound();
+      activateRound(stayPaused);
     } else if (
       phase === 'work' &&
       (settings.endlessMode || round < val('rounds')) &&
       restAfterRound(round) > 0
     ) {
-      phase = 'rest';
-      time = restAfterRound(round);
-      running = true;
-      startClock();
+      beginRest(restAfterRound(round), stayPaused);
     } else if (phase === 'work' && (settings.endlessMode || round < val('rounds'))) {
       round++;
-      activateRound();
+      activateRound(stayPaused);
     } else {
       running = false;
       phase = 'complete';
@@ -4505,12 +4863,36 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         }
       }),
   );
+  $$('#trainingAids [data-aid]').forEach((button) => {
+    const key = button.dataset.aid;
+    const select = $('#' + key + 'Seconds');
+    settings[key] = settings[key] !== false;
+    button.classList.toggle('on', settings[key]);
+    button.setAttribute('aria-pressed', String(settings[key]));
+    if (!select) return;
+    select.value = String(settings[select.id]);
+    if (!select.value) select.value = key === 'extraRest' ? '15' : '3';
+    settings[select.id] = Number(select.value);
+    select.parentElement.hidden = !settings[key];
+    select.onchange = () => {
+      settings[select.id] = Number(select.value);
+      saveSettings();
+      render();
+    };
+  });
   $$('.switch').forEach(
     (b) =>
       (b.onclick = () => {
         b.classList.toggle('on');
         const on = b.classList.contains('on');
         b.setAttribute('aria-pressed', on);
+        if (b.dataset.aid) {
+          settings[b.dataset.aid] = on;
+          const duration = b.closest('.setting-row').querySelector('.aid-duration');
+          if (duration) duration.hidden = !on;
+          if (!on && b.dataset.aid === 'recoverSession') clearInterruption();
+          if (!on && b.dataset.aid === 'resumeCountdown') cancelCountdown();
+        }
         if (b.id === 'secondary') {
           settings.secondary = on;
           renderCombo();
@@ -5269,6 +5651,13 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       showPreferences(false);
   });
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (resumeTimer !== null) {
+        cancelCountdown();
+        render();
+      }
+      saveInterruption();
+    }
     syncWakeLock();
     if (running && !document.hidden && audioContext?.state !== 'running') unlockAudio();
   });
@@ -5276,6 +5665,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if ($$('dialog').some((modal) => modal.open)) return;
     if ($('#settingsPage').classList.contains('open')) {
       if (e.key === 'Escape') showPreferences(false);
+      return;
+    }
+    if (resumeTimer !== null && e.key === 'Escape') {
+      $('#resumeCue').click();
       return;
     }
     if ($('#setup').classList.contains('drawer') && e.key === 'Escape') {
@@ -5290,7 +5683,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       e.altKey ||
       (e.key === ' ' &&
         document.activeElement.matches(
-          '#panelToggle, .ready-tool, #breakTools button, #finishEarly',
+          '#panelToggle, .ready-tool, #breakTools button, #pausedPanel button, #finishEarly',
         )) ||
       ['SELECT', 'INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)
     )
@@ -5314,6 +5707,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     get workoutState() {
       return {
         running,
+        countingIn: resumeTimer !== null,
         phase,
         round,
         rounds: val('rounds'),
@@ -5384,6 +5778,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       return readHistoryStateLocal().entries.map((entry) => ({ ...entry }));
     },
     snapshot: workoutSnapshot,
+    trainingConfig,
     loadEditableWorkout,
     applyConfig(config, options = {}) {
       if (!applyWorkout(config)) return false;
@@ -5598,4 +5993,5 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   fitWorkoutToViewport();
   initCloud();
   window.dispatchEvent(new Event('cornerwork-ready'));
+  offerRecovery();
 })();

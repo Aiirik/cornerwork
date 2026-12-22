@@ -160,6 +160,8 @@ These rules are easy to break and should be deliberately verified after related 
 - Previous and Next move one phase at a time.
 - Workouts may define a per-round rest schedule. Time remaining, total duration, phase navigation, history, saving, and sharing must use that schedule rather than assuming every rest is the same length.
 - Pausing stops timers, combo cadence, and active speech.
+- Previous and Next respect Glove mode from both buttons and shortcuts. With Stay paused enabled, navigating a paused session must leave the clock and announcements idle until resume.
+- The resume countdown is cancellable and outside the workout log. Extra rest extends the current break only. Preserve the original schedule for future rounds and replays.
 - Holding the paused primary button for 1.2 seconds resets the entire workout.
 - Workout time remaining includes the current phase and all remaining work and rest periods.
 - Settings that define a workout are locked while a workout is active.
@@ -311,8 +313,9 @@ Keep this boundary stable until a deliberate module migration is planned and tes
 | `cornerwork-active-selection`         | Selected preset description                                   |
 | `cornerwork-custom-workout`           | Last custom setup before loading a preset                     |
 | `cornerwork-workout-fold-state`       | Last open Workout panel groups                                |
+| `cornerwork-last-complete`            | Local setup for the last repeatable History entry             |
 
-Session storage is used for pending shared workouts, active program sessions, and service-worker update coordination.
+Session storage is used for pending shared workouts, active program sessions, service-worker update coordination and the current tab’s `cornerwork-interrupted-v1` recovery point. Restore the phase, timer fraction, training log, combo state and focus plan only on explicit resume. Discard, reset, completion and disabling recovery clear that recovery point. Recovery and replay data stay out of Firebase history records.
 
 ## Change workflow
 
