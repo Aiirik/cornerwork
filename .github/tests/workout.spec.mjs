@@ -1,0 +1,179 @@
+import { expect, test } from '@playwright/test';
+
+const state = (page) => page.evaluate(() => window.CornerworkApp.workoutState);
+const configure = (page, workout) =>
+  page.evaluate(
+    (workout) => window.CornerworkApp.applyConfig({ workout }, { reload: false }),
+    workout,
+  );
+
+test.beforeEach(async ({ page, baseURL }) => {
+  // Run with an isolated local profile, without contacting Google or Firebase.
+  await page.route('**/*', (route) =>
+    new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort(),
+  );
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.goto('/');
+  await expect(page.locator('#endlessMode')).toBeAttached();
+  // Keep the real bells and warnings, but avoid relying on installed speech voices.
+  await page.keyboard.press('m');
+  expect(await page.evaluate(() => window.CornerworkApp.settings.voice)).toBe(false);
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+});
+
+test.afterEach(async ({ page }) => {
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test('two rounds play rest cues and save the completed workout once', async ({ page }) => {
+  await configure(page, { rounds: 2, warmupTime: 5, roundTime: 10, restTime: 8 });
+  await page.evaluate(() => {
+    window.cues = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      const { phase, seconds } = window.CornerworkApp.workoutState;
+      if (phase === 'rest' && [560, 740].includes(this.frequency.value)) {
+        window.cues.push(seconds);
+      }
+      return start.apply(this, args);
+    };
+  });
+  await page.locator('#start').click();
+  expect(await state(page)).toMatchObject({ phase: 'warmup', running: true });
+  await page.clock.fastForward(5000);
+  for (const round of [1, 2]) {
+    expect(await state(page)).toMatchObject({ round, phase: 'work', comboVisible: false });
+    await page.clock.fastForward(1500); // Opening bell finishes before the timer starts.
+    expect(await state(page)).toMatchObject({ comboVisible: true, seconds: 10 });
+    await page.clock.fastForward(10000);
+    if (round === 1) {
+      expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 8 });
+      for (let second = 0; second < 8; second++) await page.clock.fastForward(1000);
+    }
+  }
+  expect(await state(page)).toMatchObject({ phase: 'complete', completedRounds: 2 });
+  expect(await page.evaluate(() => window.cues)).toEqual([5, 4, 3, 2, 1]);
+  await page.reload();
+  await expect(page.locator('#endlessMode')).toBeAttached();
+  expect(await page.evaluate(() => window.CornerworkApp.workoutHistory)).toEqual([
+    expect.objectContaining({ rounds: 2, duration: 33, workSeconds: 20, partial: false }),
+  ]);
+});
+
+test('saving a preset preserves its timing across reload and later edits', async ({ page }) => {
+  const original = { rounds: 4, warmupTime: 15, roundTime: 75, restTime: 25, pace: 5 };
+  await configure(page, original);
+  await page.locator('#openSavePreset').click();
+  await page.locator('#presetName').fill('Bag rounds');
+  await page.locator('#savePreset').click();
+  await configure(page, { rounds: 2, roundTime: 120 });
+  await page.reload();
+  await page.locator('#openLoadPreset').click();
+  await expect(page.locator('#presetList')).toContainText('Bag rounds');
+  await Promise.all([
+    page.waitForEvent('domcontentloaded'),
+    page.locator('#presetList [data-load]').click(),
+  ]);
+  await expect(page.locator('#endlessMode')).toBeAttached();
+  expect(await page.evaluate(() => window.CornerworkApp.settings.workout)).toMatchObject(original);
+});
+
+test('Glove mode blocks shortcuts during work and navigation stays paused', async ({ page }) => {
+  await configure(page, { warmupTime: 0, rounds: 3, restTime: 25 });
+  await page.locator('#readyGloves').click();
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  await expect(page.locator('#skip')).toBeDisabled();
+  await page.keyboard.press('n');
+  expect(await state(page)).toMatchObject({ phase: 'work', running: true, round: 1 });
+  await page.keyboard.press('r');
+  expect(await state(page)).toMatchObject({ phase: 'work', running: true, round: 1 });
+  await page.locator('#start').click();
+  await page.locator('#skip').click();
+  expect(await state(page)).toMatchObject({ phase: 'rest', running: false });
+  await page.locator('#restart').click();
+  expect(await state(page)).toMatchObject({ phase: 'work', running: false, round: 1 });
+  await page.keyboard.press('n');
+  await page.locator('#pausedExtra').click();
+  expect(await state(page)).toMatchObject({ seconds: 40, running: false });
+  await page.reload();
+  await page.locator('#resumeRecovery').click();
+  expect(await state(page)).toMatchObject({ countingIn: true, seconds: 40 });
+  await page.clock.fastForward(3000);
+  expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 40, running: true });
+});
+
+test.describe('phone controls', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('tap to pause, change phase and cancel a resume countdown', async ({ page }) => {
+    await page.locator('#start').tap();
+    await page.locator('#start').tap();
+    await page.locator('#skip').tap();
+    expect(await state(page)).toMatchObject({ phase: 'work', running: false });
+    await page.locator('#start').tap();
+    await page.locator('#resumeCue').tap();
+    await page.clock.fastForward(4000);
+    expect(await state(page)).toMatchObject({ phase: 'work', running: false, countingIn: false });
+    await page.locator('#restart').tap();
+    expect(await state(page)).toMatchObject({ phase: 'warmup', running: false });
+  });
+});
+
+test('Endless leaves idle UI alone and updates settings, score and level on change', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    window.edits = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) window.edits.push(record.target.id);
+    });
+    for (const id of ['endlessScore', 'endlessNextRules', 'endlessEditCoaching']) {
+      observer.observe(document.getElementById(id), {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    }
+  });
+  const expectIdle = async () => {
+    await page.evaluate(() => {
+      window.edits.length = 0;
+    });
+    await page.clock.runFor(1000);
+    expect(await page.evaluate(() => window.edits)).toEqual([]);
+  };
+  await expectIdle();
+  await page.locator('#endlessMode').click();
+  await expectIdle();
+  await page.locator('.endless-progression-toggle [data-value=advanced]').click();
+  await expect(page.locator('.endless-progression-toggle [data-value=advanced]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.locator('#endlessEditCoaching').click();
+  await page.locator('[data-coaching-setting=coachCues]').click();
+  await page.locator('#coachingDialog .feature-close').click();
+  await expect(page.locator('#endlessEditCoaching')).toContainText('On');
+  await page.locator('#endlessWarmup').fill('0');
+  await page.locator('#endlessWarmup').press('Enter');
+  await expect(page.locator('#endlessWarmup')).toHaveValue('0:00');
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  const score = (await state(page)).score;
+  expect(score).toBeGreaterThan(0);
+  await expect(page.locator('#endlessScore')).toHaveText(String(score));
+  await page.clock.fastForward(60000);
+  expect(await state(page)).toMatchObject({ phase: 'rest', levelsCompleted: 1 });
+  await page.clock.fastForward(20000);
+  await expect(page.locator('#endlessNextRules')).toContainText('Level 2');
+  await page.locator('#start').click();
+  await expectIdle();
+  await page.evaluate(() => window.CornerworkApp.endEndlessWorkout());
+  await page.locator('#completionDialog .feature-close').click();
+  await expect(page.locator('#endlessScore')).toHaveText('0');
+  await expect(page.locator('#endlessNextRules')).toContainText('Level 1');
+  await page.locator('#customWorkout').click();
+  await expect(page.locator('#endlessScore')).toBeHidden();
+  await expectIdle();
+});

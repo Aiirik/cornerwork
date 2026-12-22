@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node .github/scripts/test-training.mjs && npm run voice:check && npm run voice:test && playwright test",
     "voice:generate": "node .github/scripts/generate-voice-packs.mjs",
     "voice:check": "node .github/scripts/validate-voice-packs.mjs",
     "voice:test": "node .github/scripts/test-voice-engine.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.62.1",
     "kokoro-js": "1.2.1"
   }
 }
