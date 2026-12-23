@@ -597,7 +597,7 @@ body:not(.circle-workout, .compact-workout, .landscape-workout) {
     & .phase {
       margin-bottom: min(5.5cqh, 9cqw);
     }
-    & .round-track {
+    &:not(.hide-timer-bar) .round-track {
       display: block;
       position: absolute;
       bottom: 0;
@@ -623,7 +623,13 @@ body:not(.circle-workout, .compact-workout, .landscape-workout) {
 }
 /* Let the moving clock clear the space before the progress bar or rest note appears. */
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.circle-workout, .compact-workout, .landscape-workout)[data-phase='work'] .round-track,
+  body:not(
+      .circle-workout,
+      .compact-workout,
+      .landscape-workout,
+      .hide-timer-bar
+    )[data-phase='work']
+    .round-track,
   body[data-phase='rest'] .dial-note {
     animation: reveal-clock-detail 160ms ease-out 190ms backwards;
   }

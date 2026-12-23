@@ -509,6 +509,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     ...soundDefaults.warning,
     ...soundDefaults.start,
     ...soundDefaults.end,
+    showTimerBar: true,
     showTimeLeft: true,
     secondary: false,
     coachCues: false,
@@ -1175,6 +1176,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'clockFont',
       'calloutSize',
       'statsSize',
+      'showTimerBar',
       'highContrast',
       'enhancedEffects',
       'effectStyle',
@@ -3501,6 +3503,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     document.body.classList.toggle('high-contrast', !!settings.highContrast);
     document.body.classList.toggle('enhanced-effects', !!settings.enhancedEffects);
     syncEffectPlayback();
+    document.body.classList.toggle('hide-timer-bar', !settings.showTimerBar);
     document.body.classList.toggle('white-outline-text', !!settings.whiteOutlineText);
     document.body.classList.toggle('show-fullscreen-button', !!settings.showFullscreen);
     syncWorkoutLayout();
@@ -3906,7 +3909,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     const counting = running && tick !== null;
     const hasTrack =
       document.body.classList.contains('circle-workout') ||
-      (phase === 'work' && !document.body.matches('.compact-workout, .landscape-workout'));
+      (settings.showTimerBar &&
+        phase === 'work' &&
+        !document.body.matches('.compact-workout, .landscape-workout'));
     const roundPip =
       phase === 'work' && document.body.matches('.fx-fill:not(.high-contrast)')
         ? $('#timeline .round-pip.current')
@@ -4695,6 +4700,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     ['compactRoundLabels', settings.compactRoundLabels],
     ['voice', settings.voice],
     ['clapperEnabled', settings.clapperEnabled],
+    ['showTimerBar', settings.showTimerBar],
     ['showTimeLeft', settings.showTimeLeft],
     ['secondary', settings.secondary],
   ].forEach(([id, on]) => {
@@ -5272,6 +5278,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
           $('#warningOptions').classList.toggle('hidden', !on);
         }
         if (b.id === 'gloveMode') settings.gloveMode = on;
+        if (b.id === 'showTimerBar') settings.showTimerBar = on;
         if (b.id === 'showTimeLeft') settings.showTimeLeft = on;
         if (b.id === 'shortcutLabels') settings.shortcutLabels = on;
         if (b.id === 'showFullscreen') settings.showFullscreen = on;
@@ -5719,6 +5726,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       ['compactRoundLabels', settings.compactRoundLabels],
       ['voice', settings.voice],
       ['clapperEnabled', settings.clapperEnabled],
+      ['showTimerBar', settings.showTimerBar],
       ['showTimeLeft', settings.showTimeLeft],
       ['secondary', settings.secondary],
     ].forEach(([id, on]) => {

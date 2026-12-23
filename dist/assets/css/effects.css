@@ -913,7 +913,7 @@ body[data-effect-style='default'] {
 }
 @media (prefers-reduced-motion: no-preference) {
   body.fx-trace:not([data-effect-motion='still'], .high-contrast) {
-    &:not(.circle-workout, .compact-workout, .landscape-workout)[data-phase='work']
+    &:not(.circle-workout, .compact-workout, .landscape-workout, .hide-timer-bar)[data-phase='work']
       .stage[data-lighting='live']
       .dial
       .bar-shimmer,
@@ -969,7 +969,9 @@ body[data-effect-style='default'] {
 
 /* Feather the flames into the elapsed portion of the bar as the clock advances. */
 body.fx-flames:not(.high-contrast) {
-  &:not(.circle-workout, .compact-workout, .landscape-workout)[data-phase='work'] .dial .round-fire,
+  &:not(.circle-workout, .compact-workout, .landscape-workout, .hide-timer-bar)[data-phase='work']
+    .dial
+    .round-fire,
   & .preview-track .round-fire {
     --heat: calc(1 - var(--progress));
     display: block;
