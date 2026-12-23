@@ -121,9 +121,8 @@ test.describe('phone controls', () => {
   }) => {
     await configure(page, { warmupTime: 0, rounds: 2, restTime: 12 });
     await page.locator('#preferences').tap();
-    if (!(await page.locator('#extraRestToggle').isVisible())) {
-      await page.locator('#trainingAids .settings-title').tap();
-    }
+    await expect(page.locator('#extraRestToggle')).toBeHidden();
+    await page.locator('#trainingAids .settings-title').tap();
     await page.locator('#pausedPanelToggle').tap();
     await page.locator('#previewExtraRest').tap();
     const preview = page.getByRole('dialog', { name: 'Extra rest button' });

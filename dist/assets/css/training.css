@@ -2322,7 +2322,7 @@ body:not([data-phase='ready']) .controls .circle.ready-tool,
   min-height: 32px;
   padding: 5px 9px;
 }
-#trainingAids .extra-rest-setting {
+#trainingAids:not(.collapsed) .extra-rest-setting {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(3, auto);
   row-gap: 3px;
