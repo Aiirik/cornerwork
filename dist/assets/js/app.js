@@ -2196,15 +2196,15 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     const groups = {
       'Round timer': {
         flames: 'Bar flames',
+        trace: 'Bar shimmer',
         progress: 'Bar & ring glow',
         clock: 'Clock glow',
-        label: 'Round accents',
       },
       Arena: {
         particles: 'Sparks',
         streaks: 'Side streaks',
         ambient: 'Edge glow',
-        timeline: 'Round markers',
+        label: 'Round accents',
       },
       Workout: {
         stats: 'Stats glow',
@@ -2216,7 +2216,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         controls: 'Button glow',
         panels: 'Panel glow',
         sheen: 'Button shine',
-        trace: 'Light trails',
+        timeline: 'Round markers',
         taps: 'Tap feedback',
         header: 'Header glow',
       },
