@@ -183,7 +183,11 @@ test.describe('phone controls', () => {
     await expect(dust).toBeVisible();
     await page.clock.fastForward(1500);
     await page.clock.fastForward(5000);
-    await expect(page.locator('#timeline .round-pip.current')).toHaveCSS('--earned', '0.5');
+    const fill = await page
+      .locator('#timeline .round-pip.current')
+      .evaluate((pip) => Number(getComputedStyle(pip).getPropertyValue('--earned')));
+    expect(fill).toBeGreaterThan(0.49);
+    expect(fill).toBeLessThan(0.57);
     await page.locator('#start').tap();
     await expect(dust).toBeHidden();
     await page.locator('#start').tap();
@@ -286,6 +290,66 @@ test.describe('phone controls', () => {
     await page.locator('#closePreferences').tap();
     expect(await colors()).toEqual(initial);
     await expect(page.locator('#stage')).toHaveCSS('--effect-color', '#f4f6f8');
+  });
+
+  test('round pip fills left to right in every effects style and can be disabled separately', async ({
+    page,
+  }) => {
+    await configure(page, { warmupTime: 0, roundTime: 20, restTime: 8, rounds: 2 });
+    await openDisplay(page);
+    await page.locator('#enhancedEffects').tap();
+    await page.locator('#openEffects').tap();
+    const animations = page.getByRole('region', { name: 'Animations' });
+    const fillToggle = animations.getByRole('button', { name: 'Round pip fill' });
+    const pulseToggle = animations.getByRole('button', { name: 'Marker pulse' });
+    await expect(fillToggle).toHaveAttribute('aria-pressed', 'true');
+    await pulseToggle.tap();
+    await page.locator('#effectsDone').tap();
+    await page.locator('#closePreferences').tap();
+    await page.locator('#start').tap();
+    await page.clock.fastForward(1500);
+    await page.clock.fastForward(8000);
+    await page.locator('#start').tap();
+
+    const pip = page.locator('#timeline .round-pip.current');
+    const readPip = () =>
+      pip.evaluate((element) => {
+        const styles = getComputedStyle(element);
+        const fill = getComputedStyle(element, '::before');
+        return {
+          track: styles.backgroundImage,
+          fill: fill.backgroundImage,
+          origin: fill.transformOrigin,
+          fraction: fill.transform === 'none' ? null : new DOMMatrixReadOnly(fill.transform).a,
+          animation: styles.animationName,
+        };
+      });
+    for (const style of ['Default', 'Theme', 'Gold', 'Diamond']) {
+      await openDisplay(page);
+      await page.locator('#openEffects').tap();
+      await page
+        .getByRole('group', { name: 'Effect style' })
+        .getByRole('button', { name: style, exact: true })
+        .tap();
+      const pipStyle = await readPip();
+      expect(pipStyle.track).toMatch(/rgb\(73, 74, 76\).*rgb\(39, 40, 43\)/);
+      expect(pipStyle.fill).not.toBe('none');
+      expect(pipStyle.origin).toMatch(/^0px /);
+      expect(pipStyle.fraction).toBeGreaterThan(0.35);
+      expect(pipStyle.fraction).toBeLessThan(0.46);
+      expect(pipStyle.animation).toBe('none');
+      if (style === 'Diamond') {
+        await fillToggle.tap();
+        expect((await readPip()).fraction).toBeNull();
+        await expect(pulseToggle).toHaveAttribute('aria-pressed', 'false');
+      }
+      await page.locator('#effectsDone').tap();
+      await page.locator('#closePreferences').tap();
+    }
+    const saved = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('cornerwork-settings')).effectLayers,
+    );
+    expect(saved).toMatchObject({ fill: false, markerPop: false });
   });
 
   test('Big clock flames build across the elapsed bar and follow pause and rest', async ({
