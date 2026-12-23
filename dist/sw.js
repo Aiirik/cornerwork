@@ -1,9 +1,11 @@
-const CACHE = 'cornerwork-v300';
+const CACHE = 'cornerwork-v301';
 const CORE = [
   './',
   './index.html',
   './assets/css/app.css',
   './assets/css/training.css',
+  './assets/css/effects.css',
+  './assets/embers.svg',
   './assets/gym.webp',
   './assets/sounds/clapper.wav',
   './assets/backgrounds/arena.webp',

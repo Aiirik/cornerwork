@@ -106,6 +106,39 @@ test('Glove mode blocks shortcuts during work and navigation stays paused', asyn
 test.describe('phone controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  test('Enhanced effects stay on this device and respect reduced motion', async ({ page }) => {
+    const toggle = page.locator('#enhancedEffects');
+    const lights = page.locator('.ring-lights');
+    const openDisplay = async () => {
+      await page.locator('#preferences').tap();
+      if (!(await toggle.isVisible())) {
+        await page
+          .locator('.settings-title')
+          .filter({ has: page.getByRole('button', { name: 'Open Display', exact: true }) })
+          .tap();
+      }
+    };
+    await expect(lights).toBeHidden();
+    await openDisplay();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.tap();
+    await expect(lights).toBeVisible();
+    expect(await page.evaluate(() => window.CornerworkApp.snapshot())).not.toHaveProperty(
+      'enhancedEffects',
+    );
+    await page.reload();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(lights).toBeVisible();
+    const animation = () => lights.evaluate((el) => getComputedStyle(el, '::before').animationName);
+    expect(await animation()).toBe('cw-embers');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await animation()).toBe('none');
+    await expect(lights).toBeVisible();
+    await openDisplay();
+    await toggle.tap();
+    await expect(lights).toBeHidden();
+  });
+
   test('tap to pause, change phase and cancel a resume countdown', async ({ page }) => {
     await page.locator('#start').tap();
     await page.locator('#start').tap();

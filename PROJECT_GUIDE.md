@@ -185,6 +185,8 @@ Allowed combos and the timer share technique, skill and complexity limits. Low a
 
 Settings → Display → Background keeps a device-specific choice of photo, colour, and style in `cornerwork-settings`. Arena is the default when there is no saved choice. High contrast overrides the training background without changing the saved selection. Keep the photo assets and combo module in the offline cache.
 
+Settings → Display → Enhanced effects is off by default and saved on the device. Its lighting follows the selected accent and workout phase. Keep animations brief and event-driven, respect reduced motion, and preserve the black canvas and clear timer in high contrast.
+
 ### Audio
 
 - Voice volume follows the main workout volume.

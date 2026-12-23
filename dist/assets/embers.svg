@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 620" preserveAspectRatio="none">
+  <!-- Alpha mask for the two sides of the ring. The stage supplies the phase colour. -->
+  <defs>
+    <linearGradient id="trail" x2="1" y2="0">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".55" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#trail)">
+    <path opacity=".48" d="M-65 428 170 252-64 433Z"/>
+    <path opacity=".27" d="M-54 489 224 291-52 491Z"/>
+    <path opacity=".77" d="M-50 447 140 301-49 450Z"/>
+    <path opacity=".38" d="M-38 373 109 267-37 375Z"/>
+    <path opacity=".42" d="M-80 558 192 399-78 561Z"/>
+    <path opacity=".5" d="M-52 214 89 90-51 216Z"/>
+    <path opacity=".45" d="M-89 609 113 472-86 611Z"/>
+  </g>
+  <g fill="white">
+    <path d="m18 116 8-9-5 8zm63 49 5-6-3 6zm-62 63 4-5-2 5zm24 101 12-11-8 10zm90-17 8-8-5 7zm-48 76 8-7-5 7zm-51 73 11-8-8 8zm120-20 8-7-6 7zm-96 89 7-6-4 6z"/>
+    <path opacity=".68" d="m53 38 3-6-1 6zm-41 137 12-13-8 12zm102-60 4-6-2 6zm-24 139 6-7-3 6zm-65 38 4-4-2 5zm120-88 6-8-3 7zm-77 91 9-8-7 8zm61 60 9-8-7 8zm-106 30 6-7-4 7zm39 41 4-6-1 6zm52 33 9-7-6 7zm-103 28 7-6-5 7zm76 24 7-5-4 5zm-55 57 11-7-9 7z"/>
+    <g opacity=".78">
+      <circle cx="80" cy="76" r="1.4"/><circle cx="12" cy="81" r="1.1"/>
+      <circle cx="60" cy="156" r="1.8"/><circle cx="178" cy="104" r="1.3"/>
+      <circle cx="34" cy="189" r="1.4"/><circle cx="64" cy="231" r="1.1"/>
+      <circle cx="215" cy="192" r="1.4"/><circle cx="29" cy="271" r="1.9"/>
+      <circle cx="107" cy="287" r="1.6"/><circle cx="166" cy="261" r="1.3"/>
+      <circle cx="8" cy="339" r="1.9"/><circle cx="55" cy="358" r="1.4"/>
+      <circle cx="176" cy="326" r="1.1"/><circle cx="231" cy="362" r="1.7"/>
+      <circle cx="21" cy="424" r="2.1"/><circle cx="88" cy="417" r="1.6"/>
+      <circle cx="184" cy="408" r="1.2"/><circle cx="251" cy="465" r="1.6"/>
+      <circle cx="47" cy="489" r="1.3"/><circle cx="145" cy="518" r="1.9"/>
+      <circle cx="72" cy="546" r="1.6"/><circle cx="14" cy="533" r="1.8"/>
+      <circle cx="31" cy="594" r="1.2"/><circle cx="124" cy="571" r="1.4"/>
+    </g>
+  </g>
+</svg>
