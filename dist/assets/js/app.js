@@ -2201,12 +2201,16 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         clock: 'Clock glow',
       },
       Arena: {
+        dust: 'Chalk dust',
+        edges: 'Edge shimmer',
         particles: 'Sparks',
         streaks: 'Side streaks',
         ambient: 'Edge glow',
         label: 'Round accents',
       },
       Workout: {
+        fill: 'Round fill',
+        awards: 'Celebrations',
         stats: 'Stats glow',
         pulse: 'Combo flash',
         combo: 'Callout glow',
@@ -2240,6 +2244,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       $('#effectLayers').append(section);
     }
     const dialog = $('#effectOptions');
+    $('#previewAward').onclick = () => showRoundAward($('.effect-preview'), 2, 2, 6);
     $('#openEffects').onclick = () => {
       dialog.showModal();
       dialog.querySelector('.feature-shell').scrollTop = 0;
@@ -2305,6 +2310,21 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       spark.style.animationDelay = -((i * 1171) % 3500) + 'ms';
       lights.append(spark);
     }
+    // Offset little groups of chalk flecks without using the workout's random sequence.
+    const dust = document.createElement('div');
+    dust.className = 'chalk-dust';
+    dust.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 22; i++) {
+      const mote = document.createElement('span');
+      mote.style.left = ((i * 43 + 7) % 98) + '%';
+      mote.style.top = ((i * 31 + 12) % 91) + '%';
+      mote.style.setProperty('--drift', (i % 2 ? 1 : -1) * (12 + i) + 'px');
+      mote.style.setProperty('--flight', 7 + (i % 6) + 's');
+      mote.style.animationDelay = -((i * 1.77) % 7) + 's';
+      dust.append(mote);
+    }
+    lights.append(dust);
+    $('.effect-preview').prepend(dust.cloneNode(true));
   }
   function syncEffectPlayback() {
     const stage = $('#stage');
@@ -2313,7 +2333,50 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       !document.hidden &&
       !$('#settingsPage').classList.contains('open');
     const playback = visible && running ? 'live' : visible && phase === 'ready' ? 'preview' : '';
-    if (stage.dataset.lighting !== playback) stage.dataset.lighting = playback;
+    if (stage.dataset.lighting !== playback) {
+      stage.dataset.lighting = playback;
+      if (playback !== 'live') stage.querySelector('.round-award')?.remove();
+    }
+  }
+  function showRoundAward(host, number, count, total) {
+    const award = document.createElement('div');
+    award.className = 'round-award';
+    award.setAttribute('aria-hidden', 'true');
+    if (host.matches('.workout-display')) award.hidden = true;
+    award.style.setProperty('--before', (count - 1) / total);
+    award.style.setProperty('--after', count / total);
+    award.innerHTML = `${uiIcon('check')}
+      <div class="award-title">Round ${number} complete</div>
+      <div class="award-count">${count} / ${total}</div><div class="award-rail"></div>`;
+    const dismiss = (event) => {
+      if (event.animationName === 'cw-award') award.remove();
+    };
+    award.addEventListener('animationend', dismiss);
+    award.addEventListener('animationcancel', dismiss);
+    host.querySelector('.round-award')?.remove();
+    host.append(award);
+  }
+  function celebrateRound(number) {
+    if (
+      !settings.enhancedEffects ||
+      settings.highContrast ||
+      settings.effectMotion === 'still' ||
+      document.hidden ||
+      $('#settingsPage').classList.contains('open') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const marker = $(`#timeline [data-round="${number}"] .round-pip.done`);
+    if (settings.effectLayers.fill !== false) marker?.classList.add('just-earned');
+    if (
+      !settings.endlessMode &&
+      settings.effectLayers.awards !== false &&
+      phase === 'rest' &&
+      time >= 4 &&
+      !document.body.matches('.compact-workout, .landscape-workout')
+    ) {
+      showRoundAward($('.workout-display'), number, log.rounds, val('rounds'));
+    }
   }
   // Animate the whole callout together so the text fitter still sees the same proportions.
   function emphasizeCallout() {
@@ -3409,6 +3472,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     syncWakeLock();
     const previousPhase = document.body.dataset.phase;
     if (previousPhase !== phase) {
+      if (previousPhase === 'rest') $('.workout-display .round-award')?.remove();
       captureRoundLayout(previousPhase);
       fitWorkoutToViewport();
     }
@@ -3485,10 +3549,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         : phase === 'rest'
           ? restAfterRound(round) + addedRest
           : val('roundTime');
-    $('.dial').style.setProperty(
-      '--progress',
-      Math.min(1, Math.max(0, time / Math.max(1, duration))),
-    );
+    const remaining = Math.min(1, Math.max(0, time / Math.max(1, duration)));
+    $('.dial').style.setProperty('--progress', remaining);
     $('.dial').classList.toggle('long-clock', clockText.length > 4);
     $('#dialNote').textContent =
       phase === 'ready'
@@ -3724,7 +3786,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
             Array.from({ length: 5 }, (_, i) => Math.max(1, round - 2) + i)
               .map(
                 (level) =>
-                  '<span class="round-marker endless-level-marker"><span class="round-pip ' +
+                  `<span class="round-marker endless-level-marker" data-round="${level}"><span class="round-pip ` +
                   (level < round || (level === round && phase === 'rest')
                     ? 'done'
                     : level === round && phase === 'work'
@@ -3745,7 +3807,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
                 current = r === round && phase === 'work',
                 resting = r === round && phase === 'rest' && r < total;
               return (
-                '<span class="round-marker" aria-label="Round ' +
+                `<span class="round-marker" data-round="${r}" aria-label="Round ` +
                 r +
                 (done ? ' complete' : current ? ' in progress' : '') +
                 '"><span class="round-pip ' +
@@ -3763,6 +3825,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
               );
             }).join(''),
     );
+    if (phase === 'work' && settings.enhancedEffects)
+      $('#timeline .round-pip.current')?.style.setProperty('--earned', 1 - remaining);
     if (workoutLocked) saveInterruption();
     else if (previousPhase !== phase) clearInterruption();
     if (phase === 'complete' && !completionReported) {
@@ -4103,7 +4167,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function step(elapsed) {
     const previous = time;
     time = Math.max(0, time - elapsed);
+    const beforeRounds = log.rounds;
     log.advance(phase, round, previous, time);
+    const earned = log.rounds > beforeRounds ? round : 0;
     const crossed = (threshold) => previous > threshold && time <= threshold;
     if (phase === 'rest' && time > 0 && time <= 5 && settings.restCountdown)
       beep(time === 1 ? 740 : 560, 0.12, 0.065);
@@ -4185,6 +4251,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       }
     } else maybeAdvanceBlock();
     render();
+    // Only a timed, newly credited round can celebrate. Navigation never goes through here.
+    if (earned && phase !== 'complete') celebrateRound(earned);
   }
   function beginRest(seconds, stayPaused = false) {
     phase = 'rest';
@@ -4851,6 +4919,19 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       // The clock cap can resize .center. Remember the settled layout so its
       // ResizeObserver notification does not start another fit cycle.
       lastFittedCenterSize = { width: content.offsetWidth, height: content.offsetHeight };
+      // Only use spare space below the stats, after sizing the clock and the footer.
+      const award = content.querySelector('.round-award');
+      if (award) {
+        const stats = $('.workout-stats');
+        const gap = award.parentElement.clientHeight - stats.offsetTop - stats.offsetHeight;
+        if (gap < 46 || document.body.matches('.compact-workout, .landscape-workout'))
+          award.remove();
+        else {
+          award.classList.toggle('snug', gap < 54);
+          award.hidden = false;
+          award.style.bottom = Math.min(30, Math.floor((gap - award.offsetHeight) / 2)) + 'px';
+        }
+      }
       animateRoundLayout(scale);
     });
   }

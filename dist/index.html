@@ -70,7 +70,7 @@
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
     <link rel="stylesheet" href="assets/css/training.css?v=14" />
-    <link rel="stylesheet" href="assets/css/effects.css?v=3" />
+    <link rel="stylesheet" href="assets/css/effects.css?v=4" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -796,12 +796,18 @@
         </header>
         <p id="effectsOff">Turn on enhanced effects to customize your workout screen.</p>
         <div id="effectEditor">
-          <div class="effect-preview" aria-hidden="true">
-            <span>0:32</span>
-            <div class="preview-track">
+          <div class="effect-preview">
+            <span aria-hidden="true">0:32</span>
+            <div class="preview-track" aria-hidden="true">
               <div class="bar-shimmer"></div>
               <div class="round-fire"></div>
             </div>
+            <button id="previewAward" type="button" aria-label="Preview round finish">
+              <svg class="ui-icon" aria-hidden="true">
+                <use href="assets/icons/ui-icons.svg#icon-play"></use>
+              </svg>
+              Preview
+            </button>
           </div>
           <div class="segmented" data-setting="effectStyle" role="group" aria-label="Effect style">
             <button type="button" data-value="theme">Theme</button>
@@ -1776,8 +1782,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=275"></script>
+    <script type="module" src="assets/js/app.js?v=276"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=282" defer></script>
+    <script src="assets/js/bootstrap.js?v=283" defer></script>
   </body>
 </html>
