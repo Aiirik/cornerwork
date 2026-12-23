@@ -116,6 +116,52 @@ test.describe('phone controls', () => {
     }
   };
 
+  test('advanced coach confirms Hardline and uses the selected level during a round', async ({
+    page,
+  }) => {
+    await configure(page, { warmupTime: 0, roundTime: 45, pace: 3, rounds: 2 });
+    await page.keyboard.press('m');
+    await page.evaluate(() => {
+      window.coachSpeech = [];
+      speechSynthesis.speak = (utterance) => {
+        window.coachSpeech.push(utterance.text);
+        setTimeout(() => utterance.onend?.(), 40);
+      };
+    });
+    if (!(await page.locator('#editCoaching').isVisible()))
+      await page.locator('#openSettings').tap();
+    await page.locator('#editCoaching').tap();
+    await expect(page.locator('#advancedCoachControls')).toBeHidden();
+    await page.locator('#advancedCoach').tap();
+    await page.locator('[data-coaching-setting=coachCues]').tap();
+    await page.locator('#coachLevel').press('End');
+    await page.locator('#coachTone').press('End');
+    await expect(page.getByRole('dialog', { name: 'Hardline coaching' })).toBeVisible();
+    await page.locator('#cancelHardline').tap();
+    await expect(page.locator('#coachTone')).toHaveValue('0');
+    await page.locator('#coachTone').press('End');
+    await page.locator('#confirmHardline').tap();
+    await expect(page.locator('#coachTone')).toHaveAttribute('aria-valuetext', 'Hardline');
+    await page.locator('#previewCoach').tap();
+    await page.clock.runFor(200);
+    expect(await page.evaluate(() => window.coachSpeech)).toContain(
+      'Change the damn rhythm! Make the setup count!',
+    );
+    await page.locator('#coachingDialog .feature-close').tap();
+    const preferences = await page.evaluate(() => ({
+      saved: JSON.parse(localStorage.getItem('cornerwork-settings')),
+      workout: window.CornerworkApp.snapshot(),
+    }));
+    expect(preferences.saved).toMatchObject({ advancedCoach: true, coachLevel: 2, coachTone: 2 });
+    expect(preferences.workout).not.toHaveProperty('coachTone');
+    if (await page.locator('#setup.drawer').isVisible()) await page.locator('#openSettings').tap();
+    await page.evaluate(() => (window.coachSpeech.length = 0));
+    await page.locator('#start').tap();
+    await page.clock.runFor(22000);
+    const spoken = await page.evaluate(() => window.coachSpeech.join(' '));
+    expect(spoken).toMatch(/damn rhythm|damn punch|ass off the line/);
+  });
+
   test('round rewards follow timed credit and a full workout earns the glove', async ({ page }) => {
     await configure(page, { warmupTime: 0, roundTime: 10, restTime: 8, rounds: 2 });
     await openDisplay(page);
@@ -153,6 +199,7 @@ test.describe('phone controls', () => {
     await page.locator('#skip').tap();
     await finishRound();
     await expect(page.locator('#completionDialog .finish-medal')).toBeVisible();
+    await expect(page.locator('.finish-rounds > span')).toHaveCount(2);
     expect(await state(page)).toMatchObject({
       phase: 'complete',
       completedRounds: 2,
@@ -242,10 +289,11 @@ test.describe('phone controls', () => {
     await toggle.tap();
     await expect(lights).toBeVisible();
     await gear.tap();
-    await expect(choice('Theme')).toHaveAttribute('aria-pressed', 'true');
+    await expect(choice('Default')).toHaveAttribute('aria-pressed', 'true');
     await expect(choice('Subtle')).toHaveAttribute('aria-pressed', 'true');
     await choice('Diamond').tap();
-    await choice('Vivid').tap();
+    await choice('Expressive').tap();
+    await choice('Sparks').tap();
     await choice('Side streaks').tap();
     const snapshot = await page.evaluate(() => window.CornerworkApp.snapshot());
     for (const key of [
@@ -260,20 +308,29 @@ test.describe('phone controls', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(lights).toBeVisible();
     await expect(page.locator('body')).toHaveAttribute('data-effect-style', 'diamond');
-    await expect(page.locator('body')).toHaveAttribute('data-effect-motion', 'vivid');
+    await expect(page.locator('body')).toHaveAttribute('data-effect-motion', 'expressive');
     for (const selector of ['.workout-stats', '#start']) {
       expect(
         await page.locator(selector).evaluate((el) => getComputedStyle(el, '::after').offsetPath),
       ).toBe('none');
     }
     await page.locator('#start').tap();
-    const vivid = await particles();
-    expect(vivid).toBeGreaterThan(0);
+    const expressive = await particles();
+    expect(expressive).toBeGreaterThan(0);
+    const particleDuration = () =>
+      lights.evaluate(
+        (el) =>
+          el
+            .getAnimations({ subtree: true })
+            .find((a) => a.animationName === 'cw-rise')
+            ?.effect.getTiming().duration,
+      );
+    const expressiveDuration = await particleDuration();
     await page.locator('#start').tap();
     expect(await particles()).toBe(0);
     await openDisplay(page);
     await gear.tap();
-    await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'false');
+    await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'true');
     await choice('Gold').tap();
     await choice('Still').tap();
     await expect(options.locator('.bar-shimmer')).toBeHidden();
@@ -291,7 +348,8 @@ test.describe('phone controls', () => {
     await page.locator('#closePreferences').tap();
     const subtle = await particles();
     expect(subtle).toBeGreaterThan(0);
-    expect(subtle).toBeLessThan(vivid);
+    expect(subtle).toBeLessThan(expressive);
+    expect(await particleDuration()).toBe(expressiveDuration);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await particles()).toBe(0);
     await expect(lights.locator('.chalk-dust')).toBeHidden();
@@ -302,7 +360,7 @@ test.describe('phone controls', () => {
     await expect(options.locator('#previewAward')).toBeHidden();
     await expect(options.locator('.bar-shimmer')).toBeHidden();
     await choice('Reset effects').tap();
-    await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'true');
+    await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'false');
     await page.locator('#closeEffects').tap();
     await toggle.tap();
     await expect(options).toBeHidden();

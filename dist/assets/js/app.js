@@ -1,3 +1,4 @@
+import { coachCuePool, coachDelivery, coachIndex } from './coach-options.js?v=1';
 import { createTrainingLog, fitQuickTiming } from './training-session.js?v=2';
 import { extraCombos } from './combo-library.js?v=1';
 import {
@@ -514,9 +515,12 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     cueFrequency: 5,
     recoveryInstructions: false,
     guidedBeginner: false,
+    advancedCoach: false,
+    coachLevel: 0,
+    coachTone: 0,
     highContrast: false,
     enhancedEffects: false,
-    effectStyle: 'theme',
+    effectStyle: 'default',
     effectMotion: 'subtle',
     effectLayers: {},
     fireHeight: 100,
@@ -1176,6 +1180,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'effectStyle',
       'effectMotion',
       'effectLayers',
+      'advancedCoach',
+      'coachLevel',
+      'coachTone',
       'fireHeight',
       'background',
       'gloveMode',
@@ -2206,7 +2213,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         particles: 'Sparks',
         streaks: 'Side streaks',
         ambient: 'Edge glow',
-        label: 'Round accents',
+        label: 'Round heading',
       },
       Workout: {
         fill: 'Round fill',
@@ -2222,7 +2229,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         sheen: 'Button shine',
         timeline: 'Round markers',
         taps: 'Tap feedback',
-        header: 'Header glow',
       },
     };
     for (const [title, options] of Object.entries(groups)) {
@@ -2255,7 +2261,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     });
     $('#resetEffects').onclick = () => {
       settings.effectLayers = {};
-      settings.effectStyle = 'theme';
+      settings.effectStyle = 'default';
       settings.effectMotion = 'subtle';
       settings.fireHeight = 100;
       syncEffectControls();
@@ -2278,7 +2284,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $('#effectsOff').hidden = enabled;
     for (const button of $$('#enhancedEffects, #effectsMaster, #effectLayers [data-effect]')) {
       const key = button.dataset.effect;
-      const on = key ? settings.effectLayers[key] !== false : enabled;
+      const on = key
+        ? (settings.effectLayers[key] ?? !['particles', 'streaks', 'ambient'].includes(key))
+        : enabled;
       button.classList.toggle('on', on);
       button.setAttribute('aria-pressed', String(on));
       if (key) document.body.classList.toggle('fx-' + key, enabled && on);
@@ -2297,7 +2305,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       ? $$('#effectOptions .segmented button.active')
           .map((button) => button.textContent)
           .join(' · ')
-      : 'Flames, sparks and glows';
+      : 'Lighting and workout feedback';
     const lights = $('.ring-lights');
     if (!settings.enhancedEffects || lights.childElementCount) return;
     // Reuse a small fixed set. CSS moves the sparks without a frame loop or workout timers.
@@ -2390,17 +2398,20 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     )
       return;
     if (settings.effectLayers.pop !== false)
-      $('.combo-wrap').animate?.([{ scale: '0.94' }, { scale: '1' }], {
-        duration: 210,
-        easing: 'cubic-bezier(.2,.8,.25,1)',
-      });
+      $('.combo-wrap').animate?.(
+        [
+          { opacity: 0.78, transform: 'translateY(3px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 230, easing: 'cubic-bezier(.2,.8,.25,1)' },
+      );
     // Inline stats have no frame in the two wide layouts. Light up their current pip instead.
     if (settings.effectLayers.pulse === false) return;
     const frame = document.body.matches('.landscape-workout, .compact-workout')
       ? $('.timeline .round-pip.current')
       : $('.workout-stats');
     frame?.animate?.([{ offset: 0.25, boxShadow: 'var(--combo-flash)' }], {
-      duration: settings.effectMotion === 'vivid' ? 880 : 610,
+      duration: 540,
       easing: 'ease-out',
     });
   }
@@ -2493,11 +2504,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'Reset your guard and get ready',
     ];
   // Spoken coaching, cadence, and workout audio.
-  // Choose from the existing offline recordings. Never repeat the last reminder.
+  // Keep consecutive reminders distinct, including when the selected pool changes.
   function reminderFor(combo, fallback) {
     const focus = activeFocuses();
-    let cues = fallback;
-    if (!settings.endlessMode) {
+    let cues = settings.advancedCoach === true ? coachCuePool(settings) : fallback;
+    if (settings.advancedCoach !== true && !settings.endlessMode) {
       if (combo.some(defenseMove) || focus.includes('defense'))
         cues = [shadowCues[4], beginnerCues[0], standardCues[0]];
       else if (combo.some(footworkMove) || focus.includes('movement'))
@@ -2556,7 +2567,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         if (post && running && phase === 'work' && (!cueDue || time > 3)) {
           betweenCue = post;
           renderCombo();
-          say(post, finish);
+          const delivery =
+            cueDue && settings.advancedCoach === true
+              ? coachDelivery[coachIndex(settings.coachTone)]
+              : undefined;
+          say(post, finish, delivery);
         } else finish();
       },
     });
@@ -2946,7 +2961,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         return localDifference || a.name.localeCompare(b.name);
       });
   }
-  function speakDeviceUtterance(text, onend, rate = 0.95) {
+  function speakDeviceUtterance(text, onend, rate = 0.95, pitch = 0.88) {
     if (!speechAvailable() || !('speechSynthesis' in window)) {
       onend?.();
       return;
@@ -2960,7 +2975,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       utterance.lang = selected.lang;
     }
     utterance.rate = appleMobile ? Math.max(0.5, rate * 0.82) : rate;
-    utterance.pitch = 0.88;
+    utterance.pitch = pitch;
     utterance.volume = settings.volume / 100;
     const finish = () => {
       if (!activeDeviceUtterances.delete(utterance)) return;
@@ -3012,9 +3027,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (settings.voiceSource === 'bundled') bundledSpeech.speak(text, { onend: finish, rate });
     else speakDeviceUtterance(text, finish, rate);
   }
-  function say(text, onend) {
+  function say(text, onend, delivery) {
     cancelSpeech();
-    speakUtterance(text, onend);
+    if (delivery && settings.voiceSource !== 'bundled')
+      speakDeviceUtterance(text, onend, delivery.rate, delivery.pitch);
+    else speakUtterance(text, onend);
   }
   function comboSpeechSegments(combo) {
     if (lessonRound() || settings.format === 'names')
@@ -3642,6 +3659,21 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
               ? 'Workout complete'
               : 'Workout ended'
             : 'Round ' + round + ' of ' + val('rounds');
+    if (
+      previousPhase !== phase &&
+      !['ready', 'complete'].includes(phase) &&
+      settings.enhancedEffects &&
+      settings.effectLayers.label !== false &&
+      settings.effectMotion !== 'still' &&
+      !settings.highContrast &&
+      !document.hidden &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      $('#phase').animate?.([{ opacity: 0.52 }, { opacity: 1 }], {
+        duration: 290,
+        easing: 'ease-out',
+      });
+    }
     const action = running
         ? 'Pause'
         : phase === 'complete'
@@ -3825,7 +3857,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
               );
             }).join(''),
     );
-    if (phase === 'work' && settings.enhancedEffects)
+    if (phase === 'work' && settings.enhancedEffects && settings.effectLayers.fill !== false)
       $('#timeline .round-pip.current')?.style.setProperty('--earned', 1 - remaining);
     if (workoutLocked) saveInterruption();
     else if (previousPhase !== phase) clearInterruption();
@@ -4478,8 +4510,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       }
     }
   } catch (e) {}
-  if (!['theme', 'gold', 'diamond'].includes(settings.effectStyle)) settings.effectStyle = 'theme';
-  if (!['still', 'subtle', 'vivid'].includes(settings.effectMotion))
+  if (!['default', 'theme', 'gold', 'diamond'].includes(settings.effectStyle))
+    settings.effectStyle = 'default';
+  if (settings.effectMotion === 'vivid') settings.effectMotion = 'expressive';
+  if (!['still', 'subtle', 'expressive'].includes(settings.effectMotion))
     settings.effectMotion = 'subtle';
   if (
     !settings.effectLayers ||
@@ -6041,6 +6075,16 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       if (settings.endlessMode) resetWorkout();
     },
     endEndlessWorkout,
+    previewCoaching(onend) {
+      if (phase !== 'ready' || !speechAvailable()) return false;
+      unlockAudio();
+      const cue = coachCuePool(settings)[0];
+      say(cue, onend, coachDelivery[coachIndex(settings.coachTone)]);
+      return true;
+    },
+    stopCoachingPreview() {
+      if (phase === 'ready') cancelSpeech();
+    },
     fitQuickTiming,
     finishWorkout() {
       if (settings.endlessMode || running || ['ready', 'complete'].includes(phase)) return;

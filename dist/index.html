@@ -70,7 +70,7 @@
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
     <link rel="stylesheet" href="assets/css/training.css?v=14" />
-    <link rel="stylesheet" href="assets/css/effects.css?v=4" />
+    <link rel="stylesheet" href="assets/css/effects.css?v=5" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -810,6 +810,7 @@
             </button>
           </div>
           <div class="segmented" data-setting="effectStyle" role="group" aria-label="Effect style">
+            <button type="button" data-value="default">Default</button>
             <button type="button" data-value="theme">Theme</button>
             <button type="button" data-value="gold">Gold</button>
             <button type="button" data-value="diamond">Diamond</button>
@@ -824,7 +825,7 @@
             >
               <button type="button" data-value="still">Still</button>
               <button type="button" data-value="subtle">Subtle</button>
-              <button type="button" data-value="vivid">Vivid</button>
+              <button type="button" data-value="expressive">Expressive</button>
             </div>
           </div>
           <small class="glove-help">Reduce Motion is on. Only the lighting will change.</small>
@@ -959,7 +960,7 @@
           <div class="setting-row" id="effectsRow">
             <label for="enhancedEffects">
               Enhanced effects
-              <small class="glove-help" id="effectsHint">Flames, sparks and glows</small>
+              <small class="glove-help" id="effectsHint">Lighting and workout feedback</small>
             </label>
             <button
               id="openEffects"
@@ -1782,8 +1783,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=276"></script>
+    <script type="module" src="assets/js/app.js?v=277"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=283" defer></script>
+    <script src="assets/js/bootstrap.js?v=284" defer></script>
   </body>
 </html>

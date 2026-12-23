@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { KokoroTTS } from 'kokoro-js';
-import { VOICE_LINES, VOICE_PACKS } from './voice-lines.mjs';
+import { COACH_VOICE_SPEEDS, VOICE_LINES, VOICE_PACKS } from './voice-lines.mjs';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url))),
   outputDirectory = join(root, 'dist/assets/voices'),
@@ -12,6 +12,7 @@ const root = resolve(fileURLToPath(new URL('../..', import.meta.url))),
   generationSpeed = 1.2,
   separatorSeconds = 0.08,
   separator = new Float32Array(Math.round(sampleRate * separatorSeconds)),
+  reuseDirectory = process.env.CORNERWORK_EXISTING_VOICES,
   temporaryDirectory = mkdtempSync(join(tmpdir(), 'cornerwork-voices-'));
 
 function trimSilence(samples) {
@@ -50,11 +51,40 @@ function writeWave(path, samples) {
   writeFileSync(path, buffer);
 }
 
+// An optional snapshot of the previous release saves synthesizing unchanged lines.
+const oldManifest = reuseDirectory
+  ? JSON.parse(readFileSync(join(reuseDirectory, 'manifest.json'), 'utf8'))
+  : null;
+const oldLines = new Map(oldManifest?.lines.map((line) => [line.id, line.text]));
+function previousRecording(pack) {
+  const voice = oldManifest?.voices.find((voice) => voice.id === pack.id);
+  if (!voice || oldManifest.generationSpeed !== generationSpeed) return null;
+  const pcm = execFileSync(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-i',
+      join(reuseDirectory, voice.file),
+      '-f',
+      'f32le',
+      '-ac',
+      '1',
+      '-ar',
+      String(sampleRate),
+      '-',
+    ],
+    { maxBuffer: 64 * 1024 * 1024 },
+  );
+  const samples = new Float32Array(pcm.buffer, pcm.byteOffset, pcm.byteLength / 4);
+  return { samples, clips: voice.clips };
+}
+
 console.log(`Loading Kokoro for ${VOICE_LINES.length} Cornerwork voice lines…`);
-const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
-  dtype: 'q8',
-  device: 'cpu',
-});
+const tts = await KokoroTTS.from_pretrained(
+  process.env.CORNERWORK_VOICE_MODEL || 'onnx-community/Kokoro-82M-v1.0-ONNX',
+  { dtype: 'q8', device: 'cpu' },
+);
 
 const manifest = {
   version: 1,
@@ -69,21 +99,35 @@ for (const pack of VOICE_PACKS) {
   console.log(`Generating ${pack.label}…`);
   const pieces = [],
     clips = {};
+  const previous = previousRecording(pack);
   let cursor = 0;
-  for (const [index, line] of VOICE_LINES.entries()) {
-    const generated = await tts.generate(line.text, {
+  let generatedCount = 0;
+  for (const line of VOICE_LINES) {
+    const cached =
+      oldLines.get(line.id) === line.text && !COACH_VOICE_SPEEDS.has(line.key)
+        ? previous?.clips[line.id]
+        : null;
+    let samples;
+    if (cached) {
+      const offset = Math.round(cached.start * sampleRate);
+      samples = previous.samples.subarray(
+        offset,
+        offset + Math.round(cached.duration * sampleRate),
+      );
+    } else {
+      const generated = await tts.generate(line.text, {
         voice: pack.modelVoice,
-        speed: generationSpeed,
-      }),
-      samples = trimSilence(generated.audio),
-      start = cursor / sampleRate,
-      duration = samples.length / sampleRate;
+        speed: COACH_VOICE_SPEEDS.get(line.key) ?? generationSpeed,
+      });
+      samples = trimSilence(generated.audio);
+      generatedCount++;
+      if (generatedCount % 10 === 0) console.log(`  Recorded ${generatedCount} lines`);
+    }
     pieces.push(samples, separator);
-    clips[line.id] = { start, duration };
+    clips[line.id] = { start: cursor / sampleRate, duration: samples.length / sampleRate };
     cursor += samples.length + separator.length;
-    if ((index + 1) % 20 === 0 || index === VOICE_LINES.length - 1)
-      console.log(`  ${index + 1}/${VOICE_LINES.length}`);
   }
+  console.log(`  ${generatedCount} newly recorded, ${VOICE_LINES.length - generatedCount} reused`);
   const sprite = new Float32Array(cursor);
   let offset = 0;
   for (const piece of pieces) {
