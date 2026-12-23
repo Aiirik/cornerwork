@@ -3560,14 +3560,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $('#remainingTime').textContent = settings.endlessMode ? '' : totalFmt(workoutRemaining());
     $('#workoutLeft').hidden = $('.time-divider').hidden =
       settings.endlessMode || !settings.showTimeLeft;
-    const duration =
-      phase === 'warmup'
-        ? val('warmupTime')
-        : phase === 'rest'
-          ? restAfterRound(round) + addedRest
-          : val('roundTime');
+    const duration = phaseDuration();
     const remaining = Math.min(1, Math.max(0, time / Math.max(1, duration)));
-    $('.dial').style.setProperty('--progress', remaining);
+    syncPhaseProgress(duration);
     $('.dial').classList.toggle('long-clock', clockText.length > 4);
     $('#dialNote').textContent =
       phase === 'ready'
@@ -3880,6 +3875,47 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       window.dispatchEvent(new CustomEvent('cornerwork-complete', { detail }));
     }
   }
+  function phaseDuration() {
+    if (phase === 'warmup') return val('warmupTime');
+    if (phase === 'rest') return restAfterRound(round) + addedRest;
+    return val('roundTime');
+  }
+  let phaseProgressFrame = 0;
+  let phaseProgressDuration = 1000;
+  function paintPhaseProgress(dial, counting) {
+    const fraction = counting
+      ? nextTickAt - performance.now()
+      : ['warmup', 'work', 'rest'].includes(phase)
+        ? pausedDelay
+        : 1000;
+    const progress = Math.max(
+      0,
+      Math.min(1, ((time - 1) * 1000 + fraction) / phaseProgressDuration),
+    );
+    dial.style.setProperty('--progress', progress);
+    return progress;
+  }
+  // Only the visible indicator is refreshed between ticks. The timer owns
+  // the deadline, including the fractional second saved on pause.
+  function syncPhaseProgress(seconds = phaseDuration()) {
+    const dial = $('.dial');
+    phaseProgressDuration = Math.max(1, seconds * 1000);
+    const counting = running && tick !== null;
+    const hasTrack =
+      document.body.classList.contains('circle-workout') ||
+      (phase === 'work' && !document.body.matches('.compact-workout, .landscape-workout'));
+    const progress = paintPhaseProgress(dial, counting);
+    if (!counting || !hasTrack || document.hidden || !progress) {
+      cancelAnimationFrame(phaseProgressFrame);
+      phaseProgressFrame = 0;
+      return;
+    }
+    if (phaseProgressFrame) return;
+    const draw = () => {
+      phaseProgressFrame = paintPhaseProgress(dial, true) ? requestAnimationFrame(draw) : 0;
+    };
+    phaseProgressFrame = requestAnimationFrame(draw);
+  }
   // Align each update to the phase clock. A late callback advances once, without
   // replaying missed prompts or counting through the next round's announcement.
   function startClock(delay = 1000) {
@@ -3896,6 +3932,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       tick = setTimeout(update, Math.max(1, Math.ceil(nextTickAt - performance.now())));
     };
     tick = setTimeout(update, Math.ceil(delay));
+    syncPhaseProgress();
   }
   function clear() {
     cancelCountdown();
@@ -4851,6 +4888,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       for (const animation of roundAnimations) animation.cancel();
       roundAnimations = [];
       syncWorkoutLayout();
+      syncPhaseProgress();
       content.style.setProperty('--workout-fit', '1');
       content.style.setProperty('--workout-fit-inverse', '1');
       content.style.setProperty('--workout-shift-x', '0px');
@@ -5972,6 +6010,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   });
   document.addEventListener('visibilitychange', () => {
     syncEffectPlayback();
+    syncPhaseProgress();
     if (document.hidden) {
       if (resumeTimer !== null) {
         cancelCountdown();
