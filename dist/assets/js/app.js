@@ -2201,39 +2201,42 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   function initEffectControls() {
     const groups = {
-      'Round timer': {
-        flames: 'Bar flames',
+      Animations: {
+        fill: 'Round pip fill',
+        markerPop: 'Marker pulse',
+        headingFade: 'Round title fade',
+        pop: 'Callout pop',
+        awards: 'Celebrations',
+        pulse: 'Combo flash',
+        sheen: 'Button shine',
+        taps: 'Tap feedback',
         trace: 'Bar shimmer',
+        flames: 'Bar flames',
+        dust: 'Chalk dust',
+        particles: 'Sparks',
+        edges: 'Edge shimmer',
+        streaks: 'Side streaks',
+      },
+      'Round timer': {
         progress: 'Bar & ring glow',
         clock: 'Clock glow',
       },
-      Arena: {
-        dust: 'Chalk dust',
-        edges: 'Edge shimmer',
-        particles: 'Sparks',
-        streaks: 'Side streaks',
+      Lighting: {
         ambient: 'Edge glow',
         label: 'Round heading',
-      },
-      Workout: {
-        fill: 'Round fill',
-        awards: 'Celebrations',
         stats: 'Stats glow',
-        pulse: 'Combo flash',
         combo: 'Callout glow',
-        pop: 'Callout pop',
-      },
-      Interface: {
         controls: 'Button glow',
         panels: 'Panel glow',
-        sheen: 'Button shine',
         timeline: 'Round markers',
-        taps: 'Tap feedback',
       },
     };
     for (const [title, options] of Object.entries(groups)) {
       const section = document.createElement('section');
-      section.innerHTML = '<h3>' + title + '</h3>';
+      const headingId = 'effects-' + title.toLowerCase().replaceAll(' ', '-');
+      section.setAttribute('aria-labelledby', headingId);
+      section.innerHTML = `<h3 id="${headingId}">${title}</h3>`;
+      if (options.fill) section.append($('#effectOptions .motion-row'));
       for (const [key, label] of Object.entries(options)) {
         section.insertAdjacentHTML(
           'beforeend',
@@ -2306,6 +2309,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
           .map((button) => button.textContent)
           .join(' · ')
       : 'Lighting and workout feedback';
+    syncPhaseProgress();
     const lights = $('.ring-lights');
     if (!settings.enhancedEffects || lights.childElementCount) return;
     // Reuse a small fixed set. CSS moves the sparks without a frame loop or workout timers.
@@ -2375,7 +2379,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     )
       return;
     const marker = $(`#timeline [data-round="${number}"] .round-pip.done`);
-    if (settings.effectLayers.fill !== false) marker?.classList.add('just-earned');
+    if (settings.effectLayers.markerPop !== false) marker?.classList.add('just-earned');
     if (
       !settings.endlessMode &&
       settings.effectLayers.awards !== false &&
@@ -3561,8 +3565,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $('#workoutLeft').hidden = $('.time-divider').hidden =
       settings.endlessMode || !settings.showTimeLeft;
     const duration = phaseDuration();
-    const remaining = Math.min(1, Math.max(0, time / Math.max(1, duration)));
-    syncPhaseProgress(duration);
     $('.dial').classList.toggle('long-clock', clockText.length > 4);
     $('#dialNote').textContent =
       phase === 'ready'
@@ -3658,7 +3660,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       previousPhase !== phase &&
       !['ready', 'complete'].includes(phase) &&
       settings.enhancedEffects &&
-      settings.effectLayers.label !== false &&
+      settings.effectLayers.headingFade !== false &&
       settings.effectMotion !== 'still' &&
       !settings.highContrast &&
       !document.hidden &&
@@ -3852,8 +3854,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
               );
             }).join(''),
     );
-    if (phase === 'work' && settings.enhancedEffects && settings.effectLayers.fill !== false)
-      $('#timeline .round-pip.current')?.style.setProperty('--earned', 1 - remaining);
+    syncPhaseProgress(duration);
     if (workoutLocked) saveInterruption();
     else if (previousPhase !== phase) clearInterruption();
     if (phase === 'complete' && !completionReported) {
@@ -3882,6 +3883,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   let phaseProgressFrame = 0;
   let phaseProgressDuration = 1000;
+  let animatedRoundPip = null;
   function paintPhaseProgress(dial, counting) {
     const fraction = counting
       ? nextTickAt - performance.now()
@@ -3893,6 +3895,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       Math.min(1, ((time - 1) * 1000 + fraction) / phaseProgressDuration),
     );
     dial.style.setProperty('--progress', progress);
+    animatedRoundPip?.style.setProperty('--earned', 1 - progress);
     return progress;
   }
   // Only the visible indicator is refreshed between ticks. The timer owns
@@ -3904,8 +3907,17 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     const hasTrack =
       document.body.classList.contains('circle-workout') ||
       (phase === 'work' && !document.body.matches('.compact-workout, .landscape-workout'));
+    const roundPip =
+      phase === 'work' && document.body.matches('.fx-fill:not(.high-contrast)')
+        ? $('#timeline .round-pip.current')
+        : null;
+    animatedRoundPip =
+      settings.effectMotion !== 'still' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? roundPip
+        : null;
     const progress = paintPhaseProgress(dial, counting);
-    if (!counting || !hasTrack || document.hidden || !progress) {
+    if (roundPip && !animatedRoundPip) roundPip.style.setProperty('--earned', 1 - progress);
+    if (!counting || (!hasTrack && !animatedRoundPip) || document.hidden || !progress) {
       cancelAnimationFrame(phaseProgressFrame);
       phaseProgressFrame = 0;
       return;
@@ -4558,6 +4570,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     Array.isArray(settings.effectLayers)
   )
     settings.effectLayers = {};
+  settings.effectLayers.headingFade ??= settings.effectLayers.label !== false;
+  settings.effectLayers.markerPop ??=
+    settings.effectLayers.timeline !== false || settings.effectLayers.fill !== false;
   if (
     !Number.isFinite(settings.fireHeight) ||
     settings.fireHeight < 40 ||

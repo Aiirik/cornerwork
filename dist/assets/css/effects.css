@@ -393,7 +393,11 @@ body.enhanced-effects {
     &:not([data-effect-style='theme']) .timeline .round-pip.current .round-focus-label {
       color: #101114;
     }
-    & .workout #timeline :is(.phase-pip, .round-pip).current,
+    /* Leave the unfilled track visible behind a round that is filling. */
+    &
+      .workout
+      #timeline
+      :is(.phase-pip, .round-pip).current:not(:where(body.fx-fill:not(.high-contrast) .round-pip)),
     &:not(.endless-mode)[data-phase='ready'] .timeline .round-marker:first-of-type .round-pip,
     &:not(.endless-mode)[data-phase='ready'] .warmup-pip + .round-marker .round-pip {
       background: var(--phase-fill);
@@ -643,7 +647,7 @@ body.enhanced-effects:not(.high-contrast) {
     &.fx-streaks[data-phase='work'] .ring-lights::after {
       animation-name: cw-strike;
     }
-    &.fx-timeline .timeline .current,
+    &.fx-markerPop:not(.high-contrast) .timeline .current,
     &.fx-taps .switch.on i {
       animation: cw-pop 320ms ease-out;
     }
@@ -753,6 +757,7 @@ body.enhanced-effects:not(.high-contrast) {
   }
   & h3,
   & small,
+  & .motion-row,
   & .fire-level {
     grid-column: 1 / -1;
   }
@@ -765,7 +770,7 @@ body.enhanced-effects:not(.high-contrast) {
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }
-  & section > div:not(.fire-level) {
+  & section > div:not(.fire-level, .motion-row) {
     display: flex;
     gap: 5px;
     align-items: center;
@@ -1158,10 +1163,7 @@ body.enhanced-effects:not(.high-contrast) {
     &.fx-dust .stage[data-lighting='preview'] .chalk-dust {
       --cycles: 1;
     }
-    &.fx-fill .stage[data-lighting='live'] #timeline .round-pip.current::before {
-      transition: transform 760ms linear;
-    }
-    &.fx-fill #timeline .round-pip.just-earned {
+    &.fx-markerPop #timeline .round-pip.just-earned {
       position: relative;
       animation: cw-earned 880ms ease-out;
       &::after {
