@@ -2303,6 +2303,7 @@
           <div id="completionName"></div>
           <strong id="completionTime"></strong>
           <div id="completionStreak"></div>
+          <div class="finish-rounds" aria-hidden="true"></div>
         </div>
         <div class="completion-stats" id="completionStats"></div>
         <div class="feature-actions">
@@ -2359,17 +2360,124 @@
     const el = modal(
       'coachingDialog',
       'Coaching',
-      '<p class="feature-note">Choose how much guidance the coach adds around your combinations. These choices are included when you save or share the workout.</p><div class="coaching-dialog-options"><div class="enhanced-row"><label>Coach reminders</label><button class="enhanced-switch" data-coaching-setting="coachCues" aria-label="Toggle coach reminders"><i></i></button></div><div class="enhanced-row"><label>Cue frequency</label><select id="coachingCueFrequency" aria-label="Coach reminder frequency"><option value="3">Often</option><option value="5">Balanced</option><option value="8">Occasional</option></select></div><div class="enhanced-row"><label>Recovery instructions during rest</label><button class="enhanced-switch" data-coaching-setting="recoveryInstructions" aria-label="Toggle recovery instructions"><i></i></button></div><div class="enhanced-row"><label>Guided beginner</label><button class="enhanced-switch" data-coaching-setting="guidedBeginner" aria-label="Toggle guided beginner coaching"><i></i></button></div></div>',
+      '<p class="feature-note">Reminder frequency and recovery cues travel with saved and shared workouts.</p><div class="coaching-dialog-options"><div class="enhanced-row"><label>Coach reminders</label><button class="enhanced-switch" data-coaching-setting="coachCues" aria-label="Toggle coach reminders"><i></i></button></div><div class="enhanced-row"><label>Cue frequency</label><select id="coachingCueFrequency" aria-label="Coach reminder frequency"><option value="3">Often</option><option value="5">Balanced</option><option value="8">Occasional</option></select></div><div class="enhanced-row"><label>Recovery instructions during rest</label><button class="enhanced-switch" data-coaching-setting="recoveryInstructions" aria-label="Toggle recovery instructions"><i></i></button></div><div class="enhanced-row"><label>Guided beginner</label><button class="enhanced-switch" data-coaching-setting="guidedBeginner" aria-label="Toggle guided beginner coaching"><i></i></button></div></div>',
     );
     const pacing = document.createElement('div');
     pacing.className = 'enhanced-row';
     pacing.innerHTML = `<label for="adaptivePace">Extra time for long combos
       <small>Allow half a second per move after the first two, up to two extra seconds.</small></label>
       <button id="adaptivePace" class="enhanced-switch" data-coaching-setting="adaptivePace" aria-label="Extra time for long combos"><i></i></button>`;
-    el.querySelector('.coaching-dialog-options').append(pacing);
+    const options = el.querySelector('.coaching-dialog-options');
+    options.append(pacing);
+    const advanced = document.createElement('section');
+    advanced.className = 'advanced-coach';
+    advanced.innerHTML = `
+      <div class="enhanced-row">
+        <label for="advancedCoach">Advanced coach options</label>
+        <button class="enhanced-switch" id="advancedCoach" type="button"><i></i></button>
+      </div>
+      <div id="advancedCoachControls" hidden>
+        <p class="feature-note">Applies on this device when Coach reminders are on.</p>
+        <div class="coach-slider">
+          <label for="coachLevel">Coaching level</label><output for="coachLevel"></output>
+          <input type="range" min="0" max="2" step="1" id="coachLevel" />
+          <div aria-hidden="true"><span>Beginner</span><span>Advanced</span></div>
+        </div>
+        <div class="coach-slider">
+          <label for="coachTone">Aggressiveness</label><output for="coachTone"></output>
+          <input type="range" min="0" max="2" step="1" id="coachTone" />
+          <div aria-hidden="true"><span>Friendly</span><span>Hardline</span></div>
+        </div>
+        <button class="feature-secondary" id="previewCoach" type="button">${uiIcon('volume-high')} Preview coach</button>
+      </div>`;
+    options.append(advanced);
+    const warning = modal(
+      'coachLanguageWarning',
+      'Hardline coaching',
+      `<p class="feature-note">Recommended for ages 18+. This coach uses profanity and blunt commands during workouts.</p>
+      <div class="feature-actions">
+        <button type="button" class="feature-secondary" id="cancelHardline" autofocus>Go back</button>
+        <button type="button" class="feature-primary" id="confirmHardline">Enable Hardline</button>
+      </div>`,
+    );
+    warning.querySelector('h2').id = 'coachLanguageTitle';
+    warning.setAttribute('aria-labelledby', 'coachLanguageTitle');
     let target = api.settings,
       onUpdate = () => write('cornerwork-settings', api.settings);
     const frequency = el.querySelector('#coachingCueFrequency');
+    const advancedToggle = advanced.querySelector('#advancedCoach');
+    advancedToggle.setAttribute('aria-controls', 'advancedCoachControls');
+    const advancedControls = advanced.querySelector('#advancedCoachControls');
+    const preview = advanced.querySelector('#previewCoach');
+    const sliders = {
+      coachLevel: ['Beginner', 'Intermediate', 'Advanced'],
+      coachTone: ['Friendly', 'Firm', 'Hardline'],
+    };
+    let previewing = false;
+    const stopPreview = () => {
+      if (previewing) api.stopCoachingPreview();
+      previewing = false;
+      preview.innerHTML = uiIcon('volume-high') + ' Preview coach';
+    };
+    const syncAdvanced = () => {
+      const enabled = api.settings.advancedCoach === true;
+      advancedToggle.classList.toggle('on', enabled);
+      advancedToggle.setAttribute('aria-pressed', String(enabled));
+      advancedControls.hidden = !enabled;
+      for (const [key, labels] of Object.entries(sliders)) {
+        const input = advanced.querySelector('#' + key);
+        input.value = String(
+          Number.isInteger(api.settings[key]) && labels[api.settings[key]] ? api.settings[key] : 0,
+        );
+        input.setAttribute('aria-valuetext', labels[input.value]);
+        advanced.querySelector('output[for="' + key + '"]').value = labels[input.value];
+      }
+      preview.disabled = api.phase !== 'ready' || !api.settings.voice || api.settings.volume <= 0;
+    };
+    const saveAdvanced = () => {
+      write('cornerwork-settings', api.settings);
+      syncAdvanced();
+    };
+    advancedToggle.onclick = () => {
+      stopPreview();
+      api.settings.advancedCoach = api.settings.advancedCoach !== true;
+      saveAdvanced();
+    };
+    for (const [key, labels] of Object.entries(sliders)) {
+      const input = advanced.querySelector('#' + key);
+      input.oninput = () => {
+        input.setAttribute('aria-valuetext', labels[input.value]);
+        advanced.querySelector('output[for="' + key + '"]').value = labels[input.value];
+      };
+      input.onchange = () => {
+        stopPreview();
+        if (key === 'coachTone' && input.valueAsNumber === 2 && api.settings.coachTone !== 2) {
+          syncAdvanced();
+          warning.showModal();
+          return;
+        }
+        api.settings[key] = input.valueAsNumber;
+        saveAdvanced();
+      };
+    }
+    warning.querySelector('#cancelHardline').onclick = () => warning.close();
+    warning.querySelector('#confirmHardline').onclick = () => {
+      api.settings.coachTone = 2;
+      saveAdvanced();
+      warning.close();
+    };
+    preview.onclick = () => {
+      if (previewing) {
+        stopPreview();
+        return;
+      }
+      previewing = api.previewCoaching(() => {
+        previewing = false;
+        stopPreview();
+      });
+      if (previewing) preview.innerHTML = uiIcon('pause') + ' Stop preview';
+    };
+    el.addEventListener('close', stopPreview);
     const syncCoachingState = () => {
       const status = $('#coachingState');
       const enabled = !!api.settings.coachCues;
@@ -2387,6 +2495,7 @@
       });
       frequency.value = String(target.cueFrequency || 5);
       frequency._syncCustomSelect?.();
+      syncAdvanced();
     };
     el.openFor = (settings = api.settings, update) => {
       target = settings;
@@ -3614,10 +3723,17 @@
       completion.querySelector('#completionSave').hidden = completionShare.hidden =
         endlessCompletion;
       const recorded = detail.workSeconds > 0;
-      completion.classList.toggle(
-        'earned-finish',
-        recorded && !detail.partial && detail.rounds > 0,
-      );
+      const earnedFinish = recorded && !detail.partial && detail.rounds > 0;
+      completion.classList.toggle('earned-finish', earnedFinish);
+      const recapRounds = completion.querySelector('.finish-rounds');
+      recapRounds.innerHTML =
+        earnedFinish && !endlessCompletion
+          ? Array.from(
+              { length: detail.rounds },
+              (_, index) =>
+                `<span style="--delay:${170 + (index * 370) / detail.rounds}ms"></span>`,
+            ).join('')
+          : '';
       const active = readSession('cornerwork-active-program');
       if (recorded) saveReplay(api.addWorkoutHistory(detail), active);
       if (active && !endlessCompletion && !detail.partial && recorded) {

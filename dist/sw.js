@@ -1,4 +1,4 @@
-const CACHE = 'cornerwork-v304';
+const CACHE = 'cornerwork-v305';
 const CORE = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ const CORE = [
   './favicon-v2.png',
   './apple-touch-icon-v2.png',
   './assets/js/app.js',
+  './assets/js/coach-options.js',
   './assets/js/training-session.js',
   './assets/js/bootstrap.js',
   './assets/js/enhancements.js',

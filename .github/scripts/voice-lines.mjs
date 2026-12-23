@@ -1,3 +1,4 @@
+import { coachCues, coachDelivery } from '../../dist/assets/js/coach-options.js';
 import { createHash } from 'node:crypto';
 
 export const VOICE_PACKS = [
@@ -213,8 +214,23 @@ export function normalizeVoiceLine(value) {
     .replace(/\s+/g, ' ');
 }
 
+export const COACH_VOICE_SPEEDS = new Map(
+  coachCues.flatMap((level) =>
+    level.flatMap((lines, tone) =>
+      lines.map((line) => [normalizeVoiceLine(line), coachDelivery[tone].speed]),
+    ),
+  ),
+);
+
 const unique = new Map();
-for (const text of [...numbers, ...core, ...focuses, ...coaching, ...focusedDrills]) {
+for (const text of [
+  ...numbers,
+  ...core,
+  ...focuses,
+  ...coaching,
+  ...focusedDrills,
+  ...coachCues.flat(2),
+]) {
   const key = normalizeVoiceLine(text);
   if (key && !unique.has(key)) unique.set(key, String(text).trim());
 }

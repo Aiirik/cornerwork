@@ -821,6 +821,114 @@
         "d53fb1a159a4": {
           "start": 234.822,
           "duration": 0.9205416666666667
+        },
+        "abf005d32499": {
+          "start": 235.82254166666667,
+          "duration": 2.4195
+        },
+        "dae08573998a": {
+          "start": 238.32204166666668,
+          "duration": 1.7794583333333334
+        },
+        "04f4167188ef": {
+          "start": 240.1815,
+          "duration": 1.9902916666666666
+        },
+        "a23cc250f9bf": {
+          "start": 242.25179166666666,
+          "duration": 1.864875
+        },
+        "1b2b7ba425c3": {
+          "start": 244.19666666666666,
+          "duration": 1.3825416666666666
+        },
+        "5ab884417268": {
+          "start": 245.65920833333334,
+          "duration": 1.540375
+        },
+        "ea0106ba42c0": {
+          "start": 247.27958333333333,
+          "duration": 1.248625
+        },
+        "038695deafd3": {
+          "start": 248.60820833333332,
+          "duration": 1.6825416666666666
+        },
+        "5c5d7ec382f5": {
+          "start": 250.37075,
+          "duration": 2.3011666666666666
+        },
+        "3ba3d01390cf": {
+          "start": 252.75191666666666,
+          "duration": 2.7155833333333335
+        },
+        "a3b612db5f1b": {
+          "start": 255.5475,
+          "duration": 2.1264166666666666
+        },
+        "6d27918afb35": {
+          "start": 257.75391666666667,
+          "duration": 2.9014166666666665
+        },
+        "7d70124c39dc": {
+          "start": 260.73533333333336,
+          "duration": 1.638625
+        },
+        "4fd6b808c3c8": {
+          "start": 262.45395833333333,
+          "duration": 1.649125
+        },
+        "dc0fb3084110": {
+          "start": 264.18308333333334,
+          "duration": 1.6362916666666667
+        },
+        "29f5a833658f": {
+          "start": 265.899375,
+          "duration": 2.127291666666667
+        },
+        "fa7459f53af6": {
+          "start": 268.1066666666667,
+          "duration": 2.4084583333333334
+        },
+        "046ccaed259e": {
+          "start": 270.595125,
+          "duration": 1.8180833333333333
+        },
+        "bb566c5f297c": {
+          "start": 272.4932083333333,
+          "duration": 2.7523333333333335
+        },
+        "5a11da5f137e": {
+          "start": 275.32554166666665,
+          "duration": 1.3102083333333334
+        },
+        "759431b9ae7a": {
+          "start": 276.71575,
+          "duration": 1.8266666666666667
+        },
+        "ae2a280b46a0": {
+          "start": 278.62241666666665,
+          "duration": 1.723375
+        },
+        "810d776b2fc8": {
+          "start": 280.42579166666667,
+          "duration": 1.3641666666666667
+        },
+        "640bc24df5bc": {
+          "start": 281.86995833333333,
+          "duration": 1.8624166666666666
+        },
+        "ebfa45a50a1d": {
+          "start": 283.812375,
+          "duration": 2.0640833333333335
+        },
+        "c2f780ffc976": {
+          "start": 285.95645833333333,
+          "duration": 2.156125
+        },
+        "c3381d744036": {
+          "start": 288.19258333333335,
+          "duration": 1.9527083333333333
         }
       }
     },
@@ -1641,6 +1749,114 @@
         "d53fb1a159a4": {
           "start": 259.66083333333336,
           "duration": 0.9331666666666667
+        },
+        "abf005d32499": {
+          "start": 260.674,
+          "duration": 2.606125
+        },
+        "dae08573998a": {
+          "start": 263.360125,
+          "duration": 1.8213333333333332
+        },
+        "04f4167188ef": {
+          "start": 265.26145833333334,
+          "duration": 1.9439166666666667
+        },
+        "a23cc250f9bf": {
+          "start": 267.285375,
+          "duration": 1.9091666666666667
+        },
+        "1b2b7ba425c3": {
+          "start": 269.27454166666666,
+          "duration": 1.3475833333333334
+        },
+        "5ab884417268": {
+          "start": 270.702125,
+          "duration": 1.795
+        },
+        "ea0106ba42c0": {
+          "start": 272.577125,
+          "duration": 1.46025
+        },
+        "038695deafd3": {
+          "start": 274.117375,
+          "duration": 1.8020833333333333
+        },
+        "5c5d7ec382f5": {
+          "start": 275.99945833333334,
+          "duration": 2.4871666666666665
+        },
+        "3ba3d01390cf": {
+          "start": 278.566625,
+          "duration": 2.781416666666667
+        },
+        "a3b612db5f1b": {
+          "start": 281.4280416666667,
+          "duration": 2.3139583333333333
+        },
+        "6d27918afb35": {
+          "start": 283.822,
+          "duration": 3.0874166666666665
+        },
+        "7d70124c39dc": {
+          "start": 286.98941666666667,
+          "duration": 1.881375
+        },
+        "4fd6b808c3c8": {
+          "start": 288.95079166666665,
+          "duration": 1.6064583333333333
+        },
+        "dc0fb3084110": {
+          "start": 290.63725,
+          "duration": 1.8387083333333334
+        },
+        "29f5a833658f": {
+          "start": 292.5559583333333,
+          "duration": 2.2096666666666667
+        },
+        "fa7459f53af6": {
+          "start": 294.845625,
+          "duration": 2.7165416666666666
+        },
+        "046ccaed259e": {
+          "start": 297.64216666666664,
+          "duration": 2.0087083333333333
+        },
+        "bb566c5f297c": {
+          "start": 299.730875,
+          "duration": 2.8895
+        },
+        "5a11da5f137e": {
+          "start": 302.700375,
+          "duration": 1.549
+        },
+        "759431b9ae7a": {
+          "start": 304.329375,
+          "duration": 2.092416666666667
+        },
+        "ae2a280b46a0": {
+          "start": 306.5017916666667,
+          "duration": 1.80475
+        },
+        "810d776b2fc8": {
+          "start": 308.3865416666667,
+          "duration": 1.5253333333333334
+        },
+        "640bc24df5bc": {
+          "start": 309.991875,
+          "duration": 1.893125
+        },
+        "ebfa45a50a1d": {
+          "start": 311.965,
+          "duration": 2.217125
+        },
+        "c2f780ffc976": {
+          "start": 314.262125,
+          "duration": 2.239625
+        },
+        "c3381d744036": {
+          "start": 316.58175,
+          "duration": 1.9710833333333333
         }
       }
     }
@@ -2660,6 +2876,141 @@
       "id": "d53fb1a159a4",
       "key": "one step out",
       "text": "One. Step out."
+    },
+    {
+      "id": "abf005d32499",
+      "key": "nice work bring both hands back to guard",
+      "text": "Nice work. Bring both hands back to guard."
+    },
+    {
+      "id": "dae08573998a",
+      "key": "take a breath keep your feet steady",
+      "text": "Take a breath. Keep your feet steady."
+    },
+    {
+      "id": "04f4167188ef",
+      "key": "you have time make each punch clean",
+      "text": "You have time. Make each punch clean."
+    },
+    {
+      "id": "a23cc250f9bf",
+      "key": "hands back to guard every time",
+      "text": "Hands back to guard. Every time."
+    },
+    {
+      "id": "1b2b7ba425c3",
+      "key": "breathe out plant your feet",
+      "text": "Breathe out. Plant your feet."
+    },
+    {
+      "id": "5ab884417268",
+      "key": "slow down and make that punch clean",
+      "text": "Slow down and make that punch clean."
+    },
+    {
+      "id": "ea0106ba42c0",
+      "key": "get those damn hands back up",
+      "text": "Get those damn hands back up!"
+    },
+    {
+      "id": "038695deafd3",
+      "key": "breathe quit holding your damn breath",
+      "text": "Breathe! Quit holding your damn breath!"
+    },
+    {
+      "id": "5c5d7ec382f5",
+      "key": "clean punches stop rushing the damn combo",
+      "text": "Clean punches! Stop rushing the damn combo!"
+    },
+    {
+      "id": "3ba3d01390cf",
+      "key": "good rhythm try a small angle after the combo",
+      "text": "Good rhythm. Try a small angle after the combo."
+    },
+    {
+      "id": "a3b612db5f1b",
+      "key": "stay loose let your hips start the cross",
+      "text": "Stay loose. Let your hips start the cross."
+    },
+    {
+      "id": "6d27918afb35",
+      "key": "nice work see if you can reset your stance a little sooner",
+      "text": "Nice work. See if you can reset your stance a little sooner."
+    },
+    {
+      "id": "7d70124c39dc",
+      "key": "change the angle as soon as you finish",
+      "text": "Change the angle as soon as you finish."
+    },
+    {
+      "id": "4fd6b808c3c8",
+      "key": "hips first keep the cross straight",
+      "text": "Hips first. Keep the cross straight."
+    },
+    {
+      "id": "dc0fb3084110",
+      "key": "reset your feet before the next call",
+      "text": "Reset your feet before the next call."
+    },
+    {
+      "id": "29f5a833658f",
+      "key": "finish the combo and get off that damn line",
+      "text": "Finish the combo and get off that damn line!"
+    },
+    {
+      "id": "fa7459f53af6",
+      "key": "turn those hips stop throwing with just your arms",
+      "text": "Turn those hips! Stop throwing with just your arms!"
+    },
+    {
+      "id": "046ccaed259e",
+      "key": "reset your damn feet before the next call",
+      "text": "Reset your damn feet before the next call!"
+    },
+    {
+      "id": "bb566c5f297c",
+      "key": "try changing rhythm between the setup and the finish",
+      "text": "Try changing rhythm between the setup and the finish."
+    },
+    {
+      "id": "5a11da5f137e",
+      "key": "let the feint sell the next shot",
+      "text": "Let the feint sell the next shot."
+    },
+    {
+      "id": "759431b9ae7a",
+      "key": "keep the exit tight after the last punch",
+      "text": "Keep the exit tight after the last punch."
+    },
+    {
+      "id": "ae2a280b46a0",
+      "key": "break the rhythm make the setup count",
+      "text": "Break the rhythm. Make the setup count."
+    },
+    {
+      "id": "810d776b2fc8",
+      "key": "sell the feint before you commit",
+      "text": "Sell the feint before you commit."
+    },
+    {
+      "id": "640bc24df5bc",
+      "key": "finish sharp take a balanced exit",
+      "text": "Finish sharp. Take a balanced exit."
+    },
+    {
+      "id": "ebfa45a50a1d",
+      "key": "change the damn rhythm make the setup count",
+      "text": "Change the damn rhythm! Make the setup count!"
+    },
+    {
+      "id": "c2f780ffc976",
+      "key": "sell the feint make it look like a damn punch",
+      "text": "Sell the feint! Make it look like a damn punch!"
+    },
+    {
+      "id": "c3381d744036",
+      "key": "sharp finish get your ass off the line",
+      "text": "Sharp finish! Get your ass off the line!"
     }
   ]
 }

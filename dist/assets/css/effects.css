@@ -71,7 +71,7 @@
     border: none;
     background: none;
     & button {
-      --sample: var(--red);
+      --sample: #ecf0f4;
       position: relative;
       overflow: hidden;
       padding: 8px 2px;
@@ -87,6 +87,9 @@
         ),
         #10101080;
     }
+    & [data-value='theme'] {
+      --sample: var(--red);
+    }
     & [data-value='gold'] {
       --sample: var(--gold);
     }
@@ -96,9 +99,9 @@
     & button::before {
       content: '';
       display: inline-block;
-      width: 10px;
-      height: 10px;
-      margin-right: 7px;
+      width: 8px;
+      height: 8px;
+      margin-right: 4px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 28%, white, var(--sample) 44%, #0009 140%);
       box-shadow: 0 1px 4px #0006;
@@ -136,8 +139,11 @@
       font-size: 11px;
       padding-inline: 1px;
     }
-    & [data-setting='effectStyle'] button::before {
-      margin-right: 4px;
+    & [data-setting='effectStyle'] button {
+      white-space: nowrap;
+      &::before {
+        display: none;
+      }
     }
   }
   & .glove-help {
@@ -181,8 +187,20 @@ body.enhanced-effects {
     #b3b4e9 91%,
     #cefaff
   );
-  --finish: var(--red);
-  --foil: var(--red);
+  --finish: #d6dde3;
+  --foil: #f9fbfd;
+  --reward-scale: 1.035;
+  --reward-tilt: 0deg;
+  --pip-lift: 1.1;
+  &[data-effect-motion='expressive'] {
+    --reward-scale: 1.135;
+    --reward-tilt: 5deg;
+    --pip-lift: 1.28;
+  }
+  &[data-effect-style='theme'] {
+    --finish: var(--red);
+    --foil: var(--red);
+  }
   --switch-fill: linear-gradient(125deg, var(--foil), var(--finish) 76%);
   --material: linear-gradient(150deg, #fff2, transparent 50%), var(--finish);
   --surface: linear-gradient(#ffffff24, transparent 50%, #0001), var(--material);
@@ -224,28 +242,6 @@ body.enhanced-effects {
   --lit-tint: color-mix(in srgb, var(--finish) 7%, transparent);
   --shine: color-mix(in srgb, var(--foil) 36%, white);
 
-  &.fx-header {
-    & .topbar::after {
-      content: '';
-      position: absolute;
-      inset: auto 0 -1px;
-      height: 1px;
-      pointer-events: none;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        var(--finish) 16%,
-        var(--lit-tint) 38%,
-        var(--lit-tint) 62%,
-        var(--foil) 84%,
-        transparent
-      );
-      opacity: 0.38;
-    }
-    & .topbar .mark img {
-      filter: drop-shadow(0 2px 3px var(--lit-glow));
-    }
-  }
   &.fx-controls {
     &
       .topbar
@@ -317,7 +313,7 @@ body.enhanced-effects {
     & .feature-primary,
     & #savePreset {
       --light: var(--fill, var(--red));
-      --halo: color-mix(in srgb, var(--light) 18%, transparent);
+      --halo: #ffffff10;
       background:
         linear-gradient(115deg, #fff3, transparent 21% 71%, #fff2),
         linear-gradient(to bottom, #fff3, transparent 43%, #0001 78%, #0002), var(--light);
@@ -331,7 +327,7 @@ body.enhanced-effects {
     & #start:not(.is-pause, .is-resume) .action-label {
       text-shadow: 0 2px 5px #0006;
     }
-    &:not([data-effect-style='theme']) {
+    &:is([data-effect-style='gold'], [data-effect-style='diamond']) {
       & :is(.setup-fold > summary, #totalTime, .collapse-indicator) {
         --red: var(--finish);
         --red-text: var(--lit-edge);
@@ -473,31 +469,6 @@ body.enhanced-effects:not(.high-contrast) {
         0 2px 4px #000,
         0 0 16px var(--aura);
     }
-    &:not(.compact-workout, .landscape-workout) #phase {
-      &::before,
-      &::after {
-        content: '';
-        position: absolute;
-        height: 0.56em;
-        top: 24%;
-        width: 0.69em;
-        right: calc(100% + 0.38em);
-        pointer-events: none;
-        transform: skewX(-19deg);
-        opacity: 0.58;
-        background: repeating-linear-gradient(90deg, var(--beam) 0 14%, transparent 14% 43%);
-      }
-      &::after {
-        left: calc(100% + 0.26em);
-        scale: -1 1;
-      }
-    }
-    @media (max-height: 540px) {
-      &.circle-workout #phase::before,
-      &.circle-workout #phase::after {
-        display: none;
-      }
-    }
   }
   &.fx-clock .workout .dial #timer {
     text-shadow:
@@ -553,7 +524,6 @@ body.enhanced-effects:not(.high-contrast) {
     /* The ready screen gets a short preview. Only a visible, running workout loops. */
     &:not(.high-contrast) .stage:is([data-lighting='preview'], [data-lighting='live']) {
       --cycles: 3;
-      --speed: 1;
       --travel: clamp(80px, 20dvh, 235px);
       &[data-lighting='live'] {
         --cycles: infinite;
@@ -573,7 +543,7 @@ body.enhanced-effects:not(.high-contrast) {
           0 0 7px 1px var(--aura);
         opacity: 0;
         animation-name: cw-rise;
-        animation-duration: calc(var(--flight) * var(--speed));
+        animation-duration: var(--flight);
         animation-iteration-count: var(--cycles);
         animation-timing-function: linear;
         &:nth-child(3n) {
@@ -597,10 +567,6 @@ body.enhanced-effects:not(.high-contrast) {
     }
     &[data-effect-motion='subtle'] .ring-lights i:nth-child(n + 15) {
       display: none;
-    }
-    &[data-effect-motion='vivid']:not(.high-contrast) .stage[data-lighting] {
-      --speed: 0.74;
-      --travel: clamp(106px, 28dvh, 320px);
     }
     &[data-effect-style='diamond'] .stage .ring-lights i:nth-child(3n + 1)::before {
       rotate: 45deg;
@@ -995,12 +961,6 @@ body.fx-flames:not(.high-contrast) {
       animation-duration: 1.08s;
       animation-direction: alternate-reverse;
     }
-    &[data-effect-motion='vivid'] .round-fire::before {
-      animation-duration: 0.73s;
-    }
-    &[data-effect-motion='vivid'] .round-fire::after {
-      animation-duration: 0.52s;
-    }
     & :is(.stage[data-lighting='live'], #effectOptions[open]) .round-fire::before,
     & :is(.stage[data-lighting='live'], #effectOptions[open]) .round-fire::after {
       animation-play-state: running;
@@ -1029,12 +989,16 @@ body.fx-flames:not(.high-contrast) {
 .chalk-dust,
 #previewAward,
 .finish-medal,
+.finish-rounds,
 .round-award {
   display: none;
 }
 body.enhanced-effects:not(.high-contrast) {
   --steel: linear-gradient(114deg, #9da6b0, #faffff 22%, #b3bec8 46%, #f9fbff 76%, #acb6be);
   --prize: var(--steel);
+  &[data-effect-style='theme'] {
+    --prize: linear-gradient(114deg, var(--finish), var(--shine) 57%, var(--finish));
+  }
   &[data-effect-style='gold'] {
     --prize: var(--brass);
   }
@@ -1112,7 +1076,7 @@ body.enhanced-effects:not(.high-contrast) {
           28px 22px 1px 0.3px #ffffff65,
           -23px -27px 0 -0.2px #fff8;
         opacity: 0;
-        animation: cw-dust calc(var(--flight) * var(--speed, 1)) ease-in-out var(--cycles, infinite);
+        animation: cw-dust var(--flight) ease-in-out var(--cycles, infinite);
         &:nth-child(3n) {
           width: 2.4px;
           height: 2.4px;
@@ -1169,7 +1133,7 @@ body.enhanced-effects:not(.high-contrast) {
 }
 @keyframes cw-earned {
   30% {
-    scale: 1.02 1.16;
+    scale: 1.02 var(--pip-lift);
     box-shadow:
       0 0 0 1px #ddffeb,
       0 0 12px #93ffc588;
@@ -1309,11 +1273,11 @@ body.enhanced-effects:not(.high-contrast) {
 }
 @keyframes cw-seal {
   from {
-    transform: scale(0.3) rotate(-12deg);
+    transform: scale(0.85) rotate(calc(-1 * var(--reward-tilt)));
     opacity: 0;
   }
   62% {
-    transform: scale(1.14) rotate(3deg);
+    transform: scale(var(--reward-scale)) rotate(var(--reward-tilt));
     opacity: 1;
   }
   to {
@@ -1323,6 +1287,27 @@ body.enhanced-effects:not(.high-contrast) {
 
 /* A polished glove and three engraved stripes on either side of the final score. */
 body.fx-awards:not(.high-contrast) #completionDialog.earned-finish {
+  & .finish-rounds:not(:empty) {
+    display: flex;
+    width: min(178px, 72%);
+    gap: clamp(1px, 0.65vw, 4px);
+    height: 5px;
+    margin: 14px auto 0;
+    & > span {
+      position: relative;
+      flex: 1;
+      border-radius: 99px;
+      overflow: hidden;
+      background: #ffffff22;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--prize);
+        transform-origin: left;
+      }
+    }
+  }
   & .finish-medal {
     position: relative;
     display: flex;
@@ -1402,6 +1387,9 @@ body.fx-awards:not(.high-contrast) #completionDialog.earned-finish {
 @media (prefers-reduced-motion: no-preference) {
   body.fx-awards:not([data-effect-motion='still'], .high-contrast)
     #completionDialog.earned-finish[open] {
+    & .finish-rounds > span::after {
+      animation: cw-recap-fill 290ms var(--delay) ease-out backwards;
+    }
     & .medal-ring {
       animation: cw-medal 810ms 100ms cubic-bezier(0.24, 0.7, 0.16, 1) backwards;
     }
@@ -1412,7 +1400,7 @@ body.fx-awards:not(.high-contrast) #completionDialog.earned-finish {
     & .finish-medal::after {
       animation: cw-wings 480ms 570ms backwards;
     }
-    & .medal-face::after {
+    body[data-effect-motion='expressive'] & .medal-face::after {
       content: '';
       position: absolute;
       width: 3px;
@@ -1432,6 +1420,9 @@ body.fx-awards:not(.high-contrast) #completionDialog.earned-finish {
       opacity: 0;
       animation: cw-chalk 830ms 630ms ease-out;
     }
+    & .medal-face {
+      animation: cw-finish-impact 560ms 590ms both;
+    }
     & #completionStats > div {
       animation: cw-result 370ms 590ms backwards;
       &:nth-child(2) {
@@ -1448,7 +1439,7 @@ body.fx-awards:not(.high-contrast) #completionDialog.earned-finish {
   /* A broad reflection across the rim, once at the transition. No orbiting point. */
   @supports (mask-composite: exclude) {
     body.fx-edges:not([data-effect-motion='still'], .high-contrast) {
-      & .stage:is([data-lighting='preview'], [data-lighting='live']) #start::after,
+      & .stage[data-lighting='live'] #start::after,
       & .effect-preview::after,
       & .round-award::after,
       & #completionDialog.earned-finish[open] #completionStats > div::after {
@@ -1472,7 +1463,7 @@ body.fx-awards:not(.high-contrast) #completionDialog.earned-finish {
           linear-gradient(#000 0 0);
         mask-composite: exclude;
         opacity: 0;
-        animation: cw-rim 1.48s 180ms ease-in-out;
+        animation: cw-rim 940ms 180ms ease-in-out;
       }
       & .round-award::after {
         animation-delay: 590ms;
@@ -1492,7 +1483,7 @@ body.fx-awards:not(.high-contrast) #completionDialog.earned-finish {
   }
   40%,
   60% {
-    opacity: 0.88;
+    opacity: 0.56;
   }
   100% {
     background-position: 0 0;
@@ -1525,4 +1516,94 @@ body.fx-awards:not(.high-contrast) #completionDialog.earned-finish {
     opacity: 0;
     transform: translateY(7px) scale(0.96);
   }
+}
+
+@keyframes cw-recap-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes cw-finish-impact {
+  30% {
+    transform: scale(var(--reward-scale)) rotate(var(--reward-tilt));
+  }
+  60% {
+    transform: scale(0.99) rotate(calc(var(--reward-tilt) * -0.4));
+  }
+}
+
+#coachingDialog .advanced-coach {
+  border-top: 1px solid var(--line);
+}
+#advancedCoachControls {
+  border: 1px solid var(--line);
+  background: linear-gradient(140deg, #ffffff0a, transparent 65%);
+  border-radius: 13px;
+  padding: 10px 13px;
+  margin-bottom: 6px;
+  & .feature-note {
+    margin: 0 0 9px;
+    font-size: 12px;
+  }
+}
+.coach-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 10px;
+  align-items: center;
+  padding: 6px 0 9px;
+  & label {
+    font-weight: 720;
+    font-size: 13px;
+  }
+  & output {
+    color: var(--red-text);
+    font-weight: 720;
+    font-size: 12px;
+  }
+  & input {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+    accent-color: var(--red);
+    min-height: 28px;
+  }
+  & > div {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11px;
+  }
+}
+#previewCoach {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  margin-top: 3px;
+  & .ui-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+#coachLanguageWarning {
+  width: min(390px, calc(100vw - 24px));
+  & .feature-actions {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+  }
+  @media (max-width: 360px) {
+    & h2 {
+      font-size: 19px;
+    }
+    & .feature-actions button {
+      font-size: 13px;
+      padding-inline: 8px;
+    }
+  }
+}
+#coachingDialog .advanced-coach[hidden],
+#advancedCoachControls[hidden] {
+  display: none;
 }

@@ -18,6 +18,10 @@ line changes:
 6. Increment the script versions in `dist/index.html`, the enhancement version in
    `dist/assets/js/bootstrap.js`, and the cache version in `dist/sw.js` before publishing.
 
+For an offline generation run, set `CORNERWORK_VOICE_MODEL` to a local copy of the same ONNX
+model. When appending lines to the existing model and voices, `CORNERWORK_EXISTING_VOICES`
+can point to a separate copy of the previous manifest and sprites to reuse unchanged recordings.
+
 If a bundled voice cannot resolve a line, Cornerwork deliberately falls back to the selected device
 voice instead of dropping the instruction.
 
