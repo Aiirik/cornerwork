@@ -753,7 +753,7 @@ body.enhanced-effects:not(.high-contrast) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 18px;
     border-top: 1px solid var(--line);
-    padding-block: 7px 4px;
+    padding-block: 6px 2px;
   }
   & h3,
   & small,
@@ -777,7 +777,7 @@ body.enhanced-effects:not(.high-contrast) {
   & label {
     display: flex;
     align-items: center;
-    min-height: 35px;
+    min-height: 32px;
     flex: 1;
     cursor: pointer;
     font-size: 13px;
@@ -795,7 +795,7 @@ body.enhanced-effects:not(.high-contrast) {
     &::before {
       content: '';
       position: absolute;
-      inset: -7px -2px;
+      inset: -5px -2px;
     }
     padding: 3px;
     & i {
@@ -847,7 +847,7 @@ body[data-effect-style='theme'] #effectOptions #effectsDone {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 15px;
+  gap: 13px;
   border-radius: 14px;
   padding: 10px 12px 10px;
   margin-bottom: 8px;
@@ -1022,5 +1022,507 @@ body.fx-flames:not(.high-contrast) {
   }
   100% {
     transform: translateX(8px) skewX(-6deg) scaleY(0.86);
+  }
+}
+
+/* Chalk catches the overhead lights. Use small fixed groups instead of a canvas loop. */
+.chalk-dust,
+#previewAward,
+.finish-medal,
+.round-award {
+  display: none;
+}
+body.enhanced-effects:not(.high-contrast) {
+  --steel: linear-gradient(114deg, #9da6b0, #faffff 22%, #b3bec8 46%, #f9fbff 76%, #acb6be);
+  --prize: var(--steel);
+  &[data-effect-style='gold'] {
+    --prize: var(--brass);
+  }
+  &[data-effect-style='diamond'] {
+    --prize: var(--crystal);
+  }
+  &.fx-awards[data-phase='rest']:not(.compact-workout, .landscape-workout) .workout-display {
+    position: relative;
+  }
+  &.fx-fill #timeline .round-pip.current {
+    position: relative;
+    background: linear-gradient(180deg, #494a4c, #27282b);
+    box-shadow:
+      inset 0 0 0 1px #ffffff69,
+      0 2px 5px #0005;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 78%, #fff9), var(--phase-fill);
+      transform-origin: left;
+      transform: scaleX(var(--earned, 0));
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1px #ffffff70;
+      pointer-events: none;
+    }
+    & .round-focus-label {
+      position: relative;
+      color: #fff;
+      text-shadow: 0 1px 3px #000;
+    }
+  }
+  /* A shallow fill leaves space for focus and Endless labels. */
+  &.fx-fill #timeline:has(.round-focus-full:not(:empty), .endless-level-marker) .round-pip.current {
+    background: linear-gradient(145deg, #343537, #141415);
+    &::before {
+      top: auto;
+      height: 4px;
+    }
+  }
+  &.fx-fill #timeline .round-pip.done {
+    background: linear-gradient(120deg, #53d386, #a6f7c6 60%, #62df96);
+    & .round-focus-label {
+      color: #091b12;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.enhanced-effects:not([data-effect-motion='still'], .high-contrast) {
+    &.fx-dust
+      :is(.stage[data-lighting='live'], .stage[data-lighting='preview'], #effectOptions[open])
+      .chalk-dust {
+      display: block;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      pointer-events: none;
+      mask-image: linear-gradient(180deg, #fff 8%, #ffffff99 45%, transparent 92%);
+      & span {
+        position: absolute;
+        border-radius: 50%;
+        width: 1.6px;
+        height: 1.6px;
+        background: #fff;
+        box-shadow:
+          0 0 3px #fff9,
+          -16px 18px 0 -0.3px #fff9,
+          19px -13px 0.6px #d0dcffbb,
+          28px 22px 1px 0.3px #ffffff65,
+          -23px -27px 0 -0.2px #fff8;
+        opacity: 0;
+        animation: cw-dust calc(var(--flight) * var(--speed, 1)) ease-in-out var(--cycles, infinite);
+        &:nth-child(3n) {
+          width: 2.4px;
+          height: 2.4px;
+          filter: blur(0.55px);
+        }
+        &:nth-child(even) {
+          animation-direction: reverse;
+        }
+      }
+    }
+    &.fx-dust[data-effect-motion='subtle'] .stage .chalk-dust span:nth-child(n + 16),
+    &.fx-dust #effectOptions[open] .chalk-dust span:nth-child(n + 9) {
+      display: none;
+    }
+    &.fx-dust .stage[data-lighting='preview'] .chalk-dust {
+      --cycles: 1;
+    }
+    &.fx-fill .stage[data-lighting='live'] #timeline .round-pip.current::before {
+      transition: transform 760ms linear;
+    }
+    &.fx-fill #timeline .round-pip.just-earned {
+      position: relative;
+      animation: cw-earned 880ms ease-out;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(105deg, transparent 20%, #fff9, transparent 80%);
+        animation: cw-wipe 780ms ease-out both;
+      }
+    }
+  }
+}
+@keyframes cw-dust {
+  0% {
+    transform: translate(0, 24px) scale(0.6);
+  }
+  23% {
+    opacity: 0.34;
+  }
+  40% {
+    opacity: 0.75;
+  }
+  56% {
+    transform: translate(var(--drift), -9px);
+    opacity: 0.22;
+  }
+  70% {
+    opacity: 0.56;
+  }
+  100% {
+    transform: translate(calc(var(--drift) * 0.35), -46px) scale(0.65);
+  }
+}
+@keyframes cw-earned {
+  30% {
+    scale: 1.02 1.16;
+    box-shadow:
+      0 0 0 1px #ddffeb,
+      0 0 12px #93ffc588;
+  }
+}
+@keyframes cw-wipe {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Use only the gap below the stats, without displacing workout controls. */
+@media (prefers-reduced-motion: no-preference) {
+  body.fx-awards:not([data-effect-motion='still'], .high-contrast) {
+    & #previewAward {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 6px 8px;
+      min-height: 31px;
+      border-radius: 12px;
+      font:
+        650 11px/1 system-ui,
+        sans-serif;
+      color: #eee;
+      background: #ffffff0f;
+      border: 1px solid #ffffff30;
+      & .ui-icon {
+        width: 12px;
+        height: 12px;
+      }
+      @media (max-width: 350px) {
+        font-size: 0;
+        width: 33px;
+        justify-content: center;
+        gap: 0;
+      }
+    }
+    & .effect-preview:has(.round-award) > :is(span, .preview-track, #previewAward) {
+      opacity: 0;
+      pointer-events: none;
+    }
+    & .round-award:not([hidden]) {
+      position: absolute;
+      bottom: 0;
+      inset-inline: 0;
+      margin-inline: auto;
+      width: min(270px, 94%);
+      height: 44px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-rows: 1fr 5px;
+      gap: 4px 10px;
+      align-items: center;
+      padding: 6px 14px 9px 9px;
+      border: 1px solid #e1efff3d;
+      border-radius: 14px;
+      background: linear-gradient(118deg, #32363af2, #131416ec 43%, #222326e6);
+      box-shadow:
+        var(--edge),
+        0 5px 14px #0006;
+      color: #fff;
+      pointer-events: none;
+      font:
+        700 15px/1 Barlow,
+        sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      animation: cw-award 2.9s 340ms both;
+      &.snug {
+        height: 38px;
+        padding-block: 4px 7px;
+      }
+      & .ui-icon {
+        grid-row: span 2;
+        width: 27px;
+        height: 27px;
+        border-radius: 50%;
+        padding: 5px;
+        background: var(--prize);
+        color: #121317;
+        animation: cw-seal 480ms 620ms both;
+      }
+    }
+    & .award-count {
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      color: #dce0e5;
+    }
+    & .award-rail {
+      grid-column: 2/-1;
+      height: 100%;
+      border-radius: 99px;
+      background: #ffffff23;
+      overflow: hidden;
+      &::after {
+        content: '';
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--prize);
+        transform-origin: left;
+        animation: cw-credit 830ms 660ms cubic-bezier(0.22, 0.83, 0.22, 1) both;
+      }
+    }
+    & .effect-preview .round-award {
+      bottom: calc(50% - 22px);
+      animation-delay: 0s;
+    }
+  }
+}
+@keyframes cw-award {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+  11%,
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cw-credit {
+  from {
+    transform: scaleX(var(--before));
+  }
+  to {
+    transform: scaleX(var(--after));
+  }
+}
+@keyframes cw-seal {
+  from {
+    transform: scale(0.3) rotate(-12deg);
+    opacity: 0;
+  }
+  62% {
+    transform: scale(1.14) rotate(3deg);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* A polished glove and three engraved stripes on either side of the final score. */
+body.fx-awards:not(.high-contrast) #completionDialog.earned-finish {
+  & .finish-medal {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 14px;
+    gap: 7px;
+    width: min(100%, 300px);
+    &::before,
+    &::after {
+      content: '';
+      width: 25%;
+      height: 28px;
+      background: var(--prize);
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% 21%,
+        13% 21%,
+        25% 39%,
+        100% 39%,
+        100% 60%,
+        38% 60%,
+        50% 78%,
+        100% 78%,
+        100% 100%,
+        64% 100%
+      );
+      mask-image: linear-gradient(to right, #0004, #000);
+    }
+    &::after {
+      scale: -1 1;
+    }
+  }
+  & .medal-face {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: var(--prize);
+    box-shadow:
+      inset 0 1px 0 #fffa,
+      0 4px 16px #0007;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border-radius: inherit;
+      background: linear-gradient(138deg, #53585f, #141518 44%, #33363b 90%);
+      box-shadow:
+        inset 0 2px 4px #000a,
+        0 1px 1px #fff6;
+    }
+    & .ui-icon {
+      position: relative;
+      width: 37px;
+      height: 37px;
+      color: #f5f8ff;
+      rotate: -12deg;
+    }
+  }
+  & .medal-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    rotate: -90deg;
+    stroke: #212329;
+    stroke-width: 6;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    fill: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.fx-awards:not([data-effect-motion='still'], .high-contrast)
+    #completionDialog.earned-finish[open] {
+    & .medal-ring {
+      animation: cw-medal 810ms 100ms cubic-bezier(0.24, 0.7, 0.16, 1) backwards;
+    }
+    & .medal-face .ui-icon {
+      animation: cw-seal 540ms 380ms both;
+    }
+    & .finish-medal::before,
+    & .finish-medal::after {
+      animation: cw-wings 480ms 570ms backwards;
+    }
+    & .medal-face::after {
+      content: '';
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      box-shadow:
+        -53px -17px white,
+        -37px -29px #fffc,
+        52px -25px white,
+        36px -35px #fffc,
+        66px 9px #fffc,
+        -55px 22px #fffc,
+        40px 27px white,
+        -72px -5px #fff9,
+        82px -13px #fff9,
+        -35px 32px #fff9;
+      opacity: 0;
+      animation: cw-chalk 830ms 630ms ease-out;
+    }
+    & #completionStats > div {
+      animation: cw-result 370ms 590ms backwards;
+      &:nth-child(2) {
+        animation-delay: 700ms;
+      }
+      &:nth-child(3) {
+        animation-delay: 810ms;
+      }
+      &:nth-child(4) {
+        animation-delay: 920ms;
+      }
+    }
+  }
+  /* A broad reflection across the rim, once at the transition. No orbiting point. */
+  @supports (mask-composite: exclude) {
+    body.fx-edges:not([data-effect-motion='still'], .high-contrast) {
+      & .stage:is([data-lighting='preview'], [data-lighting='live']) #start::after,
+      & .effect-preview::after,
+      & .round-award::after,
+      & #completionDialog.earned-finish[open] #completionStats > div::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.5px;
+        pointer-events: none;
+        background: linear-gradient(
+            112deg,
+            transparent 30%,
+            #e3eeff8c 43%,
+            white 50%,
+            #e3eeff6b 56%,
+            transparent 70%
+          )
+          100% 0 / 320% 100%;
+        mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        mask-composite: exclude;
+        opacity: 0;
+        animation: cw-rim 1.48s 180ms ease-in-out;
+      }
+      & .round-award::after {
+        animation-delay: 590ms;
+      }
+      & #completionStats > div {
+        position: relative;
+        &::after {
+          animation-delay: 850ms;
+        }
+      }
+    }
+  }
+}
+@keyframes cw-rim {
+  0% {
+    background-position: 100% 0;
+  }
+  40%,
+  60% {
+    opacity: 0.88;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes cw-medal {
+  from {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes cw-wings {
+  from {
+    transform: translateX(42%) scaleX(0.15);
+    opacity: 0;
+  }
+}
+@keyframes cw-chalk {
+  from {
+    transform: scale(0.56);
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6) translateY(-3px);
+  }
+}
+@keyframes cw-result {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.96);
   }
 }

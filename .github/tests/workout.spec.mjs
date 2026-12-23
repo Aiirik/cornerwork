@@ -116,6 +116,69 @@ test.describe('phone controls', () => {
     }
   };
 
+  test('round rewards follow timed credit and a full workout earns the glove', async ({ page }) => {
+    await configure(page, { warmupTime: 0, roundTime: 10, restTime: 8, rounds: 2 });
+    await openDisplay(page);
+    await page.locator('#enhancedEffects').tap();
+    await page.locator('#openEffects').tap();
+    await page.locator('#previewAward').tap();
+    await expect(page.locator('.effect-preview .award-count')).toHaveText('2 / 6');
+    expect(await state(page)).toMatchObject({ phase: 'ready', completedRounds: 0 });
+    await page.locator('#effectsDone').tap();
+    await page.locator('#closePreferences').tap();
+    const award = page.locator('#stage .round-award');
+    const dust = page.locator('#stage .chalk-dust');
+    const finishRound = async () => {
+      await page.clock.fastForward(1500);
+      await page.clock.fastForward(10000);
+      await page.clock.fastForward(80);
+    };
+    await page.locator('#start').tap();
+    await expect(dust).toBeVisible();
+    await page.clock.fastForward(1500);
+    await page.clock.fastForward(5000);
+    await expect(page.locator('#timeline .round-pip.current')).toHaveCSS('--earned', '0.5');
+    await page.locator('#start').tap();
+    await expect(dust).toBeHidden();
+    await page.locator('#start').tap();
+    await page.clock.fastForward(3000);
+    await page.clock.fastForward(5000);
+    await page.clock.fastForward(80);
+    await expect(award.locator('.award-count')).toHaveText('1 / 2');
+    await expect(award).toBeVisible();
+    await page.locator('#restart').tap();
+    await finishRound();
+    expect(await state(page)).toMatchObject({ phase: 'rest', completedRounds: 1 });
+    await expect(award).toHaveCount(0);
+    await page.locator('#skip').tap();
+    await finishRound();
+    await expect(page.locator('#completionDialog .finish-medal')).toBeVisible();
+    expect(await state(page)).toMatchObject({
+      phase: 'complete',
+      completedRounds: 2,
+      workSeconds: 30,
+    });
+  });
+
+  test('skips and partial workouts never award a round or medal', async ({ page }) => {
+    await configure(page, { warmupTime: 0, roundTime: 10, restTime: 8, rounds: 2 });
+    await openDisplay(page);
+    await page.locator('#enhancedEffects').tap();
+    await page.locator('#closePreferences').tap();
+    await page.locator('#start').tap();
+    await page.clock.fastForward(1500);
+    await page.clock.fastForward(3000);
+    await page.locator('#skip').tap();
+    expect(await state(page)).toMatchObject({ phase: 'rest', completedRounds: 0 });
+    await expect(page.locator('#stage .round-award, #timeline .just-earned')).toHaveCount(0);
+    await page.locator('#start').tap();
+    await page.locator('#finishEarly').tap();
+    await page.locator('#confirmFinish').tap();
+    await expect(page.locator('#completionDialog')).toBeVisible();
+    await expect(page.locator('.finish-medal')).toBeHidden();
+    expect(await state(page)).toMatchObject({ phase: 'complete', workSeconds: 3 });
+  });
+
   test('Big clock flames build across the elapsed bar and follow pause and rest', async ({
     page,
   }) => {
@@ -214,6 +277,7 @@ test.describe('phone controls', () => {
     await choice('Gold').tap();
     await choice('Still').tap();
     await expect(options.locator('.bar-shimmer')).toBeHidden();
+    await expect(options.locator('#previewAward')).toBeHidden();
     await choice('Done').tap();
     await page.locator('#closePreferences').tap();
     await page.locator('#start').tap();
@@ -230,10 +294,12 @@ test.describe('phone controls', () => {
     expect(subtle).toBeLessThan(vivid);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await particles()).toBe(0);
+    await expect(lights.locator('.chalk-dust')).toBeHidden();
     await expect(lights).toBeVisible();
     await openDisplay(page);
     await gear.tap();
     await expect(options.getByRole('group', { name: 'Motion' })).toBeHidden();
+    await expect(options.locator('#previewAward')).toBeHidden();
     await expect(options.locator('.bar-shimmer')).toBeHidden();
     await choice('Reset effects').tap();
     await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'true');

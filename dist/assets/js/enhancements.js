@@ -2292,6 +2292,14 @@
       'completionDialog',
       'Workout Complete',
       `<div class="completion-hero">
+          <div class="finish-medal" aria-hidden="true">
+            <div class="medal-face">
+              <svg class="medal-ring" viewBox="0 0 72 72">
+                <circle cx="36" cy="36" r="33" pathLength="1" />
+              </svg>
+              ${uiIcon('glove')}
+            </div>
+          </div>
           <div id="completionName"></div>
           <strong id="completionTime"></strong>
           <div id="completionStreak"></div>
@@ -3606,6 +3614,10 @@
       completion.querySelector('#completionSave').hidden = completionShare.hidden =
         endlessCompletion;
       const recorded = detail.workSeconds > 0;
+      completion.classList.toggle(
+        'earned-finish',
+        recorded && !detail.partial && detail.rounds > 0,
+      );
       const active = readSession('cornerwork-active-program');
       if (recorded) saveReplay(api.addWorkoutHistory(detail), active);
       if (active && !endlessCompletion && !detail.partial && recorded) {
