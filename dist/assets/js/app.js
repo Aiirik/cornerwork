@@ -515,6 +515,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     recoveryInstructions: false,
     guidedBeginner: false,
     highContrast: false,
+    enhancedEffects: false,
     endlessMode: false,
     endlessWarmup: 30,
     endlessDifficulty: 'basic',
@@ -1167,6 +1168,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'calloutSize',
       'statsSize',
       'highContrast',
+      'enhancedEffects',
       'background',
       'gloveMode',
       'resumeCountdown',
@@ -2182,6 +2184,21 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function notifyEndlessUpdate() {
     if (settings.endlessMode) window.dispatchEvent(new Event('cornerwork-endless-update'));
   }
+  // Animate the whole callout together so the text fitter still sees the same proportions.
+  function emphasizeCallout() {
+    if (
+      !settings.enhancedEffects ||
+      settings.highContrast ||
+      !comboVisible ||
+      document.hidden ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    $('.combo-wrap').animate?.([{ scale: '0.94' }, { scale: '1' }], {
+      duration: 210,
+      easing: 'cubic-bezier(.2,.8,.25,1)',
+    });
+  }
   function callCombo(combo, options) {
     comboTotal++;
     moveTotal += combo.length;
@@ -2189,6 +2206,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $('#comboTotal').textContent = comboTotal;
     $('#moveTotal').textContent = moveTotal;
     notifyEndlessUpdate();
+    emphasizeCallout();
     sayCombo(combo, options);
   }
   function endlessMovePoints(move) {
@@ -2423,6 +2441,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   function announceFocusedAssignment() {
     if (!focusedAssignment || !running || phase !== 'work') return;
+    emphasizeCallout();
     comboTotal++;
     const assignmentMoves = Math.max(1, +focusedAssignment.moves || 1);
     moveTotal += assignmentMoves;
@@ -3253,6 +3272,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     }
     document.body.dataset.phase = phase;
     document.body.classList.toggle('high-contrast', !!settings.highContrast);
+    document.body.classList.toggle('enhanced-effects', !!settings.enhancedEffects);
     document.body.classList.toggle('white-outline-text', !!settings.whiteOutlineText);
     document.body.classList.toggle('show-fullscreen-button', !!settings.showFullscreen);
     syncWorkoutLayout();
@@ -4354,6 +4374,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     ['shortcutLabels', settings.shortcutLabels],
     ['sidebarShortcutToggle', settings.sidebarShortcuts],
     ['showFullscreen', settings.showFullscreen],
+    ['enhancedEffects', settings.enhancedEffects],
     ['autoLayout', settings.autoLayout],
     ['panelAutoClose', settings.panelAutoClose],
     ['gloveMode', settings.gloveMode],
@@ -4921,6 +4942,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         if (b.id === 'showTimeLeft') settings.showTimeLeft = on;
         if (b.id === 'shortcutLabels') settings.shortcutLabels = on;
         if (b.id === 'showFullscreen') settings.showFullscreen = on;
+        if (b.id === 'enhancedEffects') settings.enhancedEffects = on;
         if (b.id === 'autoLayout') settings.autoLayout = on;
         if (b.id === 'panelAutoClose') {
           settings.panelAutoClose = on;
@@ -5349,6 +5371,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       ['shortcutLabels', settings.shortcutLabels],
       ['sidebarShortcutToggle', settings.sidebarShortcuts],
       ['showFullscreen', settings.showFullscreen],
+      ['enhancedEffects', settings.enhancedEffects],
       ['autoLayout', settings.autoLayout],
       ['gloveMode', settings.gloveMode],
       ['compactRoundLabels', settings.compactRoundLabels],

@@ -70,6 +70,7 @@
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
     <link rel="stylesheet" href="assets/css/training.css?v=14" />
+    <link rel="stylesheet" href="assets/css/effects.css?v=1" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -579,6 +580,7 @@
         </div>
       </aside>
       <section class="stage" id="stage">
+        <div class="ring-lights" aria-hidden="true"></div>
         <button type="button" id="resumeCue" hidden>
           <span>Get ready</span>
           <strong id="resumeCount" aria-live="polite"></strong>
@@ -882,6 +884,24 @@
               <i class="backdrop-sample" data-scene="arena" aria-hidden="true"></i
               ><span>Arena</span>
               <i class="background-chevron" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="setting-row" id="effectsRow">
+            <label for="enhancedEffects">
+              Enhanced effects
+              <small class="glove-help" id="effectsHint"
+                >Glowing edges and animated highlights</small
+              >
+            </label>
+            <button
+              type="button"
+              class="switch"
+              id="enhancedEffects"
+              aria-label="Enhanced effects"
+              aria-describedby="effectsHint"
+              aria-pressed="false"
+            >
+              <i></i>
             </button>
           </div>
           <div class="setting-row layout-setting-row" id="mainLayoutRow">
@@ -1682,8 +1702,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=272"></script>
+    <script type="module" src="assets/js/app.js?v=273"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=279" defer></script>
+    <script src="assets/js/bootstrap.js?v=280" defer></script>
   </body>
 </html>
