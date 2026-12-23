@@ -69,8 +69,8 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
-    <link rel="stylesheet" href="assets/css/training.css?v=16" />
-    <link rel="stylesheet" href="assets/css/effects.css?v=8" />
+    <link rel="stylesheet" href="assets/css/training.css?v=17" />
+    <link rel="stylesheet" href="assets/css/effects.css?v=9" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -831,6 +831,7 @@
           </div>
           <small class="glove-help">Reduce Motion is on. Only the lighting will change.</small>
 
+          <p class="effect-demo-hint">Tap the play icon beside an effect to see it on its own.</p>
           <div id="effectLayers"></div>
           <div class="setting-row fire-level">
             <label for="fireHeight">Flame height</label>
@@ -842,6 +843,27 @@
             <button type="button" class="feature-primary" id="effectsDone">Done</button>
           </footer>
         </div>
+      </div>
+    </dialog>
+    <dialog
+      class="feature-dialog"
+      id="effectDemo"
+      aria-labelledby="effectDemoTitle"
+      aria-describedby="effectDemoDescription"
+    >
+      <div class="feature-shell">
+        <header class="feature-head">
+          <h2 id="effectDemoTitle">Preview</h2>
+          <button
+            type="button"
+            class="feature-close"
+            id="closeEffectDemo"
+            aria-label="Close preview"
+          ></button>
+        </header>
+        <div class="effect-demo-scene" aria-hidden="true"></div>
+        <p id="effectDemoDescription"></p>
+        <button type="button" class="back-btn" id="replayEffectDemo">Replay</button>
       </div>
     </dialog>
     <section class="settings-page" id="settingsPage" aria-hidden="true">
@@ -1135,6 +1157,12 @@
           </div>
           <div class="setting-row">
             <label for="showTimerBar">Show timer progress bar</label>
+            <button
+              type="button"
+              class="effect-demo-button"
+              id="previewTimerBar"
+              aria-label="Preview timer progress bar"
+            ></button>
             <button class="switch on" id="showTimerBar" type="button" aria-pressed="true">
               <i></i>
             </button>
@@ -1578,8 +1606,12 @@
             <button class="help settings-help" aria-label="About training aids">?</button>
             <div class="settings-tip" role="tooltip">
               <span
-                >Resume countdown gives you time to get back in position. Extra rest adds time to
-                the current break only.</span
+                >Resume countdown runs before the clock starts again. With 3 seconds selected, tap
+                Resume and get back in position while it counts 3, 2, 1.</span
+              >
+              <span
+                >The extra rest button appears above the round markers during running and paused
+                breaks. With 15 seconds selected, it takes a break from 0:10 to 0:25.</span
               >
               <span
                 >Five soft tones count down the end of each rest. They follow the workout
@@ -1620,8 +1652,14 @@
               <i></i>
             </button>
           </div>
-          <div class="setting-row">
+          <div class="setting-row extra-rest-setting">
             <label for="extraRestToggle">Extra rest button</label>
+            <button
+              type="button"
+              class="effect-demo-button"
+              id="previewExtraRest"
+              aria-label="Preview extra rest button"
+            ></button>
             <div class="aid-duration">
               <select id="extraRestSeconds" aria-label="Extra rest button duration">
                 <option value="5">5 sec</option>
@@ -1642,9 +1680,13 @@
               data-aid="extraRest"
               id="extraRestToggle"
               aria-pressed="true"
+              aria-describedby="extraRestHint"
             >
               <i></i>
             </button>
+            <small class="glove-help" id="extraRestHint"
+              >Above the round markers during rest.</small
+            >
           </div>
           <div class="setting-row">
             <label for="restCountdownToggle">5-second rest warning</label>
@@ -1792,8 +1834,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=280"></script>
+    <script type="module" src="assets/js/app.js?v=281"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=287" defer></script>
+    <script src="assets/js/bootstrap.js?v=288" defer></script>
   </body>
 </html>

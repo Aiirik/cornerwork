@@ -2322,6 +2322,25 @@ body:not([data-phase='ready']) .controls .circle.ready-tool,
   min-height: 32px;
   padding: 5px 9px;
 }
+#trainingAids:not(.collapsed) .extra-rest-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  row-gap: 3px;
+}
+#extraRestHint {
+  grid-column: 1 / -1;
+}
+@media (max-width: 380px) {
+  #trainingAids .extra-rest-setting {
+    column-gap: 6px;
+    & .aid-duration {
+      width: 77px;
+    }
+    & .effect-demo-button {
+      width: 30px;
+    }
+  }
+}
 #resumeCue:not([hidden]) {
   position: absolute;
   inset: 0;
@@ -2444,6 +2463,9 @@ body:not([data-phase='ready']) .controls .circle.ready-tool,
 }
 .break-tools.extra-only #extraRest {
   min-width: 145px;
+}
+.workout .break-tools.extra-only:has(+ #finishEarly:not([hidden])) {
+  margin-bottom: 0;
 }
 #breakTools [hidden] {
   display: none;
