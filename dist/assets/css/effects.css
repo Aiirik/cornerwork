@@ -242,7 +242,7 @@ body.enhanced-effects {
   --lit-tint: color-mix(in srgb, var(--finish) 7%, transparent);
   --shine: color-mix(in srgb, var(--foil) 36%, white);
 
-  &.fx-controls {
+  &.fx-controls:not([data-effect-style='default']) {
     &
       .topbar
       :is(.volume-control, .settings-btn, #openSettings, #historyShortcut, .top-feature-button),
@@ -284,7 +284,24 @@ body.enhanced-effects {
         0 1px 4px #0004;
     }
   }
-  &.fx-panels {
+  &[data-effect-style='default'] {
+    &.fx-controls .controls :is(#start, .circle):enabled:active {
+      box-shadow:
+        var(--edge),
+        0 0 12px #ffffff28;
+    }
+    &.fx-panels :is(.feature-dialog, .preset-modal)[open] {
+      box-shadow:
+        var(--glass-shadow),
+        inset 0 1px 0 #ffffff24;
+    }
+    &.fx-timeline #timeline :is(.phase-pip, .round-pip).current {
+      box-shadow:
+        inset 0 1px 1px #fff6,
+        0 0 5px #ffffff19;
+    }
+  }
+  &.fx-panels:not([data-effect-style='default']) {
     & .settings-group.settings-collapsible:not(.collapsed),
     & :is(.feature-dialog, .preset-modal)[open],
     & .workout-selection,
@@ -307,7 +324,7 @@ body.enhanced-effects {
       background-image: linear-gradient(100deg, var(--lit-tint), transparent 85%);
     }
   }
-  &.fx-controls {
+  &.fx-controls:not([data-effect-style='default']) {
     /* The same lighting follows the primary action's red, pause gold and resume green. */
     & .workout .controls #start,
     & .feature-primary,
@@ -353,13 +370,17 @@ body.enhanced-effects {
     --effect-color: var(--phase-color);
     --phase-fill: linear-gradient(#fff3, transparent), var(--phase-color);
     /* Keep the workout's yellow rest, amber warning and completion colours. */
-    &:not(.warming, .resting, .complete, .punchout, .final-seconds) {
-      --effect-color: var(--finish);
-      --phase-fill: var(--material);
-    }
     --beam: color-mix(in srgb, var(--effect-color) 75%, white);
     --aura: color-mix(in srgb, var(--effect-color) 18%, transparent);
     --mist: color-mix(in srgb, var(--effect-color) 5%, transparent);
+  }
+  &[data-effect-style='default'] .stage {
+    --effect-color: #f4f6f8;
+  }
+  &:not([data-effect-style='default'])
+    .stage:not(.warming, .resting, .complete, .punchout, .final-seconds) {
+    --effect-color: var(--finish);
+    --phase-fill: var(--material);
   }
   & .round-pip.current {
     --combo-flash: inset 0 1px 1px #fffa, 0 0 0 1px var(--beam), 0 0 8px var(--aura);
@@ -368,7 +389,7 @@ body.enhanced-effects {
     --combo-flash:
       var(--edge), inset 0 0 8px var(--mist), 0 0 0 1px var(--aura), 0 0 10px var(--aura);
   }
-  &.fx-timeline {
+  &.fx-timeline:not([data-effect-style='default']) {
     &:not([data-effect-style='theme']) .timeline .round-pip.current .round-focus-label {
       color: #101114;
     }
@@ -388,7 +409,7 @@ body.enhanced-effects {
       filter: drop-shadow(0 0 4px var(--aura));
     }
   }
-  &.fx-stats {
+  &.fx-stats:not([data-effect-style='default']) {
     & .workout-stats i {
       background: linear-gradient(
         transparent,
@@ -459,12 +480,16 @@ body.enhanced-effects:not(.high-contrast) {
   }
   &.fx-label {
     & .dial-note::before {
+      box-shadow: 0 0 7px var(--aura);
+    }
+    &:not([data-effect-style='default']) .dial-note::before {
       background: var(--effect-color);
-      box-shadow: 0 0 6px var(--aura);
+    }
+    &:not([data-effect-style='default']) #phase {
+      color: var(--beam);
     }
     & #phase {
       position: relative;
-      color: var(--beam);
       text-shadow:
         0 2px 4px #000,
         0 0 16px var(--aura);
@@ -477,19 +502,24 @@ body.enhanced-effects:not(.high-contrast) {
   }
   &.fx-progress {
     &.circle-workout .dial {
-      --phase-color: var(--effect-color);
       box-shadow:
         inset 0 0 14px var(--aura),
         0 0 14px var(--aura);
     }
-    &.circle-workout .dial::after {
+    &:not([data-effect-style='default']).circle-workout .dial {
+      --phase-color: var(--effect-color);
+    }
+    &:not([data-effect-style='default']).circle-workout .dial::after {
       background: repeating-conic-gradient(var(--beam) 0deg 0.45deg, transparent 0.55deg 6deg);
     }
-    &:not(.circle-workout, .compact-workout, .landscape-workout)[data-phase='work'] .dial::after {
-      background:
-        linear-gradient(to right, transparent calc(var(--progress) * 100%), #3a3a3c 0),
-        var(--phase-fill);
-      box-shadow: 0 0 6px var(--aura);
+    & .round-track {
+      box-shadow:
+        inset 0 1px 2px #0008,
+        0 0 6px var(--aura);
+      &::before {
+        background: var(--phase-fill);
+        box-shadow: inset 0 1px 0 #ffffff50;
+      }
     }
   }
   &.fx-combo[data-phase='work'] #combo,
@@ -806,8 +836,32 @@ body:not(.fx-flames) #effectLayers :is(.fire-level, #fireHelp) {
     font-size: 12px;
   }
 }
-body[data-effect-style='theme'] #effectOptions #effectsDone {
+body:is([data-effect-style='default'], [data-effect-style='theme']) #effectOptions #effectsDone {
   color: white;
+}
+body[data-effect-style='default'] {
+  & #effectOptions {
+    & #effectsDone {
+      background: var(--red);
+      border-color: var(--red-border);
+    }
+    & .switch.on {
+      background: var(--red);
+    }
+    & .motion-row .active {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+    }
+  }
+  & #effectLayers .fire-level input {
+    accent-color: var(--red);
+  }
+  & .preview-track {
+    background: linear-gradient(90deg, var(--red) calc(var(--progress) * 100%), #ffffff38 0);
+  }
+  &.fx-flames {
+    --fire-core: #f3f6fc;
+  }
 }
 .effect-preview {
   position: relative;
@@ -885,6 +939,16 @@ body[data-effect-style='theme'] #effectOptions #effectsDone {
     }
     & #effectOptions[open] .bar-shimmer {
       width: 100%;
+    }
+    &.fx-progress .stage[data-lighting='live'] .round-track::after {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: calc(var(--progress) * 100%);
+      background:
+        radial-gradient(ellipse 12px 3px at right, #fffe, transparent) right center no-repeat,
+        linear-gradient(to left, #ffffff66, transparent 16px) right center no-repeat;
+      opacity: clamp(0, calc(var(--progress) * 18), 0.7);
     }
   }
 }
@@ -1044,7 +1108,7 @@ body.enhanced-effects:not(.high-contrast) {
       height: 4px;
     }
   }
-  &.fx-fill #timeline .round-pip.done {
+  &.fx-fill:not([data-effect-style='default']) #timeline .round-pip.done {
     background: linear-gradient(120deg, #53d386, #a6f7c6 60%, #62df96);
     & .round-focus-label {
       color: #091b12;
@@ -1072,7 +1136,7 @@ body.enhanced-effects:not(.high-contrast) {
         box-shadow:
           0 0 3px #fff9,
           -16px 18px 0 -0.3px #fff9,
-          19px -13px 0.6px #d0dcffbb,
+          19px -13px 0.6px #dededebb,
           28px 22px 1px 0.3px #ffffff65,
           -23px -27px 0 -0.2px #fff8;
         opacity: 0;
@@ -1104,7 +1168,8 @@ body.enhanced-effects:not(.high-contrast) {
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(105deg, transparent 20%, #fff9, transparent 80%);
+        background: linear-gradient(105deg, transparent 23%, #fff5 48%, #fff 53%, transparent 78%);
+        filter: blur(1px);
         animation: cw-wipe 780ms ease-out both;
       }
     }

@@ -1,3 +1,6 @@
+.round-track {
+  display: none;
+}
 /* Cornerwork 2.0 — workout shell */
 @font-face {
   font-family: Barlow;
@@ -594,18 +597,24 @@ body:not(.circle-workout, .compact-workout, .landscape-workout) {
     & .phase {
       margin-bottom: min(5.5cqh, 9cqw);
     }
-    & .dial::after {
-      content: '';
+    & .round-track {
+      display: block;
       position: absolute;
       bottom: 0;
       width: min(520px, 90%);
       height: 5px;
       border-radius: 99px;
-      background: linear-gradient(
-        to right,
-        var(--phase-color) calc(var(--progress) * 100%),
-        #ffffff30 0
-      );
+      background: #ffffff30;
+      overflow: hidden;
+      pointer-events: none;
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        transform-origin: left;
+        transform: scaleX(var(--progress));
+        background: var(--phase-color);
+      }
     }
     & .workout-stats {
       margin-top: calc(1.5dvh * var(--stats-scale));
@@ -614,7 +623,7 @@ body:not(.circle-workout, .compact-workout, .landscape-workout) {
 }
 /* Let the moving clock clear the space before the progress bar or rest note appears. */
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.circle-workout, .compact-workout, .landscape-workout)[data-phase='work'] .dial::after,
+  body:not(.circle-workout, .compact-workout, .landscape-workout)[data-phase='work'] .round-track,
   body[data-phase='rest'] .dial-note {
     animation: reveal-clock-detail 160ms ease-out 190ms backwards;
   }

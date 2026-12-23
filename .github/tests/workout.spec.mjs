@@ -226,6 +226,68 @@ test.describe('phone controls', () => {
     expect(await state(page)).toMatchObject({ phase: 'complete', workSeconds: 3 });
   });
 
+  test('the normal countdown drains between clock ticks and holds its position on pause', async ({
+    page,
+  }) => {
+    const dial = page.locator('.dial');
+    const progress = () =>
+      dial.evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--progress')));
+    await configure(page, { warmupTime: 0, roundTime: 20, restTime: 8, rounds: 2 });
+    await page.locator('#start').tap();
+    await page.clock.fastForward(1500);
+    await page.clock.resume();
+    await expect(page.locator('.round-track')).toBeVisible();
+    await expect.poll(progress).toBeLessThan(0.99);
+    const first = await progress();
+    await expect.poll(progress).toBeLessThan(first - 0.009);
+    expect(await progress()).toBeGreaterThan(0.95);
+    expect((await state(page)).seconds).toBe(20);
+
+    await page.locator('#start').tap();
+    const paused = await progress();
+    await page.waitForTimeout(230);
+    expect(await progress()).toBe(paused);
+    await page.locator('#start').tap();
+    await expect(page.locator('#resumeCue')).toBeVisible();
+    expect(await progress()).toBe(paused);
+    await page.clock.fastForward(3000);
+    await expect.poll(progress).toBeLessThan(paused - 0.006);
+
+    await page.locator('#skip').tap();
+    await expect(page.locator('.round-track')).toBeHidden();
+    await page.locator('#skip').tap();
+    await expect(page.locator('.round-track')).toBeVisible();
+    expect(await progress()).toBeGreaterThan(0.98);
+  });
+
+  test('Default uses white effects and preserves the selected app accent', async ({ page }) => {
+    await page.evaluate(() => {
+      window.CornerworkApp.settings.accentColor = 'blue';
+      window.CornerworkApp.resetWorkout();
+    });
+    const colors = () =>
+      page.evaluate(() => {
+        const shortcuts = {
+          '#phase': 'color',
+          '#start': 'background-color',
+          '#readyGloves': 'border-color',
+          '.summary-pill .ui-icon': 'color',
+          '.timeline .round-marker .round-pip': 'background-color',
+          '.workout-stats': 'background-color',
+        };
+        return Object.entries(shortcuts).map(([selector, property]) =>
+          getComputedStyle(document.querySelector(selector)).getPropertyValue(property),
+        );
+      });
+    const initial = await colors();
+    expect(initial[0]).toBe('rgb(67, 140, 255)');
+    await openDisplay(page);
+    await page.locator('#enhancedEffects').tap();
+    await page.locator('#closePreferences').tap();
+    expect(await colors()).toEqual(initial);
+    await expect(page.locator('#stage')).toHaveCSS('--effect-color', '#f4f6f8');
+  });
+
   test('Big clock flames build across the elapsed bar and follow pause and rest', async ({
     page,
   }) => {
@@ -251,14 +313,19 @@ test.describe('phone controls', () => {
     await page.locator('#start').tap();
     await page.clock.fastForward(1500);
     await page.clock.fastForward(5000);
+    const clip = (locator, side) =>
+      locator.evaluate(
+        (el, side) => parseFloat(getComputedStyle(el).clipPath.split(' ')[side]),
+        side,
+      );
     await expect(fire).toBeVisible();
-    await expect(fire).toHaveCSS('clip-path', /75%/);
     await expect(shimmer).toBeVisible();
-    await expect(shimmer).toHaveCSS('clip-path', /25%/);
+    expect(await clip(fire, 3)).toBeGreaterThan(69);
+    expect(await clip(shimmer, 1)).toBeLessThan(31);
     const height = await fire.evaluate((el) => el.offsetHeight);
     await page.clock.fastForward(10000);
-    await expect(fire).toHaveCSS('clip-path', /25%/);
-    await expect(shimmer).toHaveCSS('clip-path', /75%/);
+    expect(await clip(fire, 3)).toBeLessThan(31);
+    expect(await clip(shimmer, 1)).toBeGreaterThan(69);
     expect(await fire.evaluate((el) => el.offsetHeight)).toBeGreaterThan(height);
     const playState = () =>
       fire.evaluate((el) => getComputedStyle(el, '::before').animationPlayState);
