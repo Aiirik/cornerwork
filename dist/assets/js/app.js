@@ -3854,7 +3854,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     const total = val('rounds'),
       planVisible = phase !== 'ready' && Object.keys(focusPlan).length > 0,
       warmupPip =
-        val('warmupTime') > 0
+        val('warmupTime') > 0 && (phase === 'ready' || phase === 'warmup')
           ? '<span class="phase-pip warmup-pip ' +
             (phase === 'warmup' ? 'current' : '') +
             '" role="img" aria-label="Warmup"></span>'

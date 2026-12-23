@@ -643,7 +643,7 @@ body.fx-fill:not(.high-contrast)[data-phase='work'] #timeline .round-pip.current
   position: relative;
   overflow: hidden;
   background: linear-gradient(180deg, #333337, #202024);
-  box-shadow: inset 0 0 0 1px #ffffff45;
+  box-shadow: none;
   &::before {
     content: '';
     position: absolute;
@@ -663,6 +663,15 @@ body.fx-fill:not(.high-contrast)[data-phase='work'] #timeline .round-pip.current
       0 1px 4px #000,
       0 0 2px #000;
   }
+}
+body.fx-fill:not(.high-contrast)[data-phase='work'] #timeline .round-pip.current::after,
+#effectDemo[data-demo='fill'] .demo-pips i:nth-child(2)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--red);
+  border-radius: inherit;
+  pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   :where(
