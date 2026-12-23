@@ -120,10 +120,16 @@ test.describe('phone controls', () => {
     page,
   }) => {
     const fire = page.locator('.dial .round-fire');
+    const shimmer = page.locator('.dial .bar-shimmer');
     await configure(page, { warmupTime: 0, roundTime: 20, restTime: 10, rounds: 2 });
     await openDisplay(page);
     await page.locator('#openEffects').tap();
     await page.locator('#effectsMaster').tap();
+    const reflection = page.getByRole('button', { name: 'Bar shimmer' });
+    await reflection.tap();
+    await expect(page.locator('.preview-track .bar-shimmer')).toBeHidden();
+    await reflection.tap();
+    await expect(page.locator('.preview-track .bar-shimmer')).toBeVisible();
     await page.locator('#fx-flames').tap();
     await expect(page.locator('.preview-track .round-fire')).toBeHidden();
     await page.locator('#fx-flames').tap();
@@ -137,15 +143,19 @@ test.describe('phone controls', () => {
     await page.clock.fastForward(5000);
     await expect(fire).toBeVisible();
     await expect(fire).toHaveCSS('clip-path', /75%/);
+    await expect(shimmer).toBeVisible();
+    await expect(shimmer).toHaveCSS('clip-path', /25%/);
     const height = await fire.evaluate((el) => el.offsetHeight);
     await page.clock.fastForward(10000);
     await expect(fire).toHaveCSS('clip-path', /25%/);
+    await expect(shimmer).toHaveCSS('clip-path', /75%/);
     expect(await fire.evaluate((el) => el.offsetHeight)).toBeGreaterThan(height);
     const playState = () =>
       fire.evaluate((el) => getComputedStyle(el, '::before').animationPlayState);
     expect(await playState()).toBe('running');
     await page.locator('#start').tap();
     expect(await playState()).toBe('paused');
+    await expect(shimmer).toBeHidden();
     await page.locator('#skip').tap();
     expect((await state(page)).phase).toBe('rest');
     await expect(fire).toBeHidden();
@@ -188,6 +198,11 @@ test.describe('phone controls', () => {
     await expect(lights).toBeVisible();
     await expect(page.locator('body')).toHaveAttribute('data-effect-style', 'diamond');
     await expect(page.locator('body')).toHaveAttribute('data-effect-motion', 'vivid');
+    for (const selector of ['.workout-stats', '#start']) {
+      expect(
+        await page.locator(selector).evaluate((el) => getComputedStyle(el, '::after').offsetPath),
+      ).toBe('none');
+    }
     await page.locator('#start').tap();
     const vivid = await particles();
     expect(vivid).toBeGreaterThan(0);
@@ -198,6 +213,7 @@ test.describe('phone controls', () => {
     await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'false');
     await choice('Gold').tap();
     await choice('Still').tap();
+    await expect(options.locator('.bar-shimmer')).toBeHidden();
     await choice('Done').tap();
     await page.locator('#closePreferences').tap();
     await page.locator('#start').tap();
@@ -218,6 +234,7 @@ test.describe('phone controls', () => {
     await openDisplay(page);
     await gear.tap();
     await expect(options.getByRole('group', { name: 'Motion' })).toBeHidden();
+    await expect(options.locator('.bar-shimmer')).toBeHidden();
     await choice('Reset effects').tap();
     await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#closeEffects').tap();

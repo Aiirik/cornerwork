@@ -49,14 +49,14 @@
     padding-block: 7px;
   }
   & #effectsDone {
-    background: linear-gradient(150deg, var(--foil), var(--finish));
+    background: var(--surface);
     border-color: var(--lit-edge);
     color: #111;
     box-shadow: var(--edge);
   }
 
   & .switch.on {
-    background: linear-gradient(135deg, var(--finish), var(--foil));
+    background: var(--switch-fill);
   }
   & .motion-row .active {
     color: white;
@@ -101,7 +101,10 @@
       margin-right: 7px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 28%, white, var(--sample) 44%, #0009 140%);
-      box-shadow: 0 0 9px var(--sample);
+      box-shadow: 0 1px 4px #0006;
+    }
+    & [data-value='gold']::before {
+      background: var(--brass);
     }
     & [data-value='diamond']::before {
       border-radius: 2px;
@@ -151,21 +154,74 @@
   }
 }
 body.enhanced-effects {
-  --gold: #ffb531;
-  --ice: #71d8ff;
+  --gold: #deae62;
+  --ice: #a7d9f2;
+  /* Keep reflective bands on the material. Surrounding glass only picks up a little light. */
+  --brass: linear-gradient(
+    113deg,
+    #b87c37,
+    #f5d58d 15%,
+    #fff4cd 23%,
+    #eac175 32%,
+    #c58b44 46%,
+    #e6b969 57%,
+    #fff3c3 75%,
+    #e2ae59 86%,
+    #b47c34
+  );
+  --crystal: linear-gradient(
+    116deg,
+    #91acd5,
+    #c2f2ff 15%,
+    #fff 24%,
+    #c1c5f3 37%,
+    #9cc6e4 50%,
+    #edfdff 67%,
+    #c4e4f4 76%,
+    #b3b4e9 91%,
+    #cefaff
+  );
   --finish: var(--red);
   --foil: var(--red);
+  --switch-fill: linear-gradient(125deg, var(--foil), var(--finish) 76%);
+  --material: linear-gradient(150deg, #fff2, transparent 50%), var(--finish);
+  --surface: linear-gradient(#ffffff24, transparent 50%, #0001), var(--material);
   &[data-effect-style='gold'] {
     --finish: var(--gold);
-    --foil: #ffeb91;
+    --foil: #ffe5aa;
+    --material:
+      repeating-linear-gradient(0deg, #fff1, transparent 1px, #6033060a 2px, transparent 3px),
+      var(--brass);
+    --surface:
+      linear-gradient(#fff6, #fff1 8%, transparent 43%, #6530001f 60%, #fff2 94%, #5732092b),
+      var(--material);
   }
   &[data-effect-style='diamond'] {
     --finish: var(--ice);
-    --foil: #c1a1ff;
+    --foil: #cabdff;
+    --material:
+      linear-gradient(
+        28deg,
+        transparent 27%,
+        #fff5 27.3%,
+        transparent 46% 66%,
+        #7696df24 66.3%,
+        transparent 83%
+      ),
+      linear-gradient(
+        145deg,
+        transparent 28%,
+        #ffffff42 28.3%,
+        transparent 64%,
+        #fff7 76%,
+        transparent 76.3%
+      ),
+      var(--crystal);
+    --surface: linear-gradient(#fff6, transparent 44%, #33548b16 76%, #fff3), var(--material);
   }
-  --lit-edge: color-mix(in srgb, var(--finish) 68%, white);
-  --lit-glow: color-mix(in srgb, var(--finish) 36%, transparent);
-  --lit-tint: color-mix(in srgb, var(--finish) 15%, transparent);
+  --lit-edge: color-mix(in srgb, var(--finish) 76%, white);
+  --lit-glow: color-mix(in srgb, var(--finish) 20%, transparent);
+  --lit-tint: color-mix(in srgb, var(--finish) 7%, transparent);
   --shine: color-mix(in srgb, var(--foil) 36%, white);
 
   &.fx-header {
@@ -184,10 +240,10 @@ body.enhanced-effects {
         var(--foil) 84%,
         transparent
       );
-      box-shadow: 0 0 12px var(--lit-glow);
+      opacity: 0.38;
     }
     & .topbar .mark img {
-      filter: drop-shadow(0 2px 5px var(--lit-glow));
+      filter: drop-shadow(0 2px 3px var(--lit-glow));
     }
   }
   &.fx-controls {
@@ -197,10 +253,10 @@ body.enhanced-effects {
     & .app > .setup .feature-grid button:not(.active),
     & .workout .controls .circle:not(:disabled),
     & #panelToggle {
-      border-color: color-mix(in srgb, var(--finish) 32%, #ffffff42);
+      border-color: color-mix(in srgb, var(--finish) 8%, #ffffff38);
       box-shadow:
         var(--edge),
-        inset 0 -3px 13px var(--lit-tint),
+        inset 0 -1px 3px var(--lit-tint),
         0 4px 12px #0004;
     }
     &
@@ -222,16 +278,14 @@ body.enhanced-effects {
       border-color: var(--lit-edge);
       box-shadow:
         inset 0 1px 0 #ffffff45,
-        inset 0 -5px 16px var(--lit-tint),
-        0 0 12px var(--lit-tint);
+        inset 0 -1px 4px var(--lit-tint);
       background: linear-gradient(125deg, var(--lit-glow), transparent 75%), #13131390;
     }
     & :is(.switch, .enhanced-switch).on {
-      background: linear-gradient(145deg, var(--foil), var(--finish));
+      background: var(--switch-fill);
       box-shadow:
-        inset 0 1px 2px #fff9,
-        0 0 0 1px var(--lit-edge),
-        0 0 13px var(--lit-glow);
+        inset 0 1px 1px #fff5,
+        0 1px 4px #0004;
     }
   }
   &.fx-panels {
@@ -242,7 +296,7 @@ body.enhanced-effects {
       border-color: var(--lit-glow);
       box-shadow:
         var(--glass-shadow),
-        inset 0 0 22px var(--lit-tint);
+        inset 0 1px 1px var(--lit-tint);
     }
     & .settings-page {
       /* Keep the timer glow behind the sheet when WebKit skips backdrop blur. */
@@ -263,18 +317,16 @@ body.enhanced-effects {
     & .feature-primary,
     & #savePreset {
       --light: var(--fill, var(--red));
-      --halo: color-mix(in srgb, var(--light) 46%, transparent);
+      --halo: color-mix(in srgb, var(--light) 18%, transparent);
       background:
         linear-gradient(115deg, #fff3, transparent 21% 71%, #fff2),
         linear-gradient(to bottom, #fff3, transparent 43%, #0001 78%, #0002), var(--light);
       border-color: color-mix(in srgb, var(--light) 50%, white);
       box-shadow:
-        inset 0 1px 1px #fffc,
-        inset 0 -3px 8px #fff3,
-        0 0 0 2px #0b0909,
-        0 0 0 3px var(--halo),
-        0 0 16px var(--halo),
-        0 9px 40px var(--halo);
+        inset 0 1px 1px #fffa,
+        inset 0 -1px 2px #0002,
+        0 3px 9px #0005,
+        0 3px 14px var(--halo);
     }
     & #start:not(.is-pause, .is-resume) .action-label {
       text-shadow: 0 2px 5px #0006;
@@ -288,9 +340,7 @@ body.enhanced-effects {
 
       & .workout .controls #start:not(.is-pause, .is-resume) {
         --light: var(--finish);
-        background:
-          linear-gradient(115deg, #fff8, transparent 27% 68%, #fff4),
-          linear-gradient(158deg, var(--foil), var(--finish) 43%, var(--shine) 72%, var(--foil));
+        background: var(--surface);
         color: #101114;
         & .action-label {
           text-shadow: none;
@@ -305,20 +355,22 @@ body.enhanced-effects {
   }
   & .stage {
     --effect-color: var(--phase-color);
+    --phase-fill: linear-gradient(#fff3, transparent), var(--phase-color);
     /* Keep the workout's yellow rest, amber warning and completion colours. */
     &:not(.warming, .resting, .complete, .punchout, .final-seconds) {
       --effect-color: var(--finish);
+      --phase-fill: var(--material);
     }
     --beam: color-mix(in srgb, var(--effect-color) 75%, white);
-    --aura: color-mix(in srgb, var(--effect-color) 40%, transparent);
-    --mist: color-mix(in srgb, var(--effect-color) 14%, transparent);
+    --aura: color-mix(in srgb, var(--effect-color) 18%, transparent);
+    --mist: color-mix(in srgb, var(--effect-color) 5%, transparent);
   }
   & .round-pip.current {
-    --combo-flash: inset 0 1px 1px white, 0 0 0 1px var(--shine), 0 0 18px var(--beam);
+    --combo-flash: inset 0 1px 1px #fffa, 0 0 0 1px var(--beam), 0 0 8px var(--aura);
   }
   & .workout-stats {
     --combo-flash:
-      var(--edge), inset 0 0 12px var(--aura), 0 0 0 1px var(--shine), 0 0 18px var(--beam);
+      var(--edge), inset 0 0 8px var(--mist), 0 0 0 1px var(--aura), 0 0 10px var(--aura);
   }
   &.fx-timeline {
     &:not([data-effect-style='theme']) .timeline .round-pip.current .round-focus-label {
@@ -327,16 +379,13 @@ body.enhanced-effects {
     & .workout #timeline :is(.phase-pip, .round-pip).current,
     &:not(.endless-mode)[data-phase='ready'] .timeline .round-marker:first-of-type .round-pip,
     &:not(.endless-mode)[data-phase='ready'] .warmup-pip + .round-marker .round-pip {
-      background: linear-gradient(#fff4, transparent 60%), var(--effect-color);
+      background: var(--phase-fill);
       box-shadow:
-        inset 0 1px 1px #fff9,
-        0 0 6px var(--effect-color),
-        0 0 18px var(--aura);
+        inset 0 1px 1px #fff7,
+        0 0 6px var(--aura);
     }
     & .workout .timeline .round-pip.done {
-      box-shadow:
-        inset 0 1px 1px #fff6,
-        0 0 9px #66e08d55;
+      box-shadow: inset 0 1px 1px #fff4;
     }
     & .workout .summary-pill .ui-icon {
       color: var(--beam);
@@ -345,41 +394,38 @@ body.enhanced-effects {
   }
   &.fx-stats {
     & .workout-stats i {
-      background: linear-gradient(transparent, var(--beam), transparent);
-      box-shadow: 0 0 10px var(--aura);
+      background: linear-gradient(
+        transparent,
+        color-mix(in srgb, var(--beam) 38%, transparent),
+        transparent
+      );
     }
     &:not(.compact-workout, .landscape-workout) .workout-stats,
     &.compact-workout .workout-display {
-      position: relative;
-      border-color: var(--aura);
-      background:
-        linear-gradient(115deg, var(--mist), #ffffff08 38%, #ffffff03 62%, var(--mist)), #0b0a0ac7;
+      border-color: color-mix(in srgb, var(--beam) 10%, #ffffff20);
+      background: linear-gradient(115deg, #ffffff0f, #ffffff03 48%, var(--mist)), #101011cf;
       box-shadow:
         var(--edge),
-        inset 0 1px 16px #ffffff09,
-        0 0 19px var(--mist),
-        0 10px 30px #0007;
-      &::before,
-      &::after {
-        content: '';
-        pointer-events: none;
-        position: absolute;
-        inset: -1px 11% auto;
-        height: 1px;
-        background: linear-gradient(
-          90deg,
-          transparent,
-          var(--effect-color) 34%,
-          var(--shine),
-          var(--effect-color) 66%,
-          transparent
-        );
-        filter: drop-shadow(0 0 4px var(--effect-color));
-      }
-      &::after {
-        inset: auto 26% -1px;
-        opacity: 0.58;
-      }
+        0 5px 14px #0004;
+    }
+  }
+}
+
+/* Keep the numbers white and use the finish on the smaller round heading. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  @media (forced-colors: none) {
+    body.enhanced-effects.fx-label:is(
+        [data-effect-style='gold'],
+        [data-effect-style='diamond']
+      ):not(.high-contrast)
+      .stage:not(.warming, .resting, .complete, .punchout, .final-seconds)
+      #phase {
+      background: var(--material);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: none;
+      filter: drop-shadow(0 1px 2px #000b);
     }
   }
 }
@@ -395,10 +441,8 @@ body.enhanced-effects:not(.high-contrast) {
   }
   &.fx-ambient .ring-lights {
     background:
-      radial-gradient(ellipse 60% 50% at 50% -16%, var(--aura), transparent 90%),
-      radial-gradient(ellipse 22% 68% at 0% 65%, var(--mist), transparent),
-      radial-gradient(ellipse 22% 68% at 100% 55%, var(--mist), transparent),
-      radial-gradient(ellipse 54% 20% at 50% 108%, var(--aura), transparent);
+      radial-gradient(ellipse 12% 52% at 0% 64%, var(--mist), transparent),
+      radial-gradient(ellipse 12% 52% at 100% 64%, var(--mist), transparent);
   }
   &.fx-streaks .ring-lights::before,
   &.fx-streaks .ring-lights::after {
@@ -410,7 +454,7 @@ body.enhanced-effects:not(.high-contrast) {
     height: 92%;
     background: linear-gradient(to right, var(--beam), var(--effect-color) 35%, transparent);
     mask: url('../embers.svg') center / 100% 100% no-repeat;
-    opacity: 0.62;
+    opacity: 0;
   }
   &.fx-streaks .ring-lights::after {
     inset: 3% 0 auto auto;
@@ -420,7 +464,7 @@ body.enhanced-effects:not(.high-contrast) {
   &.fx-label {
     & .dial-note::before {
       background: var(--effect-color);
-      box-shadow: 0 0 12px var(--effect-color);
+      box-shadow: 0 0 6px var(--aura);
     }
     & #phase {
       position: relative;
@@ -434,27 +478,17 @@ body.enhanced-effects:not(.high-contrast) {
       &::after {
         content: '';
         position: absolute;
-        height: 0.64em;
-        top: 20%;
-        width: 2.7em;
-        right: calc(100% + 0.32em);
+        height: 0.56em;
+        top: 24%;
+        width: 0.69em;
+        right: calc(100% + 0.38em);
         pointer-events: none;
         transform: skewX(-19deg);
-        background:
-          linear-gradient(90deg, transparent, var(--effect-color)) left center / 64% 2px no-repeat,
-          linear-gradient(
-              90deg,
-              var(--beam) 0 19%,
-              transparent 19% 40%,
-              var(--beam) 40% 60%,
-              transparent 60% 81%,
-              var(--beam) 81% 100%
-            )
-            right center / 31% 100% no-repeat;
-        filter: drop-shadow(0 0 5px var(--aura));
+        opacity: 0.58;
+        background: repeating-linear-gradient(90deg, var(--beam) 0 14%, transparent 14% 43%);
       }
       &::after {
-        left: calc(100% + 0.2em);
+        left: calc(100% + 0.26em);
         scale: -1 1;
       }
     }
@@ -467,27 +501,24 @@ body.enhanced-effects:not(.high-contrast) {
   }
   &.fx-clock .workout .dial #timer {
     text-shadow:
-      0 0.012em 0 #ffffff90,
-      0 0.025em 0.025em #000b,
-      0 0 0.06em var(--aura),
-      0 0 0.25em var(--aura);
+      0 0.02em 0.04em #0009,
+      0 0 0.075em var(--aura);
   }
   &.fx-progress {
     &.circle-workout .dial {
       --phase-color: var(--effect-color);
       box-shadow:
-        inset 0 0 30px var(--aura),
-        0 0 7px var(--effect-color),
-        0 0 40px var(--aura);
+        inset 0 0 14px var(--aura),
+        0 0 14px var(--aura);
     }
     &.circle-workout .dial::after {
       background: repeating-conic-gradient(var(--beam) 0deg 0.45deg, transparent 0.55deg 6deg);
     }
     &:not(.circle-workout, .compact-workout, .landscape-workout)[data-phase='work'] .dial::after {
       background:
-        radial-gradient(ellipse 16px 6px at calc(var(--progress) * 100%) 50%, white, transparent),
-        linear-gradient(to right, var(--effect-color) calc(var(--progress) * 100%), #ffffff2b 0);
-      box-shadow: 0 0 10px var(--aura);
+        linear-gradient(to right, transparent calc(var(--progress) * 100%), #3a3a3c 0),
+        var(--phase-fill);
+      box-shadow: 0 0 6px var(--aura);
     }
   }
   &.fx-combo[data-phase='work'] #combo,
@@ -495,11 +526,10 @@ body.enhanced-effects:not(.high-contrast) {
   &.fx-combo #completionTime {
     text-shadow:
       0 3px 4px #000b,
-      0 0 12px var(--aura, var(--lit-glow)),
-      0 0 36px var(--aura, var(--lit-glow));
+      0 0 9px var(--aura, var(--lit-glow));
   }
   &.fx-stats .workout-stats :is(b, strong) {
-    text-shadow: 0 0 12px var(--aura);
+    text-shadow: 0 0 5px var(--aura);
   }
 }
 
@@ -523,7 +553,6 @@ body.enhanced-effects:not(.high-contrast) {
     /* The ready screen gets a short preview. Only a visible, running workout loops. */
     &:not(.high-contrast) .stage:is([data-lighting='preview'], [data-lighting='live']) {
       --cycles: 3;
-      --sweep: 5.6s;
       --speed: 1;
       --travel: clamp(80px, 20dvh, 235px);
       &[data-lighting='live'] {
@@ -541,7 +570,7 @@ body.enhanced-effects:not(.high-contrast) {
         color: var(--effect-color);
         box-shadow:
           0 0 3px 1px currentColor,
-          0 0 11px 2px currentColor;
+          0 0 7px 1px var(--aura);
         opacity: 0;
         animation-name: cw-rise;
         animation-duration: calc(var(--flight) * var(--speed));
@@ -559,48 +588,17 @@ body.enhanced-effects:not(.high-contrast) {
       & .ring-lights i:nth-child(3n + 1)::after {
         content: '';
         position: absolute;
-        inset: 1px -7px;
+        inset: 1px -5px;
         background: linear-gradient(90deg, transparent, var(--shine), transparent);
       }
       & .ring-lights i:nth-child(3n + 1)::after {
         rotate: 90deg;
       }
     }
-    &.fx-trace:not(.high-contrast) .stage:is([data-lighting='preview'], [data-lighting='live']) {
-      & .workout-stats {
-        position: relative;
-      }
-      /* Follow the real button radius. Keep the hold-to-reset layer free. */
-      @supports (offset-path: border-box) {
-        & #start::after,
-        &[data-lighting='preview']
-          :is(body:not(.compact-workout, .landscape-workout) .workout-stats)::after {
-          content: '';
-          position: absolute;
-          inset: 0 auto auto 0;
-          offset-path: border-box;
-          width: 72px;
-          height: 5px;
-          border-radius: 50%;
-          background: radial-gradient(ellipse at 60% 50%, white 12%, #fffd 32%, transparent 72%);
-          filter: drop-shadow(0 0 3px white) drop-shadow(0 0 6px var(--shine));
-          opacity: 0;
-          animation: cw-trace var(--sweep) linear var(--cycles);
-          pointer-events: none;
-        }
-        &[data-lighting='preview'] .workout-stats::after {
-          width: 44px;
-          height: 3px;
-          filter: drop-shadow(0 0 3px var(--effect-color)) drop-shadow(0 0 6px var(--effect-color));
-          animation-direction: reverse;
-        }
-      }
-    }
     &[data-effect-motion='subtle'] .ring-lights i:nth-child(n + 15) {
       display: none;
     }
     &[data-effect-motion='vivid']:not(.high-contrast) .stage[data-lighting] {
-      --sweep: 3.7s;
       --speed: 0.74;
       --travel: clamp(106px, 28dvh, 320px);
     }
@@ -631,19 +629,19 @@ body.enhanced-effects:not(.high-contrast) {
         105deg,
         transparent 10%,
         #fff2 35%,
-        #fffa 50%,
-        #fff2 58%,
+        #fff6 50%,
+        #fff1 62%,
         transparent 90%
       );
       opacity: 0;
-      animation: cw-sheen 800ms 90ms ease-out;
+      animation: cw-sheen 1150ms 140ms ease-in-out;
     }
     &.fx-streaks .ring-lights::before,
     &.fx-streaks .ring-lights::after {
-      animation: cw-embers 1050ms ease-out;
+      animation: cw-embers 1450ms ease-out;
     }
     &.fx-streaks .ring-lights::after {
-      animation-duration: 1300ms;
+      animation-duration: 1700ms;
     }
     &.fx-streaks[data-phase='work'] .ring-lights::before,
     &.fx-streaks[data-phase='work'] .ring-lights::after {
@@ -678,34 +676,18 @@ body.enhanced-effects:not(.high-contrast) {
     transform: translate(calc(var(--drift) * -0.3), calc(-1 * var(--travel))) scale(0.45);
   }
 }
-@keyframes cw-trace {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  6%,
-  57% {
-    opacity: 1;
-  }
-  64%,
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
 @keyframes cw-flash {
   18% {
     border-color: var(--shine);
     box-shadow:
-      inset 0 0 0 1px var(--shine),
-      inset 0 0 14px var(--lit-glow),
-      0 0 15px var(--lit-glow);
+      inset 0 1px 0 var(--shine),
+      inset 0 0 8px var(--lit-glow);
   }
 }
 @keyframes cw-glint {
   30% {
-    scale: 1.3;
-    filter: brightness(1.6);
+    scale: 1.18;
+    filter: brightness(1.25);
   }
 }
 @keyframes cw-sheen {
@@ -721,20 +703,18 @@ body.enhanced-effects:not(.high-contrast) {
 }
 @keyframes cw-embers {
   from {
-    transform: translate(-22%, 22%);
-    opacity: 0;
+    transform: translate(-12%, 10%);
+  }
+  34% {
+    opacity: 0.16;
   }
 }
 @keyframes cw-strike {
   from {
-    transform: translate(-30%, 15%) scale(0.9);
-    opacity: 0.2;
+    transform: translate(-15%, 9%) scale(0.94);
   }
-  40% {
-    opacity: 1;
-  }
-  to {
-    transform: none;
+  36% {
+    opacity: 0.22;
   }
 }
 @keyframes cw-pop {
@@ -867,7 +847,7 @@ body[data-effect-style='theme'] #effectOptions #effectsDone {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 20px;
+  gap: 15px;
   border-radius: 14px;
   padding: 10px 12px 10px;
   margin-bottom: 8px;
@@ -889,20 +869,70 @@ body[data-effect-style='theme'] #effectOptions #effectsDone {
     background: linear-gradient(90deg, var(--finish) calc(var(--progress) * 100%), #ffffff38 0);
   }
 }
-.fx-clock .effect-preview span {
-  text-shadow: 0 0 16px var(--finish);
+.fx-clock .effect-preview > span {
+  text-shadow: 0 0 5px var(--lit-glow);
 }
 .fx-progress .preview-track {
-  box-shadow: 0 0 10px var(--lit-glow);
+  background:
+    linear-gradient(to right, transparent calc(var(--progress) * 100%), #3a3a3c 0), var(--material);
+  box-shadow: 0 0 6px var(--lit-glow);
 }
 .fx-ambient .effect-preview {
-  box-shadow: inset 0 0 28px var(--lit-glow);
+  box-shadow: inset 0 0 12px var(--lit-tint);
 }
 
-/* Reveal the spent part of the bar. The round clock already supplies --progress. */
+/* Keep the moving reflection inside the remaining bar, away from the stats and controls. */
+.bar-shimmer,
 .round-fire {
   display: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+  body.fx-trace:not([data-effect-motion='still'], .high-contrast) {
+    &:not(.circle-workout, .compact-workout, .landscape-workout)[data-phase='work']
+      .stage[data-lighting='live']
+      .dial
+      .bar-shimmer,
+    & #effectOptions[open] .bar-shimmer {
+      display: block;
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+      bottom: 0;
+      width: min(520px, 90%);
+      height: 5px;
+      overflow: hidden;
+      border-radius: 99px;
+      clip-path: inset(0 calc((1 - var(--progress)) * 100%) 0 0);
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          115deg,
+          transparent 33%,
+          #ffffff2b 46%,
+          #ffffff70 51%,
+          transparent 65%
+        );
+        animation: cw-reflection 6s ease-in-out infinite;
+      }
+    }
+    & #effectOptions[open] .bar-shimmer {
+      width: 100%;
+    }
+  }
+}
+@keyframes cw-reflection {
+  from {
+    transform: translateX(-70%);
+  }
+  38%,
+  to {
+    transform: translateX(70%);
+  }
+}
+
+/* Feather the flames into the elapsed portion of the bar as the clock advances. */
 body.fx-flames:not(.high-contrast) {
   &:not(.circle-workout, .compact-workout, .landscape-workout)[data-phase='work'] .dial .round-fire,
   & .preview-track .round-fire {
@@ -910,45 +940,59 @@ body.fx-flames:not(.high-contrast) {
     display: block;
     position: absolute;
     pointer-events: none;
-    bottom: 4px;
+    bottom: 2px;
     width: min(520px, 90%);
-    height: calc(clamp(12px, 2.55dvh, 27px) * var(--fire-scale) * (0.45 + 0.55 * var(--heat)));
-    opacity: calc(0.42 + var(--heat) * 0.58);
+    height: calc(clamp(11px, 2.15dvh, 22px) * var(--fire-scale) * (0.45 + 0.55 * var(--heat)));
+    opacity: calc(0.29 + var(--heat) * 0.51);
     clip-path: inset(-50% 0 0 calc(var(--progress) * 100%));
-    background: linear-gradient(transparent 58%, var(--lit-glow));
+    mask-image: linear-gradient(
+      to right,
+      transparent calc(var(--progress) * 100%),
+      black calc(var(--progress) * 100% + 12px),
+      black 93%,
+      transparent
+    );
+    filter: blur(0.5px);
     &::before,
     &::after {
       content: '';
       position: absolute;
       inset: 0 -16px;
       transform-origin: bottom;
-      background: linear-gradient(transparent -25%, var(--finish) 48%, var(--shine));
-      mask: url('../flames.svg') 0 bottom / 112px 100% repeat-x;
+      background: linear-gradient(transparent -12%, var(--finish) 65%, transparent);
+      mask: url('../flames.svg') 0 bottom / 129px 100% repeat-x;
     }
     &::after {
-      height: 68%;
+      height: 72%;
       top: auto;
       mask-size: 81px 100%;
       mask-position: 33px bottom;
-      background: linear-gradient(transparent 0%, var(--fire-core, #ffbd43) 70%, #fffbd9);
+      background: linear-gradient(
+        transparent,
+        var(--fire-core, color-mix(in srgb, var(--finish) 55%, #ffbb70)) 63%,
+        transparent
+      );
     }
   }
   & .preview-track .round-fire {
     width: 100%;
-    height: calc(19px * var(--fire-scale));
+    height: calc(15px * var(--fire-scale));
+  }
+  &[data-effect-style='gold'] {
+    --fire-core: #ffe4a2;
   }
   &[data-effect-style='diamond'] {
-    --fire-core: #a5efff;
+    --fire-core: #e3e9ff;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   body.fx-flames:not([data-effect-motion='still'], .high-contrast) {
     & .round-fire::before,
     & .round-fire::after {
-      animation: cw-fire 1.17s ease-in-out infinite alternate paused;
+      animation: cw-fire 1.55s ease-in-out infinite alternate paused;
     }
     & .round-fire::after {
-      animation-duration: 0.79s;
+      animation-duration: 1.08s;
       animation-direction: alternate-reverse;
     }
     &[data-effect-motion='vivid'] .round-fire::before {
@@ -965,16 +1009,16 @@ body.fx-flames:not(.high-contrast) {
 }
 @keyframes cw-fire {
   0% {
-    transform: translateX(-6px) skewX(-10deg) scaleY(0.83);
+    transform: translateX(-6px) skewX(-7deg) scaleY(0.88);
   }
   22% {
-    transform: translateX(-3px) skewX(7deg) scaleY(1.08);
+    transform: translateX(-3px) skewX(5deg) scaleY(1.04);
   }
   47% {
-    transform: translateX(1px) skewX(-4deg) scaleY(0.75);
+    transform: translateX(1px) skewX(-4deg) scaleY(0.82);
   }
   70% {
-    transform: translateX(4px) skewX(12deg) scaleY(1.04);
+    transform: translateX(4px) skewX(8deg) scaleY(1.04);
   }
   100% {
     transform: translateX(8px) skewX(-6deg) scaleY(0.86);
