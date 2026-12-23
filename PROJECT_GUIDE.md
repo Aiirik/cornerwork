@@ -283,7 +283,7 @@ The completion recap uses timed seconds and called moves. Workout history shows 
 
 ### Version 2.0
 
-Big clock is the default layout. Settings → Display includes the main page layout, clock font and size controls. During work, Big clock uses a linear progress indicator. Circle keeps its progress ring throughout the workout and shrinks to leave room for callouts during work. Both indicators interpolate against the phase deadline. They hold their exact position on pause, resume from it after the count-in, and reset when the next phase starts. Keep the adjacent controls in place when changing phases. Desktop full screen hides the setup panel until exit.
+Big clock is the default layout. Settings → Display includes the main page layout, clock font and size controls. During work, Big clock uses a linear progress indicator. The Show timer progress bar switch in Display controls the bar and its attached effects. It defaults to on and is stored on this device. Circle keeps its progress ring throughout the workout and shrinks to leave room for callouts during work. Both indicators interpolate against the phase deadline. They hold their exact position on pause, resume from it after the count-in, and reset when the next phase starts. Keep the adjacent controls in place when changing phases. Desktop full screen hides the setup panel until exit.
 
 The Google button stays in its original HTML container so the iframe is never detached by panel initialization. Firebase modules load asynchronously inside `initCloud`. Local training must also launch if the SDK requests fail. Do not cache account requests in the service worker.
 

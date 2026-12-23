@@ -264,6 +264,49 @@ test.describe('phone controls', () => {
     expect(await progress()).toBeGreaterThan(0.98);
   });
 
+  test('Display hides the timer bar and its effects independently of the round pips', async ({
+    page,
+  }) => {
+    const toggle = page.getByRole('button', { name: 'Show timer progress bar' });
+    const track = page.locator('.round-track');
+    const fire = page.locator('.dial .round-fire');
+    const shimmer = page.locator('.dial .bar-shimmer');
+    const pip = page.locator('#timeline .round-pip.current');
+    await configure(page, { warmupTime: 0, roundTime: 20, restTime: 8, rounds: 2 });
+    await openDisplay(page);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#enhancedEffects').tap();
+    await page.locator('#closePreferences').tap();
+    await page.locator('#start').tap();
+    await page.clock.fastForward(1500);
+    await page.clock.fastForward(5000);
+    for (const indicator of [track, fire, shimmer]) await expect(indicator).toBeVisible();
+
+    await openDisplay(page);
+    await toggle.tap();
+    await page.locator('#closePreferences').tap();
+    for (const indicator of [track, fire, shimmer]) await expect(indicator).toBeHidden();
+    const elapsed = () =>
+      pip.evaluate((element) => Number(getComputedStyle(element).getPropertyValue('--earned')));
+    const before = await elapsed();
+    await page.clock.fastForward(3000);
+    expect(await elapsed()).toBeGreaterThan(before);
+    expect((await state(page)).running).toBe(true);
+
+    await page.evaluate(() => window.CornerworkApp.resetWorkout());
+    await page.reload();
+    await openDisplay(page);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => window.CornerworkApp.snapshot())).not.toHaveProperty(
+      'showTimerBar',
+    );
+    await toggle.tap();
+    await page.locator('#closePreferences').tap();
+    await page.locator('#start').tap();
+    await page.clock.fastForward(1500);
+    await expect(track).toBeVisible();
+  });
+
   test('Default uses white effects and preserves the selected app accent', async ({ page }) => {
     await page.evaluate(() => {
       window.CornerworkApp.settings.accentColor = 'blue';

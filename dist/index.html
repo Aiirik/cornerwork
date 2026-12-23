@@ -69,8 +69,8 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
-    <link rel="stylesheet" href="assets/css/training.css?v=15" />
-    <link rel="stylesheet" href="assets/css/effects.css?v=7" />
+    <link rel="stylesheet" href="assets/css/training.css?v=16" />
+    <link rel="stylesheet" href="assets/css/effects.css?v=8" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -923,6 +923,8 @@
                 ><strong>Compact round labels:</strong> Uses abbreviated one-line focus names inside
                 the round pips. When off, full labels can use two lines.</span
               ><span
+                ><strong>Show timer progress bar</strong> controls the bar under the Big clock. </span
+              ><span
                 ><strong>Show workout time left:</strong> Shows or hides the smaller total-workout
                 countdown below the main timer.</span
               ><span
@@ -1128,6 +1130,12 @@
               aria-label="Use compact round focus labels"
               aria-pressed="false"
             >
+              <i></i>
+            </button>
+          </div>
+          <div class="setting-row">
+            <label for="showTimerBar">Show timer progress bar</label>
+            <button class="switch on" id="showTimerBar" type="button" aria-pressed="true">
               <i></i>
             </button>
           </div>
@@ -1784,8 +1792,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=279"></script>
+    <script type="module" src="assets/js/app.js?v=280"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=286" defer></script>
+    <script src="assets/js/bootstrap.js?v=287" defer></script>
   </body>
 </html>
