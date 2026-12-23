@@ -516,6 +516,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     guidedBeginner: false,
     highContrast: false,
     enhancedEffects: false,
+    effectStyle: 'theme',
+    effectMotion: 'subtle',
+    effectLayers: {},
+    fireHeight: 100,
     endlessMode: false,
     endlessWarmup: 30,
     endlessDifficulty: 'basic',
@@ -1169,6 +1173,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       'statsSize',
       'highContrast',
       'enhancedEffects',
+      'effectStyle',
+      'effectMotion',
+      'effectLayers',
+      'fireHeight',
       'background',
       'gloveMode',
       'resumeCountdown',
@@ -2184,19 +2192,153 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function notifyEndlessUpdate() {
     if (settings.endlessMode) window.dispatchEvent(new Event('cornerwork-endless-update'));
   }
+  function initEffectControls() {
+    const groups = {
+      'Round timer': {
+        flames: 'Bar flames',
+        progress: 'Bar & ring glow',
+        clock: 'Clock glow',
+        label: 'Round accents',
+      },
+      Arena: {
+        particles: 'Sparks',
+        streaks: 'Side streaks',
+        ambient: 'Edge glow',
+        timeline: 'Round markers',
+      },
+      Workout: {
+        stats: 'Stats glow',
+        pulse: 'Combo flash',
+        combo: 'Callout glow',
+        pop: 'Callout pop',
+      },
+      Interface: {
+        controls: 'Button glow',
+        panels: 'Panel glow',
+        sheen: 'Button shine',
+        trace: 'Light trails',
+        taps: 'Tap feedback',
+        header: 'Header glow',
+      },
+    };
+    for (const [title, options] of Object.entries(groups)) {
+      const section = document.createElement('section');
+      section.innerHTML = '<h3>' + title + '</h3>';
+      for (const [key, label] of Object.entries(options)) {
+        section.insertAdjacentHTML(
+          'beforeend',
+          `<div><label for="fx-${key}">${label}</label><button id="fx-${key}" type="button" class="switch" data-effect="${key}"><i></i></button></div>`,
+        );
+      }
+      if (options.flames) {
+        section.append($('.fire-level'));
+        section.insertAdjacentHTML(
+          'beforeend',
+          '<small id="fireHelp">Flames grow along the Big clock bar as the round progresses.</small>',
+        );
+      }
+      $('#effectLayers').append(section);
+    }
+    const dialog = $('#effectOptions');
+    $('#openEffects').onclick = () => {
+      dialog.showModal();
+      dialog.querySelector('.feature-shell').scrollTop = 0;
+    };
+    $('#closeEffects').onclick = $('#effectsDone').onclick = () => dialog.close();
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    $('#resetEffects').onclick = () => {
+      settings.effectLayers = {};
+      settings.effectStyle = 'theme';
+      settings.effectMotion = 'subtle';
+      settings.fireHeight = 100;
+      syncEffectControls();
+      saveSettings();
+    };
+    $('#fireHeight').oninput = (e) => {
+      settings.fireHeight = e.target.valueAsNumber;
+      syncFireHeight();
+      saveSettings();
+    };
+  }
+  function syncFireHeight() {
+    document.body.style.setProperty('--fire-scale', settings.fireHeight / 100);
+    $('#fireHeight').value = settings.fireHeight;
+    $('#fireValue').value = settings.fireHeight + '%';
+  }
+  function syncEffectControls() {
+    const enabled = !!settings.enhancedEffects;
+    $('#effectEditor').hidden = !enabled;
+    $('#effectsOff').hidden = enabled;
+    for (const button of $$('#enhancedEffects, #effectsMaster, #effectLayers [data-effect]')) {
+      const key = button.dataset.effect;
+      const on = key ? settings.effectLayers[key] !== false : enabled;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+      if (key) document.body.classList.toggle('fx-' + key, enabled && on);
+    }
+    syncFireHeight();
+    for (const group of $$('#effectOptions .segmented')) {
+      const key = group.dataset.setting;
+      document.body.dataset[key] = settings[key];
+      for (const button of group.querySelectorAll('button')) {
+        const selected = button.dataset.value === settings[key];
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      }
+    }
+    $('#effectsHint').textContent = enabled
+      ? $$('#effectOptions .segmented button.active')
+          .map((button) => button.textContent)
+          .join(' · ')
+      : 'Flames, sparks and glows';
+    const lights = $('.ring-lights');
+    if (!settings.enhancedEffects || lights.childElementCount) return;
+    // Reuse a small fixed set. CSS moves the sparks without a frame loop or workout timers.
+    for (let i = 0; i < 24; i++) {
+      const spark = document.createElement('i');
+      spark.style[i % 2 ? 'right' : 'left'] = 1 + ((i * 7) % 12) + '%';
+      spark.style.top = 14 + ((i * 37) % 93) + '%';
+      spark.style.setProperty('--drift', (i % 2 ? -1 : 1) * (6 + ((i * 11) % 29)) + 'px');
+      spark.style.setProperty('--flight', 3600 + ((i * 691) % 2400) + 'ms');
+      spark.style.animationDelay = -((i * 1171) % 3500) + 'ms';
+      lights.append(spark);
+    }
+  }
+  function syncEffectPlayback() {
+    const stage = $('#stage');
+    const visible =
+      settings.enhancedEffects &&
+      !document.hidden &&
+      !$('#settingsPage').classList.contains('open');
+    const playback = visible && running ? 'live' : visible && phase === 'ready' ? 'preview' : '';
+    if (stage.dataset.lighting !== playback) stage.dataset.lighting = playback;
+  }
   // Animate the whole callout together so the text fitter still sees the same proportions.
   function emphasizeCallout() {
     if (
       !settings.enhancedEffects ||
+      settings.effectMotion === 'still' ||
       settings.highContrast ||
       !comboVisible ||
-      document.hidden ||
+      $('#stage').dataset.lighting !== 'live' ||
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return;
-    $('.combo-wrap').animate?.([{ scale: '0.94' }, { scale: '1' }], {
-      duration: 210,
-      easing: 'cubic-bezier(.2,.8,.25,1)',
+    if (settings.effectLayers.pop !== false)
+      $('.combo-wrap').animate?.([{ scale: '0.94' }, { scale: '1' }], {
+        duration: 210,
+        easing: 'cubic-bezier(.2,.8,.25,1)',
+      });
+    // Inline stats have no frame in the two wide layouts. Light up their current pip instead.
+    if (settings.effectLayers.pulse === false) return;
+    const frame = document.body.matches('.landscape-workout, .compact-workout')
+      ? $('.timeline .round-pip.current')
+      : $('.workout-stats');
+    frame?.animate?.([{ offset: 0.25, boxShadow: 'var(--combo-flash)' }], {
+      duration: settings.effectMotion === 'vivid' ? 880 : 610,
+      easing: 'ease-out',
     });
   }
   function callCombo(combo, options) {
@@ -3273,6 +3415,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     document.body.dataset.phase = phase;
     document.body.classList.toggle('high-contrast', !!settings.highContrast);
     document.body.classList.toggle('enhanced-effects', !!settings.enhancedEffects);
+    syncEffectPlayback();
     document.body.classList.toggle('white-outline-text', !!settings.whiteOutlineText);
     document.body.classList.toggle('show-fullscreen-button', !!settings.showFullscreen);
     syncWorkoutLayout();
@@ -4267,6 +4410,23 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       }
     }
   } catch (e) {}
+  if (!['theme', 'gold', 'diamond'].includes(settings.effectStyle)) settings.effectStyle = 'theme';
+  if (!['still', 'subtle', 'vivid'].includes(settings.effectMotion))
+    settings.effectMotion = 'subtle';
+  if (
+    !settings.effectLayers ||
+    typeof settings.effectLayers !== 'object' ||
+    Array.isArray(settings.effectLayers)
+  )
+    settings.effectLayers = {};
+  if (
+    !Number.isFinite(settings.fireHeight) ||
+    settings.fireHeight < 40 ||
+    settings.fireHeight > 140
+  )
+    settings.fireHeight = 100;
+  initEffectControls();
+  syncEffectControls();
   const clampedNumberWordGap = Math.min(100, Math.max(0, +settings.numberWordGap || 0)),
     clampedWordMoveGap = Math.min(300, Math.max(0, +settings.wordMoveGap || 0));
   if (
@@ -4784,6 +4944,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
           group.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
           b.classList.add('active');
           settings[group.dataset.setting] = b.dataset.value;
+          if (group.closest('#effectOptions')) {
+            syncEffectControls();
+            saveSettings();
+            return;
+          }
           if (group.dataset.setting === 'focusEnabled') {
             const show = b.dataset.value === 'yes';
             $('#focusChoices').classList.toggle('show', show);
@@ -4942,7 +5107,16 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         if (b.id === 'showTimeLeft') settings.showTimeLeft = on;
         if (b.id === 'shortcutLabels') settings.shortcutLabels = on;
         if (b.id === 'showFullscreen') settings.showFullscreen = on;
-        if (b.id === 'enhancedEffects') settings.enhancedEffects = on;
+        if (b.dataset.effect) {
+          settings.effectLayers[b.dataset.effect] = on;
+          syncEffectControls();
+          saveSettings();
+          return;
+        }
+        if (b.id === 'enhancedEffects' || b.id === 'effectsMaster') {
+          settings.enhancedEffects = on;
+          syncEffectControls();
+        }
         if (b.id === 'autoLayout') settings.autoLayout = on;
         if (b.id === 'panelAutoClose') {
           settings.panelAutoClose = on;
@@ -5633,6 +5807,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function showPreferences(show) {
     if (show) showWorkoutPanel(false);
     $('#settingsPage').classList.toggle('open', show);
+    syncEffectPlayback();
     $('#settingsPage').setAttribute('aria-hidden', String(!show));
     $('#preferences').classList.toggle('active', show);
     $('#preferences').setAttribute('aria-expanded', String(show));
@@ -5676,11 +5851,12 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       $('#settingsPage').classList.contains('open') &&
       !$('#settingsPage').contains(e.target) &&
       !$('#preferences').contains(e.target) &&
-      !e.target.closest('.preset-modal, #backgroundDialog')
+      !e.target.closest('.preset-modal, #backgroundDialog, #effectOptions')
     )
       showPreferences(false);
   });
   document.addEventListener('visibilitychange', () => {
+    syncEffectPlayback();
     if (document.hidden) {
       if (resumeTimer !== null) {
         cancelCountdown();

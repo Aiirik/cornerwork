@@ -1,4 +1,4 @@
-const CACHE = 'cornerwork-v301';
+const CACHE = 'cornerwork-v302';
 const CORE = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const CORE = [
   './assets/css/training.css',
   './assets/css/effects.css',
   './assets/embers.svg',
+  './assets/flames.svg',
   './assets/gym.webp',
   './assets/sounds/clapper.wav',
   './assets/backgrounds/arena.webp',
