@@ -106,36 +106,123 @@ test('Glove mode blocks shortcuts during work and navigation stays paused', asyn
 test.describe('phone controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  const openDisplay = async (page) => {
+    await page.locator('#preferences').tap();
+    if (!(await page.locator('#enhancedEffects').isVisible())) {
+      await page
+        .locator('.settings-title')
+        .filter({ has: page.getByRole('button', { name: 'Open Display', exact: true }) })
+        .tap();
+    }
+  };
+
+  test('Big clock flames build across the elapsed bar and follow pause and rest', async ({
+    page,
+  }) => {
+    const fire = page.locator('.dial .round-fire');
+    await configure(page, { warmupTime: 0, roundTime: 20, restTime: 10, rounds: 2 });
+    await openDisplay(page);
+    await page.locator('#openEffects').tap();
+    await page.locator('#effectsMaster').tap();
+    await page.locator('#fx-flames').tap();
+    await expect(page.locator('.preview-track .round-fire')).toBeHidden();
+    await page.locator('#fx-flames').tap();
+    await page.locator('#fireHeight').press('ArrowLeft');
+    await expect(page.locator('#fireValue')).toHaveText('90%');
+    await page.locator('#effectsDone').tap();
+    await page.locator('#closePreferences').tap();
+    await expect(fire).toBeHidden();
+    await page.locator('#start').tap();
+    await page.clock.fastForward(1500);
+    await page.clock.fastForward(5000);
+    await expect(fire).toBeVisible();
+    await expect(fire).toHaveCSS('clip-path', /75%/);
+    const height = await fire.evaluate((el) => el.offsetHeight);
+    await page.clock.fastForward(10000);
+    await expect(fire).toHaveCSS('clip-path', /25%/);
+    expect(await fire.evaluate((el) => el.offsetHeight)).toBeGreaterThan(height);
+    const playState = () =>
+      fire.evaluate((el) => getComputedStyle(el, '::before').animationPlayState);
+    expect(await playState()).toBe('running');
+    await page.locator('#start').tap();
+    expect(await playState()).toBe('paused');
+    await page.locator('#skip').tap();
+    expect((await state(page)).phase).toBe('rest');
+    await expect(fire).toBeHidden();
+  });
+
   test('Enhanced effects stay on this device and respect reduced motion', async ({ page }) => {
     const toggle = page.locator('#enhancedEffects');
     const lights = page.locator('.ring-lights');
-    const openDisplay = async () => {
-      await page.locator('#preferences').tap();
-      if (!(await toggle.isVisible())) {
-        await page
-          .locator('.settings-title')
-          .filter({ has: page.getByRole('button', { name: 'Open Display', exact: true }) })
-          .tap();
-      }
-    };
+    const options = page.locator('#effectOptions');
+    const gear = page.locator('#openEffects');
+    const choice = (name) => options.getByRole('button', { name, exact: true });
+    const particles = () =>
+      lights.evaluate(
+        (el) =>
+          el.getAnimations({ subtree: true }).filter((a) => a.animationName === 'cw-rise').length,
+      );
     await expect(lights).toBeHidden();
-    await openDisplay();
+    await openDisplay(page);
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(options).toBeHidden();
     await toggle.tap();
     await expect(lights).toBeVisible();
-    expect(await page.evaluate(() => window.CornerworkApp.snapshot())).not.toHaveProperty(
+    await gear.tap();
+    await expect(choice('Theme')).toHaveAttribute('aria-pressed', 'true');
+    await expect(choice('Subtle')).toHaveAttribute('aria-pressed', 'true');
+    await choice('Diamond').tap();
+    await choice('Vivid').tap();
+    await choice('Side streaks').tap();
+    const snapshot = await page.evaluate(() => window.CornerworkApp.snapshot());
+    for (const key of [
       'enhancedEffects',
-    );
+      'effectStyle',
+      'effectMotion',
+      'effectLayers',
+      'fireHeight',
+    ])
+      expect(snapshot).not.toHaveProperty(key);
     await page.reload();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(lights).toBeVisible();
-    const animation = () => lights.evaluate((el) => getComputedStyle(el, '::before').animationName);
-    expect(await animation()).toBe('cw-embers');
+    await expect(page.locator('body')).toHaveAttribute('data-effect-style', 'diamond');
+    await expect(page.locator('body')).toHaveAttribute('data-effect-motion', 'vivid');
+    await page.locator('#start').tap();
+    const vivid = await particles();
+    expect(vivid).toBeGreaterThan(0);
+    await page.locator('#start').tap();
+    expect(await particles()).toBe(0);
+    await openDisplay(page);
+    await gear.tap();
+    await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'false');
+    await choice('Gold').tap();
+    await choice('Still').tap();
+    await choice('Done').tap();
+    await page.locator('#closePreferences').tap();
+    await page.locator('#start').tap();
+    await page.clock.fastForward(3000);
+    expect((await state(page)).running).toBe(true);
+    expect(await particles()).toBe(0);
+    await openDisplay(page);
+    await gear.tap();
+    await choice('Subtle').tap();
+    await choice('Done').tap();
+    await page.locator('#closePreferences').tap();
+    const subtle = await particles();
+    expect(subtle).toBeGreaterThan(0);
+    expect(subtle).toBeLessThan(vivid);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    expect(await animation()).toBe('none');
+    expect(await particles()).toBe(0);
     await expect(lights).toBeVisible();
-    await openDisplay();
+    await openDisplay(page);
+    await gear.tap();
+    await expect(options.getByRole('group', { name: 'Motion' })).toBeHidden();
+    await choice('Reset effects').tap();
+    await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#closeEffects').tap();
     await toggle.tap();
+    await expect(options).toBeHidden();
     await expect(lights).toBeHidden();
   });
 

@@ -185,7 +185,7 @@ Allowed combos and the timer share technique, skill and complexity limits. Low a
 
 Settings → Display → Background keeps a device-specific choice of photo, colour, and style in `cornerwork-settings`. Arena is the default when there is no saved choice. High contrast overrides the training background without changing the saved selection. Keep the photo assets and combo module in the offline cache.
 
-Settings → Display → Enhanced effects is off by default and saved on the device. Its lighting follows the selected accent and workout phase. Keep animations brief and event-driven, respect reduced motion, and preserve the black canvas and clear timer in high contrast.
+Settings → Display → Enhanced effects is off by default. The device remembers the style (Theme, Gold or Diamond) and motion level (Still, Subtle or Vivid) separately from saved workouts. The gear opens a live preview, individual switches and flame height. Reset effects restores only these display choices and leaves the master switch unchanged. Theme follows the app accent. On Big clock, fire follows the elapsed portion of the existing progress bar. Freeze it on pause and clear it outside rounds. All styles preserve the phase colours for rest, warnings and completion. Animate a short preview on the ready screen and keep the sparks moving only while a workout is running and visible. New combos briefly light the stats or current round marker. Respect Reduce Motion and keep the high-contrast canvas clear.
 
 ### Audio
 
@@ -242,7 +242,8 @@ cornerwork/
         ├── css/
         │   ├── app.css       Core interface and responsive layout
         │   ├── features.css  Enhanced tools and component styling
-        │   └── training.css  Version 2 workout shell, dial and controls
+        │   ├── training.css  Version 2 workout shell, dial and controls
+        │   └── effects.css   Optional lighting, motion and style controls
         ├── js/
         │   ├── combo-library.js Additional boxing and kickboxing drills
         │   ├── app.js        Timer, combos, audio, settings, persistence, and sync

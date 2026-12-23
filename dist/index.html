@@ -70,7 +70,7 @@
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
     <link rel="stylesheet" href="assets/css/training.css?v=14" />
-    <link rel="stylesheet" href="assets/css/effects.css?v=1" />
+    <link rel="stylesheet" href="assets/css/effects.css?v=2" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -605,6 +605,7 @@
                   <div class="phase" id="phase">Round 1 of 6</div>
                   <div class="timer" id="timer">3:00</div>
                   <div class="dial-note" id="dialNote">Workout ready</div>
+                  <div class="round-fire" aria-hidden="true"></div>
                 </div>
                 <div class="workout-stats">
                   <span><span id="firstStat">Warmup</span> <b id="comboTotal">0:45</b></span
@@ -772,6 +773,65 @@
         <button class="feature-primary" id="resumeRecovery" autofocus>Resume workout</button>
       </div>
     </dialog>
+    <dialog class="feature-dialog" id="effectOptions" aria-labelledby="effectsTitle">
+      <div class="feature-shell">
+        <header class="feature-head">
+          <h2 id="effectsTitle">Enhanced effects</h2>
+          <button
+            type="button"
+            class="switch"
+            id="effectsMaster"
+            aria-label="Enable enhanced effects"
+            aria-pressed="false"
+          >
+            <i></i>
+          </button>
+          <button
+            type="button"
+            class="feature-close"
+            id="closeEffects"
+            aria-label="Close effects settings"
+          ></button>
+        </header>
+        <p id="effectsOff">Turn on enhanced effects to customize your workout screen.</p>
+        <div id="effectEditor">
+          <div class="effect-preview" aria-hidden="true">
+            <span>0:32</span>
+            <div class="preview-track"><div class="round-fire"></div></div>
+          </div>
+          <div class="segmented" data-setting="effectStyle" role="group" aria-label="Effect style">
+            <button type="button" data-value="theme">Theme</button>
+            <button type="button" data-value="gold">Gold</button>
+            <button type="button" data-value="diamond">Diamond</button>
+          </div>
+          <div class="setting-row motion-row">
+            <span id="motionLabel">Motion</span>
+            <div
+              class="segmented"
+              data-setting="effectMotion"
+              role="group"
+              aria-labelledby="motionLabel"
+            >
+              <button type="button" data-value="still">Still</button>
+              <button type="button" data-value="subtle">Subtle</button>
+              <button type="button" data-value="vivid">Vivid</button>
+            </div>
+          </div>
+          <small class="glove-help">Reduce Motion is on. Only the lighting will change.</small>
+
+          <div id="effectLayers"></div>
+          <div class="setting-row fire-level">
+            <label for="fireHeight">Flame height</label>
+            <input type="range" id="fireHeight" min="40" max="140" step="10" value="100" />
+            <output for="fireHeight" id="fireValue">100%</output>
+          </div>
+          <footer>
+            <button type="button" class="back-btn" id="resetEffects">Reset effects</button>
+            <button type="button" class="feature-primary" id="effectsDone">Done</button>
+          </footer>
+        </div>
+      </div>
+    </dialog>
     <section class="settings-page" id="settingsPage" aria-hidden="true">
       <div class="settings-shell">
         <header class="settings-header">
@@ -889,10 +949,20 @@
           <div class="setting-row" id="effectsRow">
             <label for="enhancedEffects">
               Enhanced effects
-              <small class="glove-help" id="effectsHint"
-                >Glowing edges and animated highlights</small
-              >
+              <small class="glove-help" id="effectsHint">Flames, sparks and glows</small>
             </label>
+            <button
+              id="openEffects"
+              type="button"
+              class="icon-picker-trigger"
+              aria-label="Customize enhanced effects"
+              aria-haspopup="dialog"
+              aria-controls="effectOptions"
+            >
+              <svg class="ui-icon" aria-hidden="true">
+                <use href="assets/icons/ui-icons.svg#icon-settings"></use>
+              </svg>
+            </button>
             <button
               type="button"
               class="switch"
@@ -1702,8 +1772,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=273"></script>
+    <script type="module" src="assets/js/app.js?v=274"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=280" defer></script>
+    <script src="assets/js/bootstrap.js?v=281" defer></script>
   </body>
 </html>
