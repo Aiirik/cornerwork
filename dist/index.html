@@ -70,7 +70,7 @@
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
     <link rel="stylesheet" href="assets/css/training.css?v=17" />
-    <link rel="stylesheet" href="assets/css/effects.css?v=10" />
+    <link rel="stylesheet" href="assets/css/effects.css?v=11" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -605,11 +605,12 @@
                   <div class="phase" id="phase">Round 1 of 6</div>
                   <div class="timer" id="timer">3:00</div>
                   <div class="dial-note" id="dialNote">Workout ready</div>
-                  <div class="round-track" aria-hidden="true"><div class="bar-shimmer"></div></div>
-                  <div class="round-fire" aria-hidden="true"></div>
+                  <div class="round-track" aria-hidden="true">
+                    <div class="bar-shimmer"></div>
+                    <div class="round-fire"></div>
+                  </div>
                 </div>
                 <div class="workout-stats">
-                  <div class="combo-flash" aria-hidden="true"></div>
                   <span><span id="firstStat">Warmup</span> <b id="comboTotal">0:45</b></span
                   ><i></i><span><span id="secondStat">Rest</span> <b id="moveTotal">0:30</b></span>
                   <i class="time-divider"></i
@@ -797,49 +798,10 @@
         </header>
         <p id="effectsOff">Turn on enhanced effects to customize your workout screen.</p>
         <div id="effectEditor">
-          <div class="effect-preview">
-            <span aria-hidden="true">0:32</span>
-            <div class="preview-track" aria-hidden="true">
-              <div class="bar-shimmer"></div>
-              <div class="round-fire"></div>
-            </div>
-            <button id="previewAward" type="button" aria-label="Preview round finish">
-              <svg class="ui-icon" aria-hidden="true">
-                <use href="assets/icons/ui-icons.svg#icon-play"></use>
-              </svg>
-              Preview
-            </button>
-          </div>
-          <div class="segmented" data-setting="effectStyle" role="group" aria-label="Effect style">
-            <button type="button" data-value="default">Default</button>
-            <button type="button" data-value="theme">Theme</button>
-            <button type="button" data-value="gold">Gold</button>
-            <button type="button" data-value="diamond">Diamond</button>
-          </div>
-          <div class="setting-row motion-row">
-            <span id="motionLabel">Motion</span>
-            <div
-              class="segmented"
-              data-setting="effectMotion"
-              role="group"
-              aria-labelledby="motionLabel"
-            >
-              <button type="button" data-value="still">Still</button>
-              <button type="button" data-value="subtle">Subtle</button>
-              <button type="button" data-value="expressive">Expressive</button>
-            </div>
-          </div>
-          <small class="glove-help">Reduce Motion is on. Only the lighting will change.</small>
-
-          <p class="effect-demo-hint">Tap the play icon beside an effect to see it on its own.</p>
+          <p class="glove-help">Reduce Motion is on. Previews use still examples.</p>
+          <p class="effect-demo-hint">Tap the play icon beside an effect to preview it.</p>
           <div id="effectLayers"></div>
-          <div class="setting-row fire-level">
-            <label for="fireHeight">Flame height</label>
-            <input type="range" id="fireHeight" min="40" max="140" step="10" value="100" />
-            <output for="fireHeight" id="fireValue">100%</output>
-          </div>
           <footer>
-            <button type="button" class="back-btn" id="resetEffects">Reset effects</button>
             <button type="button" class="feature-primary" id="effectsDone">Done</button>
           </footer>
         </div>
@@ -985,7 +947,7 @@
           <div class="setting-row" id="effectsRow">
             <label for="enhancedEffects">
               Enhanced effects
-              <small class="glove-help" id="effectsHint">Lighting and workout feedback</small>
+              <small class="glove-help" id="effectsHint">Optional workout animations</small>
             </label>
             <button
               id="openEffects"
@@ -1834,8 +1796,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=282"></script>
+    <script type="module" src="assets/js/app.js?v=283"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=289" defer></script>
+    <script src="assets/js/bootstrap.js?v=290" defer></script>
   </body>
 </html>

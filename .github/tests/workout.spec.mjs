@@ -103,7 +103,7 @@ test('Glove mode blocks shortcuts during work and navigation stays paused', asyn
   expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 40, running: true });
 });
 
-test('desktop effects repeat in a round and each combo lights the stats', async ({ page }) => {
+test('arena effects keep cycling on the ready screen and during a round', async ({ page }) => {
   await configure(page, { warmupTime: 0, roundTime: 30, restTime: 8, pace: 3, rounds: 2 });
   await page.evaluate(() => {
     const { settings } = window.CornerworkApp;
@@ -112,10 +112,6 @@ test('desktop effects repeat in a round and each combo lights the stats', async 
     document.querySelector('#enhancedEffects').click();
     for (const key of ['particles', 'streaks']) document.querySelector(`#fx-${key}`).click();
   });
-  await page.locator('#start').click();
-  await page.clock.fastForward(1500);
-  expect(await state(page)).toMatchObject({ phase: 'work', comboCount: 1 });
-
   const readLoops = () =>
     page.evaluate(() => {
       const inspect = (selector, pseudo) => {
@@ -126,32 +122,28 @@ test('desktop effects repeat in a round and each combo lights the stats', async 
         inspect('.ring-lights i'),
         inspect('.chalk-dust span'),
         inspect('.ring-lights', '::before'),
-        inspect('#start', '::after'),
         inspect('#start .button-shine'),
         inspect('.round-track .bar-shimmer', '::after'),
       ];
     });
-  expect(await readLoops()).toEqual([
+  const arenaAnimations = [
     ['cw-rise', 'infinite'],
     ['cw-dust', 'infinite'],
     ['cw-side-light', 'infinite'],
-    ['cw-edge-light', 'infinite'],
+  ];
+  expect((await readLoops()).slice(0, 3)).toEqual(arenaAnimations);
+  await page.clock.fastForward(40000);
+  expect((await readLoops()).slice(0, 3)).toEqual(arenaAnimations);
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  expect(await state(page)).toMatchObject({ phase: 'work', comboCount: 1 });
+  expect(await readLoops()).toEqual([
+    ...arenaAnimations,
     ['cw-button-light', 'infinite'],
     ['cw-reflection', 'infinite'],
   ]);
-  const flash = page.locator('.workout-stats .combo-flash');
-  const flashPeak = () =>
-    flash.evaluate((element) => {
-      const [animation] = element.getAnimations();
-      if (!animation) return 0;
-      animation.pause();
-      animation.currentTime = 125;
-      return Number(getComputedStyle(element).opacity);
-    });
-  expect(await flashPeak()).toBeGreaterThan(0.85);
   await page.clock.runFor(3100);
   expect((await state(page)).comboCount).toBeGreaterThan(1);
-  expect(await flashPeak()).toBeGreaterThan(0.85);
 
   const width = await page.locator('.round-track').evaluate((element) => {
     const fill = element.querySelector('.bar-shimmer');
@@ -162,8 +154,7 @@ test('desktop effects repeat in a round and each combo lights the stats', async 
   await page.locator('#start').click();
   const paused = await readLoops();
   expect(paused.slice(0, 3).map(([name]) => name)).toEqual(['none', 'none', 'none']);
-  expect(paused[4]).toEqual(['cw-button-light', '1']);
-  await expect(flash).toHaveCSS('visibility', 'hidden');
+  expect(paused[3]).toEqual(['cw-button-light', '1']);
 });
 
 test.describe('phone controls', () => {
@@ -242,7 +233,7 @@ test.describe('phone controls', () => {
     expect(missing).toEqual([]);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const playing = await demo.evaluate((dialog) => {
-      const keys = ['particles', 'dust', 'streaks', 'edges', 'trace', 'sheen', 'flames', 'pulse'];
+      const keys = ['particles', 'dust', 'streaks', 'trace', 'sheen', 'flames'];
       return keys.filter((key) => {
         document.querySelector(`[data-preview-effect="${key}"]`).click();
         const running = dialog.getAnimations({ subtree: true }).some((animation) => {
@@ -253,16 +244,7 @@ test.describe('phone controls', () => {
         return running;
       });
     });
-    expect(playing).toEqual([
-      'particles',
-      'dust',
-      'streaks',
-      'edges',
-      'trace',
-      'sheen',
-      'flames',
-      'pulse',
-    ]);
+    expect(playing).toEqual(['particles', 'dust', 'streaks', 'trace', 'sheen', 'flames']);
     await expect(page.locator('#fx-particles')).toHaveAttribute('aria-pressed', 'false');
     expect(await state(page)).toMatchObject({ phase: 'ready', running: false });
   });
@@ -318,8 +300,9 @@ test.describe('phone controls', () => {
     await openDisplay(page);
     await page.locator('#enhancedEffects').tap();
     await page.locator('#openEffects').tap();
-    await page.locator('#previewAward').tap();
-    await expect(page.locator('.effect-preview .award-count')).toHaveText('2 / 6');
+    await page.getByRole('button', { name: 'Preview Celebrations', exact: true }).tap();
+    await expect(page.locator('#effectDemo .demo-award')).toContainText('Round 2 complete');
+    await page.locator('#closeEffectDemo').tap();
     expect(await state(page)).toMatchObject({ phase: 'ready', completedRounds: 0 });
     await page.locator('#effectsDone').tap();
     await page.locator('#closePreferences').tap();
@@ -348,6 +331,7 @@ test.describe('phone controls', () => {
     await expect(award.locator('.award-count')).toHaveText('1 / 2');
     await expect(award).toBeVisible();
     await page.locator('#restart').tap();
+    await expect(page.locator('#timeline [data-round="1"] .round-pip')).toHaveClass(/current/);
     await finishRound();
     expect(await state(page)).toMatchObject({ phase: 'rest', completedRounds: 1 });
     await expect(award).toHaveCount(0);
@@ -460,44 +444,22 @@ test.describe('phone controls', () => {
     await expect(track).toBeVisible();
   });
 
-  test('Default uses white effects and preserves the selected app accent', async ({ page }) => {
-    await page.evaluate(() => {
-      window.CornerworkApp.settings.accentColor = 'blue';
-      window.CornerworkApp.resetWorkout();
-    });
-    const colors = () =>
-      page.evaluate(() => {
-        const shortcuts = {
-          '#phase': 'color',
-          '#start': 'background-color',
-          '#readyGloves': 'border-color',
-          '.summary-pill .ui-icon': 'color',
-          '.timeline .round-marker .round-pip': 'background-color',
-          '.workout-stats': 'background-color',
-        };
-        return Object.entries(shortcuts).map(([selector, property]) =>
-          getComputedStyle(document.querySelector(selector)).getPropertyValue(property),
-        );
-      });
-    const initial = await colors();
-    expect(initial[0]).toBe('rgb(67, 140, 255)');
-    await openDisplay(page);
-    await page.locator('#enhancedEffects').tap();
-    await page.locator('#closePreferences').tap();
-    expect(await colors()).toEqual(initial);
-    await expect(page.locator('#stage')).toHaveCSS('--effect-color', '#f4f6f8');
-  });
-
-  test('round pip fills left to right in every effects style and can be disabled separately', async ({
+  test('the themed pip fills the whole marker with labeled rounds and can be disabled', async ({
     page,
   }) => {
     await configure(page, { warmupTime: 0, roundTime: 20, restTime: 8, rounds: 2 });
+    await page.evaluate(() => {
+      const { settings } = window.CornerworkApp;
+      settings.accentColor = 'blue';
+      settings.focusEnabled = 'yes';
+      settings.roundFocusPlan = [['jabs'], ['jabs']];
+      window.CornerworkApp.resetWorkout();
+    });
     await openDisplay(page);
     await page.locator('#enhancedEffects').tap();
     await page.locator('#openEffects').tap();
-    const animations = page.getByRole('region', { name: 'Animations' });
-    const fillToggle = animations.getByRole('button', { name: 'Round pip fill', exact: true });
-    const pulseToggle = animations.getByRole('button', { name: 'Marker pulse', exact: true });
+    const fillToggle = page.getByRole('button', { name: 'Round pip fill', exact: true });
+    const pulseToggle = page.getByRole('button', { name: 'Marker pulse', exact: true });
     await expect(fillToggle).toHaveAttribute('aria-pressed', 'true');
     await pulseToggle.tap();
     await page.locator('#effectsDone').tap();
@@ -508,40 +470,32 @@ test.describe('phone controls', () => {
     await page.locator('#start').tap();
 
     const pip = page.locator('#timeline .round-pip.current');
+    await expect(pip.locator('.round-focus-label')).toContainText('Jabs');
     const readPip = () =>
       pip.evaluate((element) => {
-        const styles = getComputedStyle(element);
         const fill = getComputedStyle(element, '::before');
         return {
-          track: styles.backgroundImage,
-          fill: fill.backgroundImage,
+          background: fill.backgroundImage,
+          height: parseFloat(fill.height),
+          pipHeight: element.clientHeight,
           origin: fill.transformOrigin,
           fraction: fill.transform === 'none' ? null : new DOMMatrixReadOnly(fill.transform).a,
-          animation: styles.animationName,
         };
       });
-    for (const style of ['Default', 'Theme', 'Gold', 'Diamond']) {
-      await openDisplay(page);
-      await page.locator('#openEffects').tap();
-      await page
-        .getByRole('group', { name: 'Effect style' })
-        .getByRole('button', { name: style, exact: true })
-        .tap();
-      const pipStyle = await readPip();
-      expect(pipStyle.track).toMatch(/rgb\(73, 74, 76\).*rgb\(39, 40, 43\)/);
-      expect(pipStyle.fill).not.toBe('none');
-      expect(pipStyle.origin).toMatch(/^0px /);
-      expect(pipStyle.fraction).toBeGreaterThan(0.35);
-      expect(pipStyle.fraction).toBeLessThan(0.46);
-      expect(pipStyle.animation).toBe('none');
-      if (style === 'Diamond') {
-        await fillToggle.tap();
-        expect((await readPip()).fraction).toBeNull();
-        await expect(pulseToggle).toHaveAttribute('aria-pressed', 'false');
-      }
-      await page.locator('#effectsDone').tap();
-      await page.locator('#closePreferences').tap();
-    }
+    await expect(page.locator('#phase')).toHaveCSS('color', 'rgb(67, 140, 255)');
+    const fill = await readPip();
+    expect(fill.background).toContain('linear-gradient');
+    expect(fill.height).toBe(fill.pipHeight);
+    expect(fill.origin).toMatch(/^0px /);
+    expect(fill.fraction).toBeGreaterThan(0.35);
+    expect(fill.fraction).toBeLessThan(0.46);
+    await page.clock.fastForward(4000);
+    expect((await readPip()).fraction).toBe(fill.fraction);
+    await openDisplay(page);
+    await page.locator('#openEffects').tap();
+    await fillToggle.tap();
+    expect((await readPip()).fraction).toBeNull();
+    await expect(pulseToggle).toHaveAttribute('aria-pressed', 'false');
     const saved = await page.evaluate(
       () => JSON.parse(localStorage.getItem('cornerwork-settings')).effectLayers,
     );
@@ -557,35 +511,39 @@ test.describe('phone controls', () => {
     await openDisplay(page);
     await page.locator('#openEffects').tap();
     await page.locator('#effectsMaster').tap();
-    const reflection = page.getByRole('button', { name: 'Bar shimmer', exact: true });
-    await reflection.tap();
-    await expect(page.locator('.preview-track .bar-shimmer')).toBeHidden();
-    await reflection.tap();
-    await expect(page.locator('.preview-track .bar-shimmer')).toBeVisible();
-    await page.locator('#fx-flames').tap();
-    await expect(page.locator('.preview-track .round-fire')).toBeHidden();
-    await page.locator('#fx-flames').tap();
-    await page.locator('#fireHeight').press('ArrowLeft');
-    await expect(page.locator('#fireValue')).toHaveText('90%');
+    await page.getByRole('button', { name: 'Preview Bar flames', exact: true }).tap();
+    await expect(page.locator('#effectDemo .round-fire')).toBeVisible();
+    await page.locator('#closeEffectDemo').tap();
     await page.locator('#effectsDone').tap();
     await page.locator('#closePreferences').tap();
     await expect(fire).toBeHidden();
     await page.locator('#start').tap();
     await page.clock.fastForward(1500);
     await page.clock.fastForward(5000);
-    const elapsedEdge = () =>
-      fire.evaluate((el) => parseFloat(getComputedStyle(el).clipPath.split(' ')[3]));
-    const remaining = () =>
-      shimmer.evaluate((el) => (100 * el.offsetWidth) / el.parentElement.offsetWidth);
+    const coverage = () =>
+      fire.evaluate((el) => {
+        const fire = el.getBoundingClientRect();
+        const track = el.parentElement.getBoundingClientRect();
+        const fill = el.previousElementSibling.getBoundingClientRect();
+        return {
+          spent: fire.width / track.width,
+          height: el.offsetHeight,
+          seam: fire.left - fill.right,
+          end: track.right - fire.right,
+        };
+      });
     await expect(fire).toBeVisible();
     await expect(shimmer).toBeVisible();
-    expect(await elapsedEdge()).toBeGreaterThan(69);
-    expect(await remaining()).toBeGreaterThan(69);
-    const height = await fire.evaluate((el) => el.offsetHeight);
+    const early = await coverage();
+    expect(early.spent).toBeLessThan(0.31);
+    expect(Math.abs(early.seam)).toBeLessThan(1);
+    expect(Math.abs(early.end)).toBeLessThan(1);
     await page.clock.fastForward(10000);
-    expect(await elapsedEdge()).toBeLessThan(31);
-    expect(await remaining()).toBeLessThan(31);
-    expect(await fire.evaluate((el) => el.offsetHeight)).toBeGreaterThan(height);
+    const late = await coverage();
+    expect(late.spent).toBeGreaterThan(0.69);
+    expect(Math.abs(late.seam)).toBeLessThan(1);
+    expect(Math.abs(late.end)).toBeLessThan(1);
+    expect(late.height).toBeGreaterThan(early.height);
     const playState = () =>
       fire.evaluate((el) => getComputedStyle(el, '::before').animationPlayState);
     expect(await playState()).toBe('running');
@@ -597,99 +555,66 @@ test.describe('phone controls', () => {
     await expect(fire).toBeHidden();
   });
 
-  test('Enhanced effects stay on this device and respect reduced motion', async ({ page }) => {
-    const toggle = page.locator('#enhancedEffects');
-    const lights = page.locator('.ring-lights');
-    const options = page.locator('#effectOptions');
-    const gear = page.locator('#openEffects');
-    const choice = (name) => options.getByRole('button', { name, exact: true });
-    const particles = () =>
-      lights.evaluate(
-        (el) =>
-          el.getAnimations({ subtree: true }).filter((a) => a.animationName === 'cw-rise').length,
+  test('enhanced effects migrate old preferences and honor reduced motion', async ({ page }) => {
+    await page.evaluate(() => {
+      const settings = window.CornerworkApp.settings;
+      localStorage.setItem(
+        'cornerwork-settings',
+        JSON.stringify({
+          ...settings,
+          enhancedEffects: true,
+          effectStyle: 'gold',
+          effectMotion: 'still',
+          fireHeight: 140,
+          effectLayers: { particles: true, sheen: false, pulse: true, edges: true },
+        }),
       );
-    await expect(lights).toBeHidden();
-    await openDisplay(page);
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(options).toBeHidden();
-    await toggle.tap();
-    await expect(lights).toBeVisible();
-    await gear.tap();
-    await expect(choice('Default')).toHaveAttribute('aria-pressed', 'true');
-    await expect(choice('Subtle')).toHaveAttribute('aria-pressed', 'true');
-    await choice('Diamond').tap();
-    await choice('Expressive').tap();
-    await choice('Sparks').tap();
-    await choice('Side streaks').tap();
-    const snapshot = await page.evaluate(() => window.CornerworkApp.snapshot());
-    for (const key of [
-      'enhancedEffects',
-      'effectStyle',
-      'effectMotion',
-      'effectLayers',
-      'fireHeight',
-    ])
-      expect(snapshot).not.toHaveProperty(key);
+    });
     await page.reload();
+    await expect(page.locator('#endlessMode')).toBeAttached();
+    const toggle = page.locator('#enhancedEffects');
+    const lights = page.locator('#stage .ring-lights');
+    const options = page.locator('#effectOptions');
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(lights).toBeVisible();
-    await expect(page.locator('body')).toHaveAttribute('data-effect-style', 'diamond');
-    await expect(page.locator('body')).toHaveAttribute('data-effect-motion', 'expressive');
-    for (const selector of ['.workout-stats', '#start']) {
-      expect(
-        await page.locator(selector).evaluate((el) => getComputedStyle(el, '::after').offsetPath),
-      ).toBe('none');
+    await expect(lights.locator('i')).toHaveCount(16);
+    await expect(lights.locator('i').first()).toHaveCSS('animation-name', 'cw-rise');
+
+    const preferences = await page.evaluate(() => ({
+      saved: JSON.parse(localStorage.getItem('cornerwork-settings')),
+      snapshot: window.CornerworkApp.snapshot(),
+    }));
+    expect(preferences.saved.effectLayers).toEqual({ particles: true, sheen: false });
+    for (const key of ['effectStyle', 'effectMotion', 'fireHeight']) {
+      expect(preferences.saved).not.toHaveProperty(key);
     }
-    await page.locator('#start').tap();
-    const expressive = await particles();
-    expect(expressive).toBeGreaterThan(0);
-    const particleDuration = () =>
-      lights.evaluate(
-        (el) =>
-          el
-            .getAnimations({ subtree: true })
-            .find((a) => a.animationName === 'cw-rise')
-            ?.effect.getTiming().duration,
-      );
-    const expressiveDuration = await particleDuration();
-    await page.locator('#start').tap();
-    expect(await particles()).toBe(0);
+    expect(preferences.snapshot).not.toHaveProperty('effectLayers');
+
     await openDisplay(page);
-    await gear.tap();
-    await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'true');
-    await choice('Gold').tap();
-    await choice('Still').tap();
-    await expect(options.locator('.bar-shimmer')).toBeHidden();
-    await expect(options.locator('#previewAward')).toBeHidden();
-    await choice('Done').tap();
+    await page.locator('#openEffects').tap();
+    const fields = await options.locator('#effectLayers label').allTextContents();
+    expect(fields).toEqual([
+      'Round pip fill',
+      'Round title fade',
+      'Celebrations',
+      'Button shine',
+      'Bar shimmer',
+      'Chalk dust',
+      'Bar flames',
+      'Marker pulse',
+      'Callout pop',
+      'Sparks',
+      'Side streaks',
+      'Tap feedback',
+    ]);
+    await expect(options.locator('.segmented, input[type="range"]')).toHaveCount(0);
+    await expect(options.locator('#fx-sheen')).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('#effectsDone').tap();
     await page.locator('#closePreferences').tap();
-    await page.locator('#start').tap();
-    await page.clock.fastForward(3000);
-    expect((await state(page)).running).toBe(true);
-    expect(await particles()).toBe(0);
-    await openDisplay(page);
-    await gear.tap();
-    await choice('Subtle').tap();
-    await choice('Done').tap();
-    await page.locator('#closePreferences').tap();
-    const subtle = await particles();
-    expect(subtle).toBeGreaterThan(0);
-    expect(subtle).toBeLessThan(expressive);
-    expect(await particleDuration()).toBe(expressiveDuration);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    expect(await particles()).toBe(0);
+    await expect(lights.locator('i').first()).toHaveCSS('animation-name', 'none');
     await expect(lights.locator('.chalk-dust')).toBeHidden();
-    await expect(lights).toBeVisible();
     await openDisplay(page);
-    await gear.tap();
-    await expect(options.getByRole('group', { name: 'Motion' })).toBeHidden();
-    await expect(options.locator('#previewAward')).toBeHidden();
-    await expect(options.locator('.bar-shimmer')).toBeHidden();
-    await choice('Reset effects').tap();
-    await expect(choice('Side streaks')).toHaveAttribute('aria-pressed', 'false');
-    await page.locator('#closeEffects').tap();
     await toggle.tap();
-    await expect(options).toBeHidden();
     await expect(lights).toBeHidden();
   });
 
