@@ -2204,46 +2204,157 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function initEffectControls() {
     const groups = {
       Animations: {
-        fill: 'Round pip fill',
-        markerPop: 'Marker pulse',
-        headingFade: 'Round title fade',
-        pop: 'Callout pop',
-        awards: 'Celebrations',
-        pulse: 'Combo flash',
-        sheen: 'Button shine',
-        taps: 'Tap feedback',
-        trace: 'Bar shimmer',
-        flames: 'Bar flames',
-        dust: 'Chalk dust',
-        particles: 'Sparks',
-        edges: 'Edge shimmer',
-        streaks: 'Side streaks',
+        fill: [
+          'Round pip fill',
+          'pips',
+          'Fills the current round marker from left to right as you work.',
+        ],
+        markerPop: [
+          'Marker pulse',
+          'pips',
+          'The round marker gives a quick pulse when you finish a round.',
+        ],
+        headingFade: [
+          'Round title fade',
+          'heading',
+          'The title fades in when you enter warmup, a round, or rest.',
+        ],
+        pop: ['Callout pop', 'callout', 'Each new combo eases into view as it is called.'],
+        awards: [
+          'Celebrations',
+          'award',
+          'A round-complete card appears and fills in your workout progress.',
+        ],
+        pulse: [
+          'Combo flash',
+          'stats',
+          'The stats card flashes briefly when a new combo is called.',
+        ],
+        sheen: ['Button shine', 'action', 'A soft reflection sweeps over the main workout button.'],
+        taps: [
+          'Tap feedback',
+          'action',
+          'Workout buttons briefly compress and bounce back when pressed.',
+        ],
+        trace: [
+          'Bar shimmer',
+          'timer',
+          'A small moving highlight catches the leading edge of the timer bar.',
+        ],
+        flames: [
+          'Bar flames',
+          'timer',
+          'Low flames spread along the spent portion of the Big clock bar.',
+        ],
+        dust: ['Chalk dust', 'arena', 'Tiny chalk flecks drift through the workout screen.'],
+        particles: ['Sparks', 'arena', 'A few bright flecks rise and fade near the sides.'],
+        edges: ['Edge shimmer', 'panel', 'A passing highlight catches the edge of glass panels.'],
+        streaks: [
+          'Side streaks',
+          'arena',
+          'Thin diagonal reflections pass along the workout screen edges.',
+        ],
       },
       'Round timer': {
-        progress: 'Bar & ring glow',
-        clock: 'Clock glow',
+        progress: [
+          'Bar & ring glow',
+          'timer',
+          'Adds a soft halo to the timer bar or circular clock ring.',
+        ],
+        clock: ['Clock glow', 'timer', 'Adds a soft halo around the large timer digits.'],
       },
       Lighting: {
-        ambient: 'Edge glow',
-        label: 'Round heading',
-        stats: 'Stats glow',
-        combo: 'Callout glow',
-        controls: 'Button glow',
-        panels: 'Panel glow',
-        timeline: 'Round markers',
+        ambient: ['Edge glow', 'arena', 'Adds faint light around the edges of the training area.'],
+        label: ['Round heading', 'heading', 'Adds a soft highlight to the round title.'],
+        stats: ['Stats glow', 'stats', 'Lights the outline of the compact stats card.'],
+        combo: ['Callout glow', 'callout', 'Adds a soft halo around the current combo.'],
+        controls: ['Button glow', 'action', 'Lights the outline of the main workout button.'],
+        panels: ['Panel glow', 'panel', 'Adds a soft highlight to the edges of glass panels.'],
+        timeline: [
+          'Round markers',
+          'pips',
+          'Gives the active round marker a brighter edge and a soft glow.',
+        ],
       },
     };
+    const pips = '<div class="demo-pips"><i></i><i></i><i></i><i></i></div>';
+    const clock = '<strong class="demo-clock">0:32</strong>';
+    const scenes = {
+      pips,
+      heading: '<strong class="demo-heading">Round 2 of 6</strong>',
+      callout: '<strong class="demo-clock demo-callout">1 · 2 · 3</strong>',
+      award: `<div class="demo-card demo-award">${uiIcon('check')}<strong>Round 2 complete</strong><div class="demo-bar"></div></div>`,
+      stats:
+        '<div class="demo-card demo-stats"><span>Combos<b>10</b></span><span>Moves<b>28</b></span></div>',
+      action: `<span class="demo-action">${uiIcon('play')} Start workout</span>`,
+      timer: `${clock}<div class="demo-bar"></div>`,
+      arena: Array.from(
+        { length: 12 },
+        (_, i) =>
+          `<i class="demo-dust" style="--x:${9 + ((i * 29) % 83)}%;--y:${22 + ((i * 17) % 71)}%;--delay:${i * 95}ms"></i>`,
+      ).join(''),
+      panel: '<div class="demo-card demo-panel">Workout settings<i></i><i></i></div>',
+      timerToggle: `${clock}<div class="demo-bar"></div>${pips}`,
+    };
+    const demo = $('#effectDemo');
+    const scene = demo.querySelector('.effect-demo-scene');
+    let demoMarkup = '';
+    const replay = () => (scene.innerHTML = demoMarkup);
+    const showDemo = (key, label, description, markup) => {
+      $('#effectDemoTitle').textContent = label;
+      $('#effectDemoDescription').textContent = description;
+      demo.dataset.demo = key;
+      scene.setAttribute('aria-hidden', String(key !== 'extraRest'));
+      demoMarkup = markup;
+      demo.showModal();
+      replay();
+    };
+    $('#closeEffectDemo').onclick = () => demo.close();
+    $('#replayEffectDemo').onclick = replay;
+    demo.addEventListener('click', (event) => {
+      if (event.target === demo) demo.close();
+    });
+    demo.addEventListener('close', () => {
+      if (!demo.open) scene.replaceChildren();
+    });
+    $('#previewTimerBar').innerHTML = uiIcon('play');
+    $('#previewTimerBar').onclick = () =>
+      showDemo(
+        'timerToggle',
+        'Timer progress bar',
+        'In the Big clock layout, the bar under the time drains as you work. This switch only hides that bar. The round markers stay visible.',
+        scenes.timerToggle,
+      );
+    $('#previewExtraRest').innerHTML = uiIcon('play');
+    $('#previewExtraRest').onclick = () => {
+      const extra = settings.extraRestSeconds;
+      showDemo(
+        'extraRest',
+        'Extra rest button',
+        'During a break, look above the round markers. Tap the button to add time to that break, even while paused.',
+        `<strong class="demo-heading">Rest</strong><strong class="demo-clock" aria-live="polite">${fmt(10)}</strong><button type="button" class="demo-action" data-preview-seconds="10">+${extra}s rest</button>${pips}`,
+      );
+    };
+    scene.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-preview-seconds]');
+      if (!button) return;
+      const seconds = Number(button.dataset.previewSeconds) + settings.extraRestSeconds;
+      button.dataset.previewSeconds = seconds;
+      scene.querySelector('.demo-clock').textContent = fmt(seconds);
+    });
     for (const [title, options] of Object.entries(groups)) {
       const section = document.createElement('section');
       const headingId = 'effects-' + title.toLowerCase().replaceAll(' ', '-');
       section.setAttribute('aria-labelledby', headingId);
       section.innerHTML = `<h3 id="${headingId}">${title}</h3>`;
       if (options.fill) section.append($('#effectOptions .motion-row'));
-      for (const [key, label] of Object.entries(options)) {
+      for (const [key, [label, example, description]] of Object.entries(options)) {
         section.insertAdjacentHTML(
           'beforeend',
-          `<div><label for="fx-${key}">${label}</label><button id="fx-${key}" type="button" class="switch" data-effect="${key}"><i></i></button></div>`,
+          `<div><label for="fx-${key}">${label}</label><button type="button" class="effect-demo-button" data-preview-effect="${key}" aria-label="Preview ${label}">${uiIcon('play')}</button><button id="fx-${key}" type="button" class="switch" data-effect="${key}"><i></i></button></div>`,
         );
+        section.lastElementChild.querySelector('[data-preview-effect]').onclick = () =>
+          showDemo(key, label, description, scenes[example]);
       }
       if (options.flames) {
         section.append($('.fire-level'));
@@ -2817,8 +2928,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function renderBreakTools() {
     const tools = $('#breakTools');
     const nextFocus = nextRoundFocuses();
-    const adjustable = paceEditable(nextFocus);
-    tools.hidden = phase !== 'rest' || !running || (!adjustable && !settings.extraRest);
+    const resting = phase === 'rest' && time > 0 && resumeTimer === null;
+    const adjustable = resting && running && paceEditable(nextFocus);
+    tools.hidden = !resting || (!adjustable && !settings.extraRest);
     if (tools.hidden) return;
     tools.classList.toggle('extra-only', !adjustable);
     $('#paceCaption').hidden = !adjustable;
@@ -6027,7 +6139,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       $('#settingsPage').classList.contains('open') &&
       !$('#settingsPage').contains(e.target) &&
       !$('#preferences').contains(e.target) &&
-      !e.target.closest('.preset-modal, #backgroundDialog, #effectOptions')
+      !e.target.closest('.preset-modal, #backgroundDialog, #effectOptions, #effectDemo')
     )
       showPreferences(false);
   });

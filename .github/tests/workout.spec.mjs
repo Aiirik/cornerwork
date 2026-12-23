@@ -116,6 +116,72 @@ test.describe('phone controls', () => {
     }
   };
 
+  test('extra rest is available above the round markers while running and paused', async ({
+    page,
+  }) => {
+    await configure(page, { warmupTime: 0, rounds: 2, restTime: 12 });
+    await page.locator('#preferences').tap();
+    if (!(await page.locator('#extraRestToggle').isVisible())) {
+      await page.locator('#trainingAids .settings-title').tap();
+    }
+    await page.locator('#pausedPanelToggle').tap();
+    await page.locator('#previewExtraRest').tap();
+    const preview = page.getByRole('dialog', { name: 'Extra rest button' });
+    await preview.getByRole('button', { name: '+15s rest' }).tap();
+    await expect(preview.locator('.demo-clock')).toHaveText('0:25');
+    await preview.getByRole('button', { name: 'Close preview' }).tap();
+    await page.locator('#closePreferences').tap();
+    const extra = page.getByRole('button', { name: 'Add 15 seconds to this rest' });
+    await page.locator('#start').tap();
+    await page.clock.fastForward(1500);
+    await expect(extra).toBeHidden();
+    await page.locator('#skip').tap();
+    expect(await state(page)).toMatchObject({ phase: 'rest', running: true, seconds: 12 });
+    await extra.tap();
+    expect(await state(page)).toMatchObject({ phase: 'rest', running: true, seconds: 27 });
+    await page.locator('#start').tap();
+    await expect(page.locator('#pausedPanel')).toBeHidden();
+    await extra.tap();
+    expect(await state(page)).toMatchObject({ phase: 'rest', running: false, seconds: 42 });
+    await page.locator('#skip').tap();
+    await expect(extra).toBeHidden();
+    expect(await page.evaluate(() => window.CornerworkApp.settings.workout.restTime)).toBe(12);
+  });
+
+  test('every enhanced effect has a preview that leaves settings unchanged', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openDisplay(page);
+    await page.locator('#enhancedEffects').tap();
+    await page.locator('#openEffects').tap();
+    const sparks = page.getByRole('button', { name: 'Preview Sparks', exact: true });
+    await expect(page.locator('#fx-particles')).toHaveAttribute('aria-pressed', 'false');
+    await sparks.tap();
+    const demo = page.locator('#effectDemo');
+    await expect(demo).toHaveAccessibleName('Sparks');
+    await expect(demo.locator('.demo-dust').first()).toHaveCSS('animation-name', 'none');
+    await page.keyboard.press('Escape');
+    await expect(demo).toBeHidden();
+    await expect(page.locator('#effectOptions')).toBeVisible();
+    const missing = await page.evaluate(() => {
+      const layers = document.querySelector('#effectLayers');
+      const preview = document.querySelector('#effectDemo');
+      return [...layers.querySelectorAll('[data-effect]')].flatMap(({ dataset: { effect } }) => {
+        const button = layers.querySelector(`[data-preview-effect="${effect}"]`);
+        button?.click();
+        const works =
+          preview.open &&
+          preview.dataset.demo === effect &&
+          preview.querySelector('.effect-demo-scene').childElementCount > 0 &&
+          preview.querySelector('#effectDemoDescription').textContent.length > 0;
+        preview.close();
+        return works ? [] : [effect];
+      });
+    });
+    expect(missing).toEqual([]);
+    await expect(page.locator('#fx-particles')).toHaveAttribute('aria-pressed', 'false');
+    expect(await state(page)).toMatchObject({ phase: 'ready', running: false });
+  });
+
   test('advanced coach confirms Hardline and uses the selected level during a round', async ({
     page,
   }) => {
@@ -239,23 +305,25 @@ test.describe('phone controls', () => {
     await configure(page, { warmupTime: 0, roundTime: 20, restTime: 8, rounds: 2 });
     await page.locator('#start').tap();
     await page.clock.fastForward(1500);
-    await page.clock.resume();
     await expect(page.locator('.round-track')).toBeVisible();
-    await expect.poll(progress).toBeLessThan(0.99);
+    await page.clock.runFor(300);
     const first = await progress();
-    await expect.poll(progress).toBeLessThan(first - 0.009);
+    expect(first).toBeLessThan(0.99);
+    await page.clock.runFor(240);
+    expect(await progress()).toBeLessThan(first - 0.009);
     expect(await progress()).toBeGreaterThan(0.95);
     expect((await state(page)).seconds).toBe(20);
 
     await page.locator('#start').tap();
     const paused = await progress();
-    await page.waitForTimeout(230);
+    await page.clock.runFor(230);
     expect(await progress()).toBe(paused);
     await page.locator('#start').tap();
     await expect(page.locator('#resumeCue')).toBeVisible();
     expect(await progress()).toBe(paused);
     await page.clock.fastForward(3000);
-    await expect.poll(progress).toBeLessThan(paused - 0.006);
+    await page.clock.runFor(160);
+    expect(await progress()).toBeLessThan(paused - 0.006);
 
     await page.locator('#skip').tap();
     await expect(page.locator('.round-track')).toBeHidden();
@@ -343,8 +411,8 @@ test.describe('phone controls', () => {
     await page.locator('#enhancedEffects').tap();
     await page.locator('#openEffects').tap();
     const animations = page.getByRole('region', { name: 'Animations' });
-    const fillToggle = animations.getByRole('button', { name: 'Round pip fill' });
-    const pulseToggle = animations.getByRole('button', { name: 'Marker pulse' });
+    const fillToggle = animations.getByRole('button', { name: 'Round pip fill', exact: true });
+    const pulseToggle = animations.getByRole('button', { name: 'Marker pulse', exact: true });
     await expect(fillToggle).toHaveAttribute('aria-pressed', 'true');
     await pulseToggle.tap();
     await page.locator('#effectsDone').tap();
@@ -404,7 +472,7 @@ test.describe('phone controls', () => {
     await openDisplay(page);
     await page.locator('#openEffects').tap();
     await page.locator('#effectsMaster').tap();
-    const reflection = page.getByRole('button', { name: 'Bar shimmer' });
+    const reflection = page.getByRole('button', { name: 'Bar shimmer', exact: true });
     await reflection.tap();
     await expect(page.locator('.preview-track .bar-shimmer')).toBeHidden();
     await reflection.tap();

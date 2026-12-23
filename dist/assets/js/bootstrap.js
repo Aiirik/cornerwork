@@ -32,7 +32,7 @@
   document.head.appendChild(tooltipStyle);
 
   const core = document.createElement('script');
-  core.src = 'assets/js/enhancements.js?v=288';
+  core.src = 'assets/js/enhancements.js?v=289';
   core.defer = true;
   core.addEventListener('load', () => {
     const endless = document.createElement('script');
