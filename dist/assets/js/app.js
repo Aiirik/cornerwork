@@ -2228,9 +2228,13 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         pulse: [
           'Combo flash',
           'stats',
-          'The stats card flashes briefly when a new combo is called.',
+          'The stats light up briefly each time a new combo is called.',
         ],
-        sheen: ['Button shine', 'action', 'A soft reflection sweeps over the main workout button.'],
+        sheen: [
+          'Button shine',
+          'action',
+          'A soft reflection sweeps over the main button at intervals while you train.',
+        ],
         taps: [
           'Tap feedback',
           'action',
@@ -2239,7 +2243,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         trace: [
           'Bar shimmer',
           'timer',
-          'A small moving highlight catches the leading edge of the timer bar.',
+          'A reflection moves across the remaining time on the Big clock bar.',
         ],
         flames: [
           'Bar flames',
@@ -2248,7 +2252,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         ],
         dust: ['Chalk dust', 'arena', 'Tiny chalk flecks drift through the workout screen.'],
         particles: ['Sparks', 'arena', 'A few bright flecks rise and fade near the sides.'],
-        edges: ['Edge shimmer', 'panel', 'A passing highlight catches the edge of glass panels.'],
+        edges: [
+          'Edge shimmer',
+          'panel',
+          'A highlight glides across the outline of the main button and round reward cards.',
+        ],
         streaks: [
           'Side streaks',
           'arena',
@@ -2285,21 +2293,25 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       callout: '<strong class="demo-clock demo-callout">1 · 2 · 3</strong>',
       award: `<div class="demo-card demo-award">${uiIcon('check')}<strong>Round 2 complete</strong><div class="demo-bar"></div></div>`,
       stats:
-        '<div class="demo-card demo-stats"><span>Combos<b>10</b></span><span>Moves<b>28</b></span></div>',
+        '<div class="demo-card demo-stats"><div class="combo-flash"></div><span>Combos<b>10</b></span><span>Moves<b>28</b></span></div>',
       action: `<span class="demo-action">${uiIcon('play')} Start workout</span>`,
-      timer: `${clock}<div class="demo-bar"></div>`,
-      arena: Array.from(
-        { length: 12 },
-        (_, i) =>
-          `<i class="demo-dust" style="--x:${9 + ((i * 29) % 83)}%;--y:${22 + ((i * 17) % 71)}%;--delay:${i * 95}ms"></i>`,
-      ).join(''),
+      timer: `${clock}<div class="demo-bar"><div class="bar-shimmer"></div><div class="round-fire"></div></div>`,
+      arena: '<div class="ring-lights"></div>',
       panel: '<div class="demo-card demo-panel">Workout settings<i></i><i></i></div>',
       timerToggle: `${clock}<div class="demo-bar"></div>${pips}`,
     };
     const demo = $('#effectDemo');
     const scene = demo.querySelector('.effect-demo-scene');
     let demoMarkup = '';
-    const replay = () => (scene.innerHTML = demoMarkup);
+    const replay = () => {
+      scene.innerHTML = demoMarkup;
+      const key = demo.dataset.demo;
+      if (key === 'particles' || key === 'dust') addArenaParticles(scene.firstElementChild);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (key === 'pulse') animateComboFlash(scene.querySelector('.combo-flash'), 3, 1050);
+      if (key === 'pop') animateCallout(scene.querySelector('.demo-callout'), 240);
+      if (key === 'headingFade') animateRoundTitle(scene.querySelector('.demo-heading'), 240);
+    };
     const showDemo = (key, label, description, markup) => {
       $('#effectDemoTitle').textContent = label;
       $('#effectDemoDescription').textContent = description;
@@ -2423,14 +2435,19 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
           .join(' · ')
       : 'Lighting and workout feedback';
     syncPhaseProgress();
+    syncEffectPlayback();
     const lights = $('.ring-lights');
     if (!settings.enhancedEffects || lights.childElementCount) return;
-    // Reuse a small fixed set. CSS moves the sparks without a frame loop or workout timers.
+    addArenaParticles(lights);
+    $('.effect-preview').prepend(lights.querySelector('.chalk-dust').cloneNode(true));
+  }
+  // Reuse a fixed set of flecks. CSS handles motion without scheduling workout ticks.
+  function addArenaParticles(lights) {
     for (let i = 0; i < 24; i++) {
       const spark = document.createElement('i');
-      spark.style[i % 2 ? 'right' : 'left'] = 1 + ((i * 7) % 12) + '%';
-      spark.style.top = 14 + ((i * 37) % 93) + '%';
-      spark.style.setProperty('--drift', (i % 2 ? -1 : 1) * (6 + ((i * 11) % 29)) + 'px');
+      spark.style[i % 2 ? 'right' : 'left'] = `calc(var(--spark-spread) * ${((i % 12) + 1) / 12})`;
+      spark.style.top = 15 + ((i * 37) % 83) + '%';
+      spark.style.setProperty('--drift', (i % 2 ? -1 : 1) * (14 + ((i * 11) % 47)) + 'px');
       spark.style.setProperty('--flight', 3600 + ((i * 691) % 2400) + 'ms');
       spark.style.animationDelay = -((i * 1171) % 3500) + 'ms';
       lights.append(spark);
@@ -2449,19 +2466,57 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       dust.append(mote);
     }
     lights.append(dust);
-    $('.effect-preview').prepend(dust.cloneNode(true));
   }
   function syncEffectPlayback() {
     const stage = $('#stage');
     const visible =
       settings.enhancedEffects &&
+      !settings.highContrast &&
       !document.hidden &&
       !$('#settingsPage').classList.contains('open');
-    const playback = visible && running ? 'live' : visible && phase === 'ready' ? 'preview' : '';
+    const playback =
+      !visible || phase === 'complete'
+        ? ''
+        : running
+          ? 'live'
+          : phase === 'ready'
+            ? 'preview'
+            : 'paused';
     if (stage.dataset.lighting !== playback) {
       stage.dataset.lighting = playback;
       if (playback !== 'live') stage.querySelector('.round-award')?.remove();
     }
+  }
+  function animateCallout(callout, delay = 0) {
+    callout.animate?.(
+      [
+        { opacity: 0.5, transform: 'translateY(5px) scale(0.98)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 310, delay, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.25,1)' },
+    );
+  }
+  function animateRoundTitle(title, delay = 0) {
+    title.animate?.(
+      [
+        { opacity: 0.22, transform: 'translateY(4px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      {
+        duration: 450,
+        delay,
+        fill: 'backwards',
+        easing: 'ease-out',
+      },
+    );
+  }
+  function animateComboFlash(flash, iterations = 1, duration = 680) {
+    flash.getAnimations?.().forEach((animation) => animation.cancel());
+    flash.animate?.([{ opacity: 0 }, { opacity: 1, offset: 0.17 }, { opacity: 0 }], {
+      duration,
+      iterations,
+      easing: 'ease-out',
+    });
   }
   function showRoundAward(host, number, count, total) {
     const award = document.createElement('div');
@@ -2514,23 +2569,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return;
-    if (settings.effectLayers.pop !== false)
-      $('.combo-wrap').animate?.(
-        [
-          { opacity: 0.78, transform: 'translateY(3px)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        { duration: 230, easing: 'cubic-bezier(.2,.8,.25,1)' },
-      );
-    // Inline stats have no frame in the two wide layouts. Light up their current pip instead.
-    if (settings.effectLayers.pulse === false) return;
-    const frame = document.body.matches('.landscape-workout, .compact-workout')
-      ? $('.timeline .round-pip.current')
-      : $('.workout-stats');
-    frame?.animate?.([{ offset: 0.25, boxShadow: 'var(--combo-flash)' }], {
-      duration: 540,
-      easing: 'ease-out',
-    });
+    if (settings.effectLayers.pop !== false) animateCallout($('.combo-wrap'));
+    if (settings.effectLayers.pulse !== false) animateComboFlash($('.workout-stats .combo-flash'));
   }
   function callCombo(combo, options) {
     comboTotal++;
@@ -3781,10 +3821,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       !document.hidden &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      $('#phase').animate?.([{ opacity: 0.52 }, { opacity: 1 }], {
-        duration: 290,
-        easing: 'ease-out',
-      });
+      animateRoundTitle($('#phase'));
     }
     const action = running
         ? 'Pause'
@@ -3807,7 +3844,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         (canHoldRestart ? '<span class="hold-restart">' + holdContent + '</span>' : '');
     setHtmlIfChanged(
       $('#start'),
-      '<span class="action-label">' +
+      '<span class="button-shine" aria-hidden="true"></span><span class="action-label">' +
         uiIcon(running ? 'pause' : 'play') +
         action +
         '</span>' +

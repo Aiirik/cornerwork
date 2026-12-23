@@ -70,7 +70,7 @@
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
     <link rel="stylesheet" href="assets/css/training.css?v=17" />
-    <link rel="stylesheet" href="assets/css/effects.css?v=9" />
+    <link rel="stylesheet" href="assets/css/effects.css?v=10" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -605,11 +605,11 @@
                   <div class="phase" id="phase">Round 1 of 6</div>
                   <div class="timer" id="timer">3:00</div>
                   <div class="dial-note" id="dialNote">Workout ready</div>
-                  <div class="round-track" aria-hidden="true"></div>
-                  <div class="bar-shimmer" aria-hidden="true"></div>
+                  <div class="round-track" aria-hidden="true"><div class="bar-shimmer"></div></div>
                   <div class="round-fire" aria-hidden="true"></div>
                 </div>
                 <div class="workout-stats">
+                  <div class="combo-flash" aria-hidden="true"></div>
                   <span><span id="firstStat">Warmup</span> <b id="comboTotal">0:45</b></span
                   ><i></i><span><span id="secondStat">Rest</span> <b id="moveTotal">0:30</b></span>
                   <i class="time-divider"></i
@@ -1834,8 +1834,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=281"></script>
+    <script type="module" src="assets/js/app.js?v=282"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=288" defer></script>
+    <script src="assets/js/bootstrap.js?v=289" defer></script>
   </body>
 </html>

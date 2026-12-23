@@ -103,6 +103,69 @@ test('Glove mode blocks shortcuts during work and navigation stays paused', asyn
   expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 40, running: true });
 });
 
+test('desktop effects repeat in a round and each combo lights the stats', async ({ page }) => {
+  await configure(page, { warmupTime: 0, roundTime: 30, restTime: 8, pace: 3, rounds: 2 });
+  await page.evaluate(() => {
+    const { settings } = window.CornerworkApp;
+    settings.autoLayout = false;
+    settings.displayMode = 'standard';
+    document.querySelector('#enhancedEffects').click();
+    for (const key of ['particles', 'streaks']) document.querySelector(`#fx-${key}`).click();
+  });
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  expect(await state(page)).toMatchObject({ phase: 'work', comboCount: 1 });
+
+  const readLoops = () =>
+    page.evaluate(() => {
+      const inspect = (selector, pseudo) => {
+        const styles = getComputedStyle(document.querySelector(selector), pseudo);
+        return [styles.animationName, styles.animationIterationCount];
+      };
+      return [
+        inspect('.ring-lights i'),
+        inspect('.chalk-dust span'),
+        inspect('.ring-lights', '::before'),
+        inspect('#start', '::after'),
+        inspect('#start .button-shine'),
+        inspect('.round-track .bar-shimmer', '::after'),
+      ];
+    });
+  expect(await readLoops()).toEqual([
+    ['cw-rise', 'infinite'],
+    ['cw-dust', 'infinite'],
+    ['cw-side-light', 'infinite'],
+    ['cw-edge-light', 'infinite'],
+    ['cw-button-light', 'infinite'],
+    ['cw-reflection', 'infinite'],
+  ]);
+  const flash = page.locator('.workout-stats .combo-flash');
+  const flashPeak = () =>
+    flash.evaluate((element) => {
+      const [animation] = element.getAnimations();
+      if (!animation) return 0;
+      animation.pause();
+      animation.currentTime = 125;
+      return Number(getComputedStyle(element).opacity);
+    });
+  expect(await flashPeak()).toBeGreaterThan(0.85);
+  await page.clock.runFor(3100);
+  expect((await state(page)).comboCount).toBeGreaterThan(1);
+  expect(await flashPeak()).toBeGreaterThan(0.85);
+
+  const width = await page.locator('.round-track').evaluate((element) => {
+    const fill = element.querySelector('.bar-shimmer');
+    return fill.getBoundingClientRect().width / element.getBoundingClientRect().width;
+  });
+  expect(width).toBeLessThan(0.97);
+  expect(width).toBeGreaterThan(0.8);
+  await page.locator('#start').click();
+  const paused = await readLoops();
+  expect(paused.slice(0, 3).map(([name]) => name)).toEqual(['none', 'none', 'none']);
+  expect(paused[4]).toEqual(['cw-button-light', '1']);
+  await expect(flash).toHaveCSS('visibility', 'hidden');
+});
+
 test.describe('phone controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -157,7 +220,7 @@ test.describe('phone controls', () => {
     await sparks.tap();
     const demo = page.locator('#effectDemo');
     await expect(demo).toHaveAccessibleName('Sparks');
-    await expect(demo.locator('.demo-dust').first()).toHaveCSS('animation-name', 'none');
+    await expect(demo.locator('.ring-lights i').first()).toHaveCSS('animation-name', 'none');
     await page.keyboard.press('Escape');
     await expect(demo).toBeHidden();
     await expect(page.locator('#effectOptions')).toBeVisible();
@@ -177,6 +240,29 @@ test.describe('phone controls', () => {
       });
     });
     expect(missing).toEqual([]);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const playing = await demo.evaluate((dialog) => {
+      const keys = ['particles', 'dust', 'streaks', 'edges', 'trace', 'sheen', 'flames', 'pulse'];
+      return keys.filter((key) => {
+        document.querySelector(`[data-preview-effect="${key}"]`).click();
+        const running = dialog.getAnimations({ subtree: true }).some((animation) => {
+          const timing = animation.effect.getComputedTiming();
+          return timing.duration > 0 && timing.iterations > 1;
+        });
+        dialog.close();
+        return running;
+      });
+    });
+    expect(playing).toEqual([
+      'particles',
+      'dust',
+      'streaks',
+      'edges',
+      'trace',
+      'sheen',
+      'flames',
+      'pulse',
+    ]);
     await expect(page.locator('#fx-particles')).toHaveAttribute('aria-pressed', 'false');
     expect(await state(page)).toMatchObject({ phase: 'ready', running: false });
   });
@@ -487,19 +573,18 @@ test.describe('phone controls', () => {
     await page.locator('#start').tap();
     await page.clock.fastForward(1500);
     await page.clock.fastForward(5000);
-    const clip = (locator, side) =>
-      locator.evaluate(
-        (el, side) => parseFloat(getComputedStyle(el).clipPath.split(' ')[side]),
-        side,
-      );
+    const elapsedEdge = () =>
+      fire.evaluate((el) => parseFloat(getComputedStyle(el).clipPath.split(' ')[3]));
+    const remaining = () =>
+      shimmer.evaluate((el) => (100 * el.offsetWidth) / el.parentElement.offsetWidth);
     await expect(fire).toBeVisible();
     await expect(shimmer).toBeVisible();
-    expect(await clip(fire, 3)).toBeGreaterThan(69);
-    expect(await clip(shimmer, 1)).toBeLessThan(31);
+    expect(await elapsedEdge()).toBeGreaterThan(69);
+    expect(await remaining()).toBeGreaterThan(69);
     const height = await fire.evaluate((el) => el.offsetHeight);
     await page.clock.fastForward(10000);
-    expect(await clip(fire, 3)).toBeLessThan(31);
-    expect(await clip(shimmer, 1)).toBeGreaterThan(69);
+    expect(await elapsedEdge()).toBeLessThan(31);
+    expect(await remaining()).toBeLessThan(31);
     expect(await fire.evaluate((el) => el.offsetHeight)).toBeGreaterThan(height);
     const playState = () =>
       fire.evaluate((el) => getComputedStyle(el, '::before').animationPlayState);
