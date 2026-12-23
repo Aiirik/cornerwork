@@ -67,7 +67,7 @@ body:not(.fx-pulse) .stage .combo-flash,
   visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(
+  :where(
       body.fx-particles:not([data-effect-motion='still'], .high-contrast)
         .stage:is([data-lighting='preview'], [data-lighting='live']),
       #effectDemo[open][data-demo='particles']
@@ -1466,7 +1466,7 @@ body.enhanced-effects:not(.high-contrast) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(
+  :where(
       body.fx-dust:not([data-effect-motion='still'], .high-contrast)
         :is(.stage[data-lighting='live'], .stage[data-lighting='preview'], #effectOptions[open]),
       #effectDemo[open][data-demo='dust']
