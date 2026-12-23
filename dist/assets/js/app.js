@@ -521,10 +521,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     coachTone: 0,
     highContrast: false,
     enhancedEffects: false,
-    effectStyle: 'default',
-    effectMotion: 'subtle',
     effectLayers: {},
-    fireHeight: 100,
     endlessMode: false,
     endlessWarmup: 30,
     endlessDifficulty: 'basic',
@@ -2201,90 +2198,58 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function notifyEndlessUpdate() {
     if (settings.endlessMode) window.dispatchEvent(new Event('cornerwork-endless-update'));
   }
+  const effects = {
+    fill: [
+      'Round pip fill',
+      'pips',
+      'Fills the current round marker from left to right as you work.',
+    ],
+    headingFade: [
+      'Round title fade',
+      'heading',
+      'The title fades in when you enter warmup, a round, or rest.',
+    ],
+    awards: [
+      'Celebrations',
+      'award',
+      'A round-complete card appears and fills in your workout progress.',
+    ],
+    sheen: [
+      'Button shine',
+      'action',
+      'A soft reflection sweeps over the main button at intervals while you train.',
+    ],
+    trace: [
+      'Bar shimmer',
+      'timer',
+      'A reflection moves across the remaining time on the Big clock bar.',
+    ],
+    dust: ['Chalk dust', 'arena', 'Tiny chalk flecks drift through the arena while it is visible.'],
+    flames: [
+      'Bar flames',
+      'timer',
+      'Flames cover the spent part of the Big clock bar as time runs down.',
+    ],
+    markerPop: [
+      'Marker pulse',
+      'pips',
+      'The round marker gives a quick pulse when you finish a round.',
+    ],
+    pop: ['Callout pop', 'callout', 'Each new combo eases into view as it is called.'],
+    particles: ['Sparks', 'arena', 'A few bright flecks rise and fade near the sides.'],
+    streaks: [
+      'Side streaks',
+      'arena',
+      'Thin diagonal reflections pass along the workout screen edges.',
+    ],
+    taps: [
+      'Tap feedback',
+      'action',
+      'Workout buttons briefly compress and bounce back when pressed.',
+    ],
+  };
+
   function initEffectControls() {
-    const groups = {
-      Animations: {
-        fill: [
-          'Round pip fill',
-          'pips',
-          'Fills the current round marker from left to right as you work.',
-        ],
-        markerPop: [
-          'Marker pulse',
-          'pips',
-          'The round marker gives a quick pulse when you finish a round.',
-        ],
-        headingFade: [
-          'Round title fade',
-          'heading',
-          'The title fades in when you enter warmup, a round, or rest.',
-        ],
-        pop: ['Callout pop', 'callout', 'Each new combo eases into view as it is called.'],
-        awards: [
-          'Celebrations',
-          'award',
-          'A round-complete card appears and fills in your workout progress.',
-        ],
-        pulse: [
-          'Combo flash',
-          'stats',
-          'The stats light up briefly each time a new combo is called.',
-        ],
-        sheen: [
-          'Button shine',
-          'action',
-          'A soft reflection sweeps over the main button at intervals while you train.',
-        ],
-        taps: [
-          'Tap feedback',
-          'action',
-          'Workout buttons briefly compress and bounce back when pressed.',
-        ],
-        trace: [
-          'Bar shimmer',
-          'timer',
-          'A reflection moves across the remaining time on the Big clock bar.',
-        ],
-        flames: [
-          'Bar flames',
-          'timer',
-          'Low flames spread along the spent portion of the Big clock bar.',
-        ],
-        dust: ['Chalk dust', 'arena', 'Tiny chalk flecks drift through the workout screen.'],
-        particles: ['Sparks', 'arena', 'A few bright flecks rise and fade near the sides.'],
-        edges: [
-          'Edge shimmer',
-          'panel',
-          'A highlight glides across the outline of the main button and round reward cards.',
-        ],
-        streaks: [
-          'Side streaks',
-          'arena',
-          'Thin diagonal reflections pass along the workout screen edges.',
-        ],
-      },
-      'Round timer': {
-        progress: [
-          'Bar & ring glow',
-          'timer',
-          'Adds a soft halo to the timer bar or circular clock ring.',
-        ],
-        clock: ['Clock glow', 'timer', 'Adds a soft halo around the large timer digits.'],
-      },
-      Lighting: {
-        ambient: ['Edge glow', 'arena', 'Adds faint light around the edges of the training area.'],
-        label: ['Round heading', 'heading', 'Adds a soft highlight to the round title.'],
-        stats: ['Stats glow', 'stats', 'Lights the outline of the compact stats card.'],
-        combo: ['Callout glow', 'callout', 'Adds a soft halo around the current combo.'],
-        controls: ['Button glow', 'action', 'Lights the outline of the main workout button.'],
-        panels: ['Panel glow', 'panel', 'Adds a soft highlight to the edges of glass panels.'],
-        timeline: [
-          'Round markers',
-          'pips',
-          'Gives the active round marker a brighter edge and a soft glow.',
-        ],
-      },
-    };
     const pips = '<div class="demo-pips"><i></i><i></i><i></i><i></i></div>';
     const clock = '<strong class="demo-clock">0:32</strong>';
     const scenes = {
@@ -2292,12 +2257,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       heading: '<strong class="demo-heading">Round 2 of 6</strong>',
       callout: '<strong class="demo-clock demo-callout">1 · 2 · 3</strong>',
       award: `<div class="demo-card demo-award">${uiIcon('check')}<strong>Round 2 complete</strong><div class="demo-bar"></div></div>`,
-      stats:
-        '<div class="demo-card demo-stats"><div class="combo-flash"></div><span>Combos<b>10</b></span><span>Moves<b>28</b></span></div>',
       action: `<span class="demo-action">${uiIcon('play')} Start workout</span>`,
       timer: `${clock}<div class="demo-bar"><div class="bar-shimmer"></div><div class="round-fire"></div></div>`,
       arena: '<div class="ring-lights"></div>',
-      panel: '<div class="demo-card demo-panel">Workout settings<i></i><i></i></div>',
       timerToggle: `${clock}<div class="demo-bar"></div>${pips}`,
     };
     const demo = $('#effectDemo');
@@ -2308,7 +2270,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       const key = demo.dataset.demo;
       if (key === 'particles' || key === 'dust') addArenaParticles(scene.firstElementChild);
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      if (key === 'pulse') animateComboFlash(scene.querySelector('.combo-flash'), 3, 1050);
       if (key === 'pop') animateCallout(scene.querySelector('.demo-callout'), 240);
       if (key === 'headingFade') animateRoundTitle(scene.querySelector('.demo-heading'), 240);
     };
@@ -2354,31 +2315,16 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       button.dataset.previewSeconds = seconds;
       scene.querySelector('.demo-clock').textContent = fmt(seconds);
     });
-    for (const [title, options] of Object.entries(groups)) {
-      const section = document.createElement('section');
-      const headingId = 'effects-' + title.toLowerCase().replaceAll(' ', '-');
-      section.setAttribute('aria-labelledby', headingId);
-      section.innerHTML = `<h3 id="${headingId}">${title}</h3>`;
-      if (options.fill) section.append($('#effectOptions .motion-row'));
-      for (const [key, [label, example, description]] of Object.entries(options)) {
-        section.insertAdjacentHTML(
-          'beforeend',
-          `<div><label for="fx-${key}">${label}</label><button type="button" class="effect-demo-button" data-preview-effect="${key}" aria-label="Preview ${label}">${uiIcon('play')}</button><button id="fx-${key}" type="button" class="switch" data-effect="${key}"><i></i></button></div>`,
-        );
-        section.lastElementChild.querySelector('[data-preview-effect]').onclick = () =>
-          showDemo(key, label, description, scenes[example]);
-      }
-      if (options.flames) {
-        section.append($('.fire-level'));
-        section.insertAdjacentHTML(
-          'beforeend',
-          '<small id="fireHelp">Flames grow along the Big clock bar as the round progresses.</small>',
-        );
-      }
-      $('#effectLayers').append(section);
+    const layers = $('#effectLayers');
+    for (const [key, [label, example, description]] of Object.entries(effects)) {
+      layers.insertAdjacentHTML(
+        'beforeend',
+        `<div><label for="fx-${key}">${label}</label><button type="button" class="effect-demo-button" data-preview-effect="${key}" aria-label="Preview ${label}">${uiIcon('play')}</button><button id="fx-${key}" type="button" class="switch" data-effect="${key}"><i></i></button></div>`,
+      );
+      layers.lastElementChild.querySelector('[data-preview-effect]').onclick = () =>
+        showDemo(key, label, description, scenes[example]);
     }
     const dialog = $('#effectOptions');
-    $('#previewAward').onclick = () => showRoundAward($('.effect-preview'), 2, 2, 6);
     $('#openEffects').onclick = () => {
       dialog.showModal();
       dialog.querySelector('.feature-shell').scrollTop = 0;
@@ -2387,24 +2333,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) dialog.close();
     });
-    $('#resetEffects').onclick = () => {
-      settings.effectLayers = {};
-      settings.effectStyle = 'default';
-      settings.effectMotion = 'subtle';
-      settings.fireHeight = 100;
-      syncEffectControls();
-      saveSettings();
-    };
-    $('#fireHeight').oninput = (e) => {
-      settings.fireHeight = e.target.valueAsNumber;
-      syncFireHeight();
-      saveSettings();
-    };
-  }
-  function syncFireHeight() {
-    document.body.style.setProperty('--fire-scale', settings.fireHeight / 100);
-    $('#fireHeight').value = settings.fireHeight;
-    $('#fireValue').value = settings.fireHeight + '%';
   }
   function syncEffectControls() {
     const enabled = !!settings.enhancedEffects;
@@ -2413,37 +2341,21 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     for (const button of $$('#enhancedEffects, #effectsMaster, #effectLayers [data-effect]')) {
       const key = button.dataset.effect;
       const on = key
-        ? (settings.effectLayers[key] ?? !['particles', 'streaks', 'ambient'].includes(key))
+        ? (settings.effectLayers[key] ?? !['particles', 'streaks'].includes(key))
         : enabled;
       button.classList.toggle('on', on);
       button.setAttribute('aria-pressed', String(on));
       if (key) document.body.classList.toggle('fx-' + key, enabled && on);
     }
-    syncFireHeight();
-    for (const group of $$('#effectOptions .segmented')) {
-      const key = group.dataset.setting;
-      document.body.dataset[key] = settings[key];
-      for (const button of group.querySelectorAll('button')) {
-        const selected = button.dataset.value === settings[key];
-        button.classList.toggle('active', selected);
-        button.setAttribute('aria-pressed', String(selected));
-      }
-    }
-    $('#effectsHint').textContent = enabled
-      ? $$('#effectOptions .segmented button.active')
-          .map((button) => button.textContent)
-          .join(' · ')
-      : 'Lighting and workout feedback';
     syncPhaseProgress();
     syncEffectPlayback();
     const lights = $('.ring-lights');
     if (!settings.enhancedEffects || lights.childElementCount) return;
     addArenaParticles(lights);
-    $('.effect-preview').prepend(lights.querySelector('.chalk-dust').cloneNode(true));
   }
   // Reuse a fixed set of flecks. CSS handles motion without scheduling workout ticks.
   function addArenaParticles(lights) {
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 16; i++) {
       const spark = document.createElement('i');
       spark.style[i % 2 ? 'right' : 'left'] = `calc(var(--spark-spread) * ${((i % 12) + 1) / 12})`;
       spark.style.top = 15 + ((i * 37) % 83) + '%';
@@ -2456,7 +2368,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     const dust = document.createElement('div');
     dust.className = 'chalk-dust';
     dust.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 15; i++) {
       const mote = document.createElement('span');
       mote.style.left = ((i * 43 + 7) % 98) + '%';
       mote.style.top = ((i * 31 + 12) % 91) + '%';
@@ -2510,14 +2422,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       },
     );
   }
-  function animateComboFlash(flash, iterations = 1, duration = 680) {
-    flash.getAnimations?.().forEach((animation) => animation.cancel());
-    flash.animate?.([{ opacity: 0 }, { opacity: 1, offset: 0.17 }, { opacity: 0 }], {
-      duration,
-      iterations,
-      easing: 'ease-out',
-    });
-  }
   function showRoundAward(host, number, count, total) {
     const award = document.createElement('div');
     award.className = 'round-award';
@@ -2540,7 +2444,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (
       !settings.enhancedEffects ||
       settings.highContrast ||
-      settings.effectMotion === 'still' ||
       document.hidden ||
       $('#settingsPage').classList.contains('open') ||
       matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -2562,7 +2465,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   function emphasizeCallout() {
     if (
       !settings.enhancedEffects ||
-      settings.effectMotion === 'still' ||
       settings.highContrast ||
       !comboVisible ||
       $('#stage').dataset.lighting !== 'live' ||
@@ -2570,7 +2472,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     )
       return;
     if (settings.effectLayers.pop !== false) animateCallout($('.combo-wrap'));
-    if (settings.effectLayers.pulse !== false) animateComboFlash($('.workout-stats .combo-flash'));
   }
   function callCombo(combo, options) {
     comboTotal++;
@@ -3790,7 +3691,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         time > 0 &&
         time <= +settings.clapperTime,
     );
-    $('#phase').textContent = settings.endlessMode
+    const phaseTitle = $('#phase');
+    const previousTitle = phaseTitle.textContent;
+    phaseTitle.textContent = settings.endlessMode
       ? phase === 'warmup'
         ? 'Warmup'
         : phase === 'rest'
@@ -3812,16 +3715,15 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
               : 'Workout ended'
             : 'Round ' + round + ' of ' + val('rounds');
     if (
-      previousPhase !== phase &&
+      (previousPhase !== phase || previousTitle !== phaseTitle.textContent) &&
       !['ready', 'complete'].includes(phase) &&
       settings.enhancedEffects &&
       settings.effectLayers.headingFade !== false &&
-      settings.effectMotion !== 'still' &&
       !settings.highContrast &&
       !document.hidden &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      animateRoundTitle($('#phase'));
+      animateRoundTitle(phaseTitle);
     }
     const action = running
         ? 'Pause'
@@ -3957,11 +3859,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
             (phase === 'warmup' ? 'current' : '') +
             '" role="img" aria-label="Warmup"></span>'
           : '';
-    $('#timeline').style.gridTemplateColumns = settings.endlessMode
-      ? 'repeat(5,minmax(0,1fr))'
-      : '';
+    timeline.style.gridTemplateColumns = settings.endlessMode ? 'repeat(5,minmax(0,1fr))' : '';
     setHtmlIfChanged(
-      $('#timeline'),
+      timeline,
       settings.endlessMode
         ? warmupPip +
             Array.from({ length: 5 }, (_, i) => Math.max(1, round - 2) + i)
@@ -3990,9 +3890,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
               return (
                 `<span class="round-marker" data-round="${r}" aria-label="Round ` +
                 r +
-                (done ? ' complete' : current ? ' in progress' : '') +
+                (current ? ' in progress' : done ? ' complete' : '') +
                 '"><span class="round-pip ' +
-                (done ? 'done' : current ? 'current' : '') +
+                (current ? 'current' : done ? 'done' : '') +
                 '"><span class="round-focus-label" title="' +
                 focus +
                 '"><span class="round-focus-full">' +
@@ -4033,10 +3933,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     if (phase === 'rest') return restAfterRound(round) + addedRest;
     return val('roundTime');
   }
+  const timeline = $('#timeline');
   let phaseProgressFrame = 0;
   let phaseProgressDuration = 1000;
-  let animatedRoundPip = null;
-  function paintPhaseProgress(dial, counting) {
+  let animateRoundFill = false;
+  function paintPhaseProgress(dial, counting, updatePip) {
     const fraction = counting
       ? nextTickAt - performance.now()
       : ['warmup', 'work', 'rest'].includes(phase)
@@ -4047,7 +3948,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       Math.min(1, ((time - 1) * 1000 + fraction) / phaseProgressDuration),
     );
     dial.style.setProperty('--progress', progress);
-    animatedRoundPip?.style.setProperty('--earned', 1 - progress);
+    if (updatePip) timeline.style.setProperty('--earned', 1 - progress);
     return progress;
   }
   // Only the visible indicator is refreshed between ticks. The timer owns
@@ -4061,24 +3962,19 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       (settings.showTimerBar &&
         phase === 'work' &&
         !document.body.matches('.compact-workout, .landscape-workout'));
-    const roundPip =
-      phase === 'work' && document.body.matches('.fx-fill:not(.high-contrast)')
-        ? $('#timeline .round-pip.current')
-        : null;
-    animatedRoundPip =
-      settings.effectMotion !== 'still' && !matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? roundPip
-        : null;
-    const progress = paintPhaseProgress(dial, counting);
-    if (roundPip && !animatedRoundPip) roundPip.style.setProperty('--earned', 1 - progress);
-    if (!counting || (!hasTrack && !animatedRoundPip) || document.hidden || !progress) {
+    const hasRoundFill = phase === 'work' && document.body.matches('.fx-fill:not(.high-contrast)');
+    animateRoundFill = hasRoundFill && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const progress = paintPhaseProgress(dial, counting, hasRoundFill);
+    if (!counting || (!hasTrack && !animateRoundFill) || document.hidden || !progress) {
       cancelAnimationFrame(phaseProgressFrame);
       phaseProgressFrame = 0;
       return;
     }
     if (phaseProgressFrame) return;
     const draw = () => {
-      phaseProgressFrame = paintPhaseProgress(dial, true) ? requestAnimationFrame(draw) : 0;
+      phaseProgressFrame = paintPhaseProgress(dial, true, animateRoundFill)
+        ? requestAnimationFrame(draw)
+        : 0;
     };
     phaseProgressFrame = requestAnimationFrame(draw);
   }
@@ -4713,26 +4609,20 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       }
     }
   } catch (e) {}
-  if (!['default', 'theme', 'gold', 'diamond'].includes(settings.effectStyle))
-    settings.effectStyle = 'default';
-  if (settings.effectMotion === 'vivid') settings.effectMotion = 'expressive';
-  if (!['still', 'subtle', 'expressive'].includes(settings.effectMotion))
-    settings.effectMotion = 'subtle';
+  const savedLayers = settings.effectLayers;
+  settings.effectLayers = Object.fromEntries(
+    Object.keys(effects)
+      .filter((key) => typeof savedLayers?.[key] === 'boolean')
+      .map((key) => [key, savedLayers[key]]),
+  );
+  const retiredEffectSettings = ['effectStyle', 'effectMotion', 'fireHeight'];
   if (
-    !settings.effectLayers ||
-    typeof settings.effectLayers !== 'object' ||
-    Array.isArray(settings.effectLayers)
-  )
-    settings.effectLayers = {};
-  settings.effectLayers.headingFade ??= settings.effectLayers.label !== false;
-  settings.effectLayers.markerPop ??=
-    settings.effectLayers.timeline !== false || settings.effectLayers.fill !== false;
-  if (
-    !Number.isFinite(settings.fireHeight) ||
-    settings.fireHeight < 40 ||
-    settings.fireHeight > 140
-  )
-    settings.fireHeight = 100;
+    retiredEffectSettings.some((key) => key in settings) ||
+    Object.keys(savedLayers || {}).length !== Object.keys(settings.effectLayers).length
+  ) {
+    retiredEffectSettings.forEach((key) => delete settings[key]);
+    saveSettings();
+  }
   initEffectControls();
   syncEffectControls();
   const clampedNumberWordGap = Math.min(100, Math.max(0, +settings.numberWordGap || 0)),
@@ -5267,11 +5157,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
           group.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
           b.classList.add('active');
           settings[group.dataset.setting] = b.dataset.value;
-          if (group.closest('#effectOptions')) {
-            syncEffectControls();
-            saveSettings();
-            return;
-          }
           if (group.dataset.setting === 'focusEnabled') {
             const show = b.dataset.value === 'yes';
             $('#focusChoices').classList.toggle('show', show);
