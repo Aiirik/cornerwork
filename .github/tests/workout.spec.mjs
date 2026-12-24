@@ -27,6 +27,8 @@ test.afterEach(async ({ page }) => {
 
 test('two rounds play rest cues and save the completed workout once', async ({ page }) => {
   await configure(page, { rounds: 2, warmupTime: 5, roundTime: 10, restTime: 8 });
+  const warmupPip = page.locator('#timeline .warmup-pip');
+  await expect(warmupPip).toBeVisible();
   await page.evaluate(() => {
     window.cues = [];
     const start = OscillatorNode.prototype.start;
@@ -40,7 +42,9 @@ test('two rounds play rest cues and save the completed workout once', async ({ p
   });
   await page.locator('#start').click();
   expect(await state(page)).toMatchObject({ phase: 'warmup', running: true });
+  await expect(warmupPip).toHaveClass(/current/);
   await page.clock.fastForward(5000);
+  await expect(warmupPip).toHaveCount(0);
   for (const round of [1, 2]) {
     expect(await state(page)).toMatchObject({ round, phase: 'work', comboVisible: false });
     await page.clock.fastForward(1500); // Opening bell finishes before the timer starts.
@@ -101,6 +105,60 @@ test('Glove mode blocks shortcuts during work and navigation stays paused', asyn
   expect(await state(page)).toMatchObject({ countingIn: true, seconds: 40 });
   await page.clock.fastForward(3000);
   expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 40, running: true });
+});
+
+test('the extra-rest shortcut is optional and works with the paired rest controls', async ({
+  page,
+}) => {
+  await page.locator('#preferences').click();
+  await page.locator('.keyboard-settings-group .settings-title').click();
+  const shortcut = page.getByRole('textbox', { name: 'Shortcut for extra rest' });
+  await expect(shortcut).toHaveValue('');
+  await shortcut.press('n');
+  await expect(page.locator('#shortcutNotice')).toContainText('already assigned');
+  await expect(page.getByRole('textbox', { name: 'Shortcut for next phase' })).toHaveValue('N');
+  await shortcut.press('e');
+  await expect(shortcut).toHaveValue('E');
+  await shortcut.press('Backspace');
+  await expect(shortcut).toHaveValue('');
+  await shortcut.press('e');
+  await page.reload();
+  await expect(page.locator('#endlessMode')).toBeAttached();
+  await configure(page, { warmupTime: 0, roundTime: 20, restTime: 12, rounds: 2 });
+  await page.evaluate(() => {
+    const { settings } = window.CornerworkApp;
+    settings.focusEnabled = 'yes';
+    settings.roundFocusPlan = [['jabs'], ['jabs']];
+    window.CornerworkApp.resetWorkout();
+  });
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  await page.keyboard.press('e');
+  expect(await state(page)).toMatchObject({ phase: 'work', seconds: 20 });
+  await page.locator('#skip').click();
+  await page.keyboard.press('e');
+  expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 27, running: true });
+  await page.locator('#start').click();
+  await page.keyboard.press('e');
+  expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 42, running: false });
+
+  const extra = page.locator('#extraRest');
+  await expect(extra).toHaveAttribute('aria-keyshortcuts', 'E');
+  await expect(extra.locator('.keycap')).toHaveText('E');
+  const addButton = await extra.boundingBox();
+  const finishButton = await page.locator('#finishEarly').boundingBox();
+  expect(addButton.x + addButton.width).toBeLessThan(finishButton.x);
+  expect(addButton.y).toBeCloseTo(finishButton.y, 0);
+  const restPip = await page.locator('.rest-pip').boundingBox();
+  const roundPip = await page.locator('.round-pip').first().boundingBox();
+  expect(restPip.height).toBeGreaterThan(8);
+  expect(restPip.height).toBeCloseTo(roundPip.height, 0);
+  expect(restPip.width).toBeLessThan(roundPip.width);
+
+  await page.locator('#extraRestToggle').evaluate((button) => button.click());
+  await page.keyboard.press('e');
+  await expect(extra).toBeHidden();
+  expect(await state(page)).toMatchObject({ seconds: 42, running: false });
 });
 
 test('arena effects keep cycling on the ready screen and during a round', async ({ page }) => {
@@ -474,16 +532,19 @@ test.describe('phone controls', () => {
     const readPip = () =>
       pip.evaluate((element) => {
         const fill = getComputedStyle(element, '::before');
+        const outline = getComputedStyle(element, '::after');
         return {
           background: fill.backgroundImage,
           height: parseFloat(fill.height),
           pipHeight: element.clientHeight,
           origin: fill.transformOrigin,
           fraction: fill.transform === 'none' ? null : new DOMMatrixReadOnly(fill.transform).a,
+          outline: outline.content === 'none' ? null : outline.borderTopColor,
         };
       });
     await expect(page.locator('#phase')).toHaveCSS('color', 'rgb(67, 140, 255)');
     const fill = await readPip();
+    expect(fill.outline).toBe('rgb(67, 140, 255)');
     expect(fill.background).toContain('linear-gradient');
     expect(fill.height).toBe(fill.pipHeight);
     expect(fill.origin).toMatch(/^0px /);
@@ -494,7 +555,7 @@ test.describe('phone controls', () => {
     await openDisplay(page);
     await page.locator('#openEffects').tap();
     await fillToggle.tap();
-    expect((await readPip()).fraction).toBeNull();
+    expect(await readPip()).toMatchObject({ fraction: null, outline: null });
     await expect(pulseToggle).toHaveAttribute('aria-pressed', 'false');
     const saved = await page.evaluate(
       () => JSON.parse(localStorage.getItem('cornerwork-settings')).effectLayers,

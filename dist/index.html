@@ -69,8 +69,8 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=226" />
-    <link rel="stylesheet" href="assets/css/training.css?v=17" />
-    <link rel="stylesheet" href="assets/css/effects.css?v=11" />
+    <link rel="stylesheet" href="assets/css/training.css?v=18" />
+    <link rel="stylesheet" href="assets/css/effects.css?v=12" />
   </head>
   <body data-phase="ready">
     <main class="app" data-scene="arena">
@@ -629,16 +629,22 @@
                 No matching combos. Check your techniques, skill and allowed combos in Combo setup.
               </div>
               <div class="workout-summary" id="summary"></div>
-              <div class="break-tools" id="breakTools" hidden>
-                <span id="paceCaption" aria-live="polite"></span>
-                <div role="group" aria-label="Rest controls">
-                  <button data-pace-change="1">Slower</button>
-                  <button data-pace-change="0">Keep pace</button>
-                  <button data-pace-change="-1">Faster</button>
-                  <button type="button" id="extraRest" aria-label="Add time to this rest"></button>
+              <div class="workout-actions">
+                <div class="break-tools" id="breakTools" hidden>
+                  <span id="paceCaption" aria-live="polite"></span>
+                  <div role="group" aria-label="Rest controls">
+                    <button data-pace-change="1">Slower</button>
+                    <button data-pace-change="0">Keep pace</button>
+                    <button data-pace-change="-1">Faster</button>
+                    <button
+                      type="button"
+                      id="extraRest"
+                      aria-label="Add time to this rest"
+                    ></button>
+                  </div>
                 </div>
+                <button type="button" id="finishEarly" hidden>Finish early</button>
               </div>
-              <button id="finishEarly" hidden>Finish early</button>
               <div class="timeline" id="timeline"></div>
               <div class="controls">
                 <button
@@ -1724,8 +1730,8 @@
             </button>
             <div class="settings-tip" role="tooltip">
               <span
-                ><strong>Changing keys:</strong> Select a field and press the key you want. If it is
-                already assigned, the two shortcuts switch places.</span
+                ><strong>Changing keys:</strong> Select a field and press the key you want. When
+                both shortcuts already have keys, assigning a used key swaps them.</span
               ><span
                 ><strong>Start or pause:</strong> Starts the workout or pauses the current
                 countdown.</span
@@ -1736,6 +1742,10 @@
                 ><strong>Previous phase:</strong> Moves backward one phase at a time, including
                 rests and warmup.</span
               ><span><strong>Mute voice:</strong> Quickly turns spoken callouts on or off.</span>
+              <span
+                >Extra rest works during a break. Press Backspace or Delete in its field to clear
+                the shortcut.</span
+              >
             </div>
           </div>
           <div class="setting-row">
@@ -1774,6 +1784,17 @@
               aria-label="Shortcut for previous phase"
             />
           </div>
+          <div class="setting-row">
+            <span>Extra rest</span>
+            <input
+              class="shortcut-input"
+              data-action="extraRest"
+              placeholder="None"
+              readonly
+              aria-label="Shortcut for extra rest"
+            />
+          </div>
+          <p id="shortcutNotice" class="mini-note" role="status" hidden></p>
         </div>
         <div class="danger-zone">
           <button class="reset-btn" id="resetAll">Reset all settings</button>
@@ -1796,8 +1817,8 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=283"></script>
+    <script type="module" src="assets/js/app.js?v=285"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
-    <script src="assets/js/bootstrap.js?v=290" defer></script>
+    <script src="assets/js/bootstrap.js?v=292" defer></script>
   </body>
 </html>
