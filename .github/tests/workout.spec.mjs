@@ -228,6 +228,46 @@ test.describe('phone controls', () => {
     }
   };
 
+  test('the final-seconds frame leaves the round colors in place until rest', async ({ page }) => {
+    await configure(page, { warmupTime: 0, roundTime: 20, restTime: 8, rounds: 2 });
+    await page.evaluate(() => {
+      const { settings } = window.CornerworkApp;
+      settings.accentColor = 'blue';
+      settings.clapperEnabled = true;
+      settings.clapperTime = 5;
+      document.querySelector('#enhancedEffects').click();
+    });
+    await page.locator('#start').tap();
+    await page.clock.fastForward(1500);
+    const colors = () =>
+      page.evaluate(() => ({
+        heading: getComputedStyle(document.querySelector('#phase')).color,
+        bar: getComputedStyle(document.querySelector('.round-track'), '::before').backgroundColor,
+        pip: getComputedStyle(document.querySelector('.round-pip.current'), '::after')
+          .borderTopColor,
+      }));
+    const stage = page.locator('#stage');
+    await expect(stage).not.toHaveClass(/final-seconds/);
+    const working = await colors();
+    expect(working).toEqual({
+      heading: 'rgb(67, 140, 255)',
+      bar: 'rgb(67, 140, 255)',
+      pip: 'rgb(67, 140, 255)',
+    });
+    await page.clock.fastForward(15000);
+    await expect(stage).toHaveClass(/final-seconds/);
+    expect(await colors()).toEqual(working);
+    expect(await stage.evaluate((el) => getComputedStyle(el, '::after').boxShadow)).toContain(
+      'rgb(255, 179, 64)',
+    );
+    await page.clock.fastForward(5000);
+    expect(await state(page)).toMatchObject({ phase: 'rest' });
+    await expect(stage).not.toHaveClass(/final-seconds/);
+    await expect(page.locator('#phase')).toHaveText('Rest');
+    await expect(page.locator('#phase')).toHaveCSS('color', 'rgb(255, 212, 90)');
+    await expect(page.locator('#timer')).toHaveCSS('color', 'rgb(255, 212, 90)');
+  });
+
   test('extra rest is available above the round markers while running and paused', async ({
     page,
   }) => {
