@@ -107,6 +107,60 @@ test('Glove mode blocks shortcuts during work and navigation stays paused', asyn
   expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 40, running: true });
 });
 
+test('the extra-rest shortcut is optional and works with the paired rest controls', async ({
+  page,
+}) => {
+  await page.locator('#preferences').click();
+  await page.locator('.keyboard-settings-group .settings-title').click();
+  const shortcut = page.getByRole('textbox', { name: 'Shortcut for extra rest' });
+  await expect(shortcut).toHaveValue('');
+  await shortcut.press('n');
+  await expect(page.locator('#shortcutNotice')).toContainText('already assigned');
+  await expect(page.getByRole('textbox', { name: 'Shortcut for next phase' })).toHaveValue('N');
+  await shortcut.press('e');
+  await expect(shortcut).toHaveValue('E');
+  await shortcut.press('Backspace');
+  await expect(shortcut).toHaveValue('');
+  await shortcut.press('e');
+  await page.reload();
+  await expect(page.locator('#endlessMode')).toBeAttached();
+  await configure(page, { warmupTime: 0, roundTime: 20, restTime: 12, rounds: 2 });
+  await page.evaluate(() => {
+    const { settings } = window.CornerworkApp;
+    settings.focusEnabled = 'yes';
+    settings.roundFocusPlan = [['jabs'], ['jabs']];
+    window.CornerworkApp.resetWorkout();
+  });
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  await page.keyboard.press('e');
+  expect(await state(page)).toMatchObject({ phase: 'work', seconds: 20 });
+  await page.locator('#skip').click();
+  await page.keyboard.press('e');
+  expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 27, running: true });
+  await page.locator('#start').click();
+  await page.keyboard.press('e');
+  expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 42, running: false });
+
+  const extra = page.locator('#extraRest');
+  await expect(extra).toHaveAttribute('aria-keyshortcuts', 'E');
+  await expect(extra.locator('.keycap')).toHaveText('E');
+  const addButton = await extra.boundingBox();
+  const finishButton = await page.locator('#finishEarly').boundingBox();
+  expect(addButton.x + addButton.width).toBeLessThan(finishButton.x);
+  expect(addButton.y).toBeCloseTo(finishButton.y, 0);
+  const restPip = await page.locator('.rest-pip').boundingBox();
+  const roundPip = await page.locator('.round-pip').first().boundingBox();
+  expect(restPip.height).toBeGreaterThan(8);
+  expect(restPip.height).toBeCloseTo(roundPip.height, 0);
+  expect(restPip.width).toBeLessThan(roundPip.width);
+
+  await page.locator('#extraRestToggle').evaluate((button) => button.click());
+  await page.keyboard.press('e');
+  await expect(extra).toBeHidden();
+  expect(await state(page)).toMatchObject({ seconds: 42, running: false });
+});
+
 test('arena effects keep cycling on the ready screen and during a round', async ({ page }) => {
   await configure(page, { warmupTime: 0, roundTime: 30, restTime: 8, pace: 3, rounds: 2 });
   await page.evaluate(() => {

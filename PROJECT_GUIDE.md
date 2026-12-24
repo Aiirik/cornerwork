@@ -162,7 +162,7 @@ These rules are easy to break and should be deliberately verified after related 
 - Workouts may define a per-round rest schedule. Time remaining, total duration, phase navigation, history, saving, and sharing must use that schedule rather than assuming every rest is the same length.
 - Pausing stops timers, combo cadence, and active speech.
 - Previous and Next respect Glove mode from both buttons and shortcuts. With Stay paused enabled, navigating a paused session must leave the clock and announcements idle until resume.
-- The resume countdown is cancellable and outside the workout log. Extra rest extends the current break only. Preserve the original schedule for future rounds and replays.
+- The resume countdown is cancellable and outside the workout log. Extra rest extends the current break only. Preserve the original schedule for future rounds and replays. Extra rest has an optional device-local keyboard shortcut that works in running and paused breaks.
 - Holding the paused primary button for 1.2 seconds resets the entire workout.
 - Workout time remaining includes the current phase and all remaining work and rest periods.
 - Settings that define a workout are locked while a workout is active.
@@ -187,7 +187,7 @@ Settings → Display → Background keeps a device-specific choice of photo, col
 
 Settings → Display → Enhanced effects is off by default. The gear opens individual switches and previews for round pip fill, round title fade, celebrations, button shine, bar shimmer, chalk dust, bar flames, marker pulse, callout pop, sparks, side streaks, and tap feedback. Effects use the selected app accent and fixed subtle motion. Keep these choices on the device, outside saved workouts. Sparks, dust, and side streaks loop while the ready screen or running workout is visible. Stop their motion when paused, hidden, or covered by settings. Respect Reduce Motion and high contrast.
 
-Round pip fill uses the phase deadline to fill the current pip from left to right at full height. A focus label sits above the fill. Replaying a completed round starts its display progress over while keeping the round credit. The Big clock bar shimmers over remaining time and flames cover the entire spent section. Freeze the flames on pause and clear them outside rounds. These effects follow the timer bar’s visibility setting.
+Round pip fill uses the phase deadline to fill the current pip from left to right at full height. A focus label sits above the fill, and a theme-coloured outline identifies the active pip. The warmup pip clears when the first round starts. The rest pip is narrower and matches the height of the round pips. Replaying a completed round starts its display progress over while keeping the round credit. The Big clock bar shimmers over remaining time and flames cover the entire spent section. Freeze the flames on pause and clear them outside rounds. These effects follow the timer bar’s visibility setting.
 
 Marker pulse and round title fade are independent of the pip fill. The training log credits each timed round once. Skips and repeats cannot award new progress. Celebrations shows a brief progress check during a break of at least four seconds when there is room below the stats. Small layouts keep the marker feedback. The recap fills a segment for each completed round and reveals the boxing glove medal after a full workout. Endless shows the medal after a run with at least one cleared level. The isolated previews leave the workout and preferences intact.
 

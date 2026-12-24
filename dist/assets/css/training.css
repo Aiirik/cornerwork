@@ -664,8 +664,7 @@ body:not(.circle-workout, .compact-workout, .landscape-workout) {
   width: min(100%, 580px);
   transform: none;
 }
-.workout .timeline:not(:has(.round-focus-full:not(:empty), .endless-level-marker)) .round-pip,
-.workout .rest-pip {
+.workout .timeline:not(:has(.round-focus-full:not(:empty), .endless-level-marker)) .round-pip {
   height: 7px;
   padding: 0;
   border-radius: 3px;
@@ -673,11 +672,14 @@ body:not(.circle-workout, .compact-workout, .landscape-workout) {
 }
 .workout .rest-pip {
   flex-basis: 14px;
+  border-radius: 5px;
 }
 /* Follow the round height even when focus labels or level numbers appear. */
-.workout .warmup-pip {
+.workout :is(.warmup-pip, .rest-pip) {
   align-self: stretch;
   height: auto;
+}
+.workout .warmup-pip {
   flex: 0.45;
   min-width: 6px;
   max-width: 32px;
@@ -2105,7 +2107,7 @@ body:not([data-phase='ready']) .controls .circle.ready-tool,
   margin: 10px auto 18px;
   gap: 6px;
 }
-.workout .workout-summary:has(+ .break-tools:not([hidden])) {
+.workout .workout-summary:has(+ .workout-actions .break-tools:not([hidden])) {
   margin-bottom: 0;
 }
 #paceCaption {
@@ -2138,6 +2140,10 @@ body:not([data-phase='ready']) .controls .circle.ready-tool,
   display: block;
   min-width: 146px;
   margin: 8px auto 16px;
+}
+#finishEarly:hover {
+  background-color: var(--panel2);
+  border-color: #ffffff55;
 }
 #finishDialog {
   max-width: min(100% - 22px, 390px);
@@ -2442,15 +2448,34 @@ body:not([data-phase='ready']) .controls .circle.ready-tool,
   flex: 1;
   white-space: nowrap;
 }
-#pausedPanel #pausedResume,
-.workout #extraRest {
+#pausedPanel #pausedResume {
   color: var(--red-text);
   border-color: var(--red-border);
   background: var(--red-soft-strong);
 }
-#pausedPanel button:hover,
-.workout #extraRest:hover {
+#pausedPanel button:hover {
   background-color: var(--panel);
+}
+.workout #extraRest:not([hidden]) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--yellow);
+  border-color: color-mix(in srgb, var(--yellow) 40%, transparent);
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--yellow) 17%, transparent), transparent),
+    var(--glass);
+  &:hover {
+    border-color: var(--yellow);
+    background-color: var(--panel2);
+  }
+  & .keycap {
+    margin: 0;
+    color: inherit;
+    border-color: currentColor;
+  }
 }
 .break-tools [role='group']:has(#extraRest:not([hidden])) {
   grid-template-columns: 1fr 1.15fr 1fr 1fr;
@@ -2464,8 +2489,24 @@ body:not([data-phase='ready']) .controls .circle.ready-tool,
 .break-tools.extra-only #extraRest {
   min-width: 145px;
 }
-.workout .break-tools.extra-only:has(+ #finishEarly:not([hidden])) {
-  margin-bottom: 0;
+.workout-actions:has(.break-tools.extra-only:not([hidden]) + #finishEarly:not([hidden])) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+  width: min(100%, 374px);
+  margin: 10px auto 16px;
+  & :is(#breakTools, #extraRest, #finishEarly) {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  & :is(#breakTools > [role='group'], #extraRest) {
+    height: 100%;
+  }
+  @media (max-height: 560px) {
+    margin: 3px auto 8px;
+  }
 }
 #breakTools [hidden] {
   display: none;

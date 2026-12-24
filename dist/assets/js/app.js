@@ -531,7 +531,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     includeTypes: ['punch'],
     workout: { rounds: 6, warmupTime: 45, roundTime: 180, restTime: 30, pace: 6 },
     allowedCombos: null,
-    shortcuts: { start: 'Space', next: 'N', restart: 'R', mute: 'M' },
+    shortcuts: { start: 'Space', next: 'N', restart: 'R', mute: 'M', extraRest: '' },
   };
   const appleMobile =
     /iP(hone|ad|od)/.test(navigator.userAgent) ||
@@ -2877,8 +2877,19 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $('#paceCaption').hidden = !adjustable;
     const extra = $('#extraRest');
     extra.hidden = !settings.extraRest;
-    extra.textContent = '+' + settings.extraRestSeconds + 's rest';
+    const shortcut = settings.shortcuts.extraRest;
+    setHtmlIfChanged(
+      extra,
+      '+' +
+        settings.extraRestSeconds +
+        's rest' +
+        (shortcut && settings.shortcutLabels
+          ? '<span class="keycap" aria-hidden="true">' + safeText(displayKey(shortcut)) + '</span>'
+          : ''),
+    );
     extra.setAttribute('aria-label', 'Add ' + settings.extraRestSeconds + ' seconds to this rest');
+    if (shortcut) extra.setAttribute('aria-keyshortcuts', shortcut);
+    else extra.removeAttribute('aria-keyshortcuts');
     const pace = sessionPace(nextFocus);
     const caption =
       pace + pendingPace + 's' + (settings.adaptivePace ? '+' : '') + ' between combos';
@@ -2899,10 +2910,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     };
   });
   function extendRest() {
-    if (!settings.extraRest || phase !== 'rest' || resumeTimer !== null) return;
+    if (!settings.extraRest || phase !== 'rest' || time <= 0 || resumeTimer !== null) return false;
     time += settings.extraRestSeconds;
     addedRest += settings.extraRestSeconds;
     render();
+    return true;
   }
   $('#extraRest').onclick = $('#pausedExtra').onclick = extendRest;
 
@@ -3779,7 +3791,10 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         displayKey(sc.restart) +
         '</kbd><span>Previous phase</span><kbd>' +
         displayKey(sc.mute) +
-        '</kbd><span>Mute voice</span>',
+        '</kbd><span>Mute voice</span>' +
+        (sc.extraRest
+          ? '<kbd>' + safeText(displayKey(sc.extraRest)) + '</kbd><span>Extra rest</span>'
+          : ''),
     );
     if (phase !== 'work') $('#combo').classList.remove('lesson-call');
     if (phase === 'ready') {
@@ -5717,10 +5732,6 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $$('.shortcut-input').forEach(
       (i) => (i.value = displayKey(settings.shortcuts[i.dataset.action])),
     );
-    const keys = ['start', 'next', 'restart', 'mute'];
-    $$('#sidebarShortcuts kbd').forEach(
-      (kbd, i) => (kbd.textContent = displayKey(settings.shortcuts[keys[i]])),
-    );
   }
   function syncConfigurationControls() {
     $$('#include .check').forEach((button) =>
@@ -5798,19 +5809,28 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   $$('.shortcut-input').forEach((i) =>
     i.addEventListener('keydown', (e) => {
-      e.preventDefault();
+      if (e.key === 'Escape' || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      const action = i.dataset.action;
       const key = normalizedKey(e);
       if (!key) return;
-      const action = i.dataset.action,
-        old = settings.shortcuts[action],
-        taken = Object.keys(settings.shortcuts).find(
-          (a) => a !== action && settings.shortcuts[a] === key,
+      e.preventDefault();
+      const notice = $('#shortcutNotice');
+      const shortcut = action === 'extraRest' && ['Backspace', 'Delete'].includes(key) ? '' : key;
+      const old = settings.shortcuts[action];
+      const taken =
+        shortcut &&
+        Object.keys(settings.shortcuts).find(
+          (a) => a !== action && settings.shortcuts[a] === shortcut,
         );
+      notice.hidden = true;
+      if (taken && !old) {
+        notice.textContent = displayKey(key) + ' is already assigned. Choose another key.';
+        notice.hidden = false;
+        return;
+      }
       if (taken) settings.shortcuts[taken] = old;
-      settings.shortcuts[action] = key;
-      try {
-        localStorage.setItem('cornerwork-settings', JSON.stringify(settings));
-      } catch (err) {}
+      settings.shortcuts[action] = shortcut;
+      saveSettings();
       refreshShortcutInputs();
       render();
     }),
@@ -6112,6 +6132,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     } else if (key === settings.shortcuts.next) nextAction();
     else if (key === settings.shortcuts.restart) restart();
     else if (key === settings.shortcuts.mute) $('#voice').click();
+    else if (key && key === settings.shortcuts.extraRest && extendRest()) e.preventDefault();
   });
   // Public API consumed by enhancements.js.
   window.CornerworkApp = {
