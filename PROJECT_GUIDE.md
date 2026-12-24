@@ -275,7 +275,7 @@ cornerwork/
 
 The ready screen for timed workouts previews warmup, rest and total duration. Varying breaks show “Varies”. The live counters return after Start. The rest countdown and heading are yellow in every layout. Normal breaks say “Rest”. Longer scheduled recoveries and Endless level breaks keep their specific headings. Rest shows the upcoming duration and any planned focus, using the first block for structured rounds.
 
-The steady amber frame shares the enabled clapper threshold. It starts below the header, respects device safe areas and lets taps reach the controls. In the iPhone Home Screen app, inset the frame and round its lower corners to clear the physical screen mask. Glove mode is a device preference under Display that lets the clock pause and resume training and disables the adjacent phase buttons while running.
+The steady amber frame shares the enabled clapper threshold. Its warning color is local to the frame so the round heading and progress indicators keep their training colors. It starts below the header, respects device safe areas and lets taps reach the controls. In the iPhone Home Screen app, inset the frame and round its lower corners to clear the physical screen mask. Glove mode is a device preference under Display that lets the clock pause and resume training and disables the adjacent phase buttons while running.
 
 The timer aligns updates to the phase deadline using `performance.now()`. Preserve the fractional second across pauses, process crossed warning thresholds once, and stop at phase boundaries so delayed callbacks cannot skip the next announcement. The opening sound still finishes before timing the round. Test audio in the volume panel uses the current settings without changing the combo queue or counts.
 
