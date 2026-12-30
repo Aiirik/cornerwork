@@ -2964,9 +2964,9 @@ select {
 }
 .technique-card-visual {
   position: relative;
-  background: #141415;
+  background: #101923;
   overflow: hidden;
-  height: 164px;
+  height: 135px;
   display: grid;
   place-items: center;
   border-bottom: 1px solid var(--line);
@@ -2999,8 +2999,8 @@ select {
   top: 8px;
   left: 8px;
   color: #f3d0c6;
-  background: #19191beb;
-  border-color: var(--red-border);
+  background: #151c27ee;
+  border-color: #c6776266;
   max-width: calc(100% - 16px);
 }
 .technique-card-info {
@@ -3112,7 +3112,7 @@ select {
 }
 .technique-stage {
   position: relative;
-  background: #141415;
+  background: #0c131d;
 }
 .technique-stage canvas {
   display: block;
@@ -3125,9 +3125,9 @@ select {
   top: 10px;
   left: 10px;
   border-radius: 6px;
-  background: #19191bea;
+  background: #101923dc;
   padding: 5px 8px;
-  color: #d8d6d4;
+  color: #cad5e1;
   font-size: 11px;
 }
 .technique-legend {
@@ -3149,15 +3149,15 @@ select {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #ef6b66;
+  background: #ff9670;
 }
 .technique-legend span:nth-child(2) i {
-  background: #79b3de;
+  background: #79c8fa;
 }
 .technique-legend span:nth-child(3) i {
   width: 12px;
   height: 0;
-  border-top: 2px solid #f3b981;
+  border-top: 2px dashed #ffd184;
   border-radius: 0;
   background: none;
 }
@@ -3282,7 +3282,7 @@ select {
     padding: 13px;
   }
   .technique-card-visual {
-    height: 136px;
+    height: 108px;
   }
   .technique-card-info {
     padding: 9px;
@@ -3314,7 +3314,7 @@ select {
    a phone user scrolls through the selectable lesson instructions. */
 .technique-card-visual {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  background: #141415;
+  background: radial-gradient(ellipse at center, #253343, #0c131d);
 }
 .technique-card-visual canvas {
   min-width: 0;
@@ -3361,28 +3361,28 @@ select {
   right: 8px;
   min-height: 34px;
   padding: 6px 9px;
-  border: 1px solid var(--red-border);
+  border: 1px solid #d6a56f8c;
   border-radius: 7px;
-  background: #232024;
-  color: var(--red-text);
+  background: #182331;
+  color: #f7ddb6;
   font-size: 11px;
   font-weight: 800;
   line-height: 1.2;
 }
 #techniqueGripToggle[aria-pressed='true'] {
-  border-color: var(--red);
-  background: var(--red-soft-strong);
+  border-color: #ffcf8d;
+  background: #2e3034;
 }
 .technique-grip-info {
   border: 1px solid var(--line);
-  border-left: 3px solid var(--red);
+  border-left: 3px solid #ffcb86;
   padding: 10px 12px;
   border-radius: 9px;
   background: var(--panel);
 }
 .technique-grip-info > strong {
   display: block;
-  color: var(--red-text);
+  color: #ffcb86;
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3408,7 +3408,7 @@ select {
 .technique-grip-caption {
   padding: 10px 10px 9px;
   text-align: center;
-  color: var(--red-text);
+  color: #ffcb86;
   font-size: 12px;
   font-weight: 800;
   line-height: 1.4;
@@ -3467,45 +3467,4 @@ select {
 }
 #techniqueDialog .technique-detail-nav {
   justify-content: flex-end;
-}
-
-/* Mobile demo frames are native HTML images. The clipped viewport is the
-   same size as the live desktop canvas; transform the image itself, not a
-   canvas backing store that may fail to repaint on some GPU/browser paths. */
-.technique-stage .technique-sprite {
-  position: relative;
-  grid-column: 1 / -1;
-  grid-row: 2;
-  width: 100%;
-  aspect-ratio: 5 / 4;
-  overflow: hidden;
-  background: #141415;
-}
-.technique-sprite img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 500%;
-  height: 500%;
-  max-width: none;
-  max-height: none;
-  object-fit: fill;
-  pointer-events: none;
-}
-.technique-sprite.is-mirrored {
-  transform: scaleX(-1);
-}
-@media (max-width: 740px) {
-  .technique-stage .technique-sprite {
-    max-height: clamp(158px, 31dvh, 238px);
-  }
-}
-
-.technique-sprite-status {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: 12px;
 }

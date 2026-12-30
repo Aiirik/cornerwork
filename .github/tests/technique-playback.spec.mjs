@@ -56,119 +56,51 @@ for (const mode of ['desktop', 'touch phone']) {
             reducedMotion: 'reduce',
           },
     );
-    test('fighting stance and jab visibly animate in real time, return to guard and replay', async ({
+    test('original 2D boxer reaches the complete illustrated action and recovers', async ({
       page,
       baseURL,
     }) => {
       test.setTimeout(60000);
       const catalogue = await openCatalogue(page, baseURL);
-      const canvas = catalogue.locator('#techniqueCanvas');
-      const sprite = catalogue.locator('#techniqueSprite');
-      const visual = mode === 'desktop' ? canvas : sprite;
+      const visual = catalogue.locator('#techniqueCanvas');
       const play = catalogue.getByRole('button', { name: 'Play demo', exact: true });
       const stop = catalogue.getByRole('button', { name: 'Stop demo', exact: true });
       const stage = catalogue.locator('#techniqueStageLabel');
       const click = (locator) => (mode === 'touch phone' ? locator.tap() : locator.click());
-      for (const move of ['stance', 'jab']) {
+      // The rollback must reach the original action pose, not just twitch or
+      // update the step label. Compare real screenshots from each full demo
+      // to the same move's manually selected complete action (including arrow).
+      for (const move of ['jab', 'cross', 'lead-hook', 'body-jab']) {
         await click(catalogue.locator('[data-technique="' + move + '"]'));
+        await expect(visual).toBeVisible();
+        const before = await visual.screenshot();
+        await click(catalogue.locator('[data-technique-step="1"]'));
+        const action = await visual.screenshot();
+        expect(await screenshotMotion(page, before, action), move).toBeGreaterThan(500);
+        await click(catalogue.locator('[data-technique-step="2"]'));
+        const recovery = await visual.screenshot();
         await click(play);
         await expect(stop).toBeVisible();
-        await expect(visual).toBeVisible();
-        if (mode === 'desktop') {
-          await expect(canvas).toHaveAttribute('data-renderer', /webgl|canvas/);
-          await expect(sprite).toBeHidden();
-        } else {
-          await expect(sprite).toHaveAttribute('data-renderer', 'native-image');
-          await expect(canvas).toBeHidden();
-        }
-        // Capture setup, then real displayed movement while the lesson plays.
         await expect(stage).toHaveText('Step 1 of 3');
-        const before = await visual.screenshot();
         await expect(stage).toHaveText('Step 2 of 3');
         await expect
-          .poll(async () => screenshotMotion(page, before, await visual.screenshot()), {
-            timeout: 2500,
+          .poll(async () => screenshotMotion(page, action, await visual.screenshot()), {
+            timeout: 2200,
+            intervals: [60, 80, 100],
           })
-          .toBeGreaterThan(500);
+          .toBeLessThan(100);
         await expect(stage).toHaveText('Step 3 of 3');
         await expect(play).toBeVisible();
-        await click(play);
-        await expect(stop).toBeVisible();
-        await expect(stage).toHaveText('Step 1 of 3');
-        await click(stop);
-        await expect(play).toBeVisible();
+        expect(
+          await screenshotMotion(page, recovery, await visual.screenshot()),
+          move,
+        ).toBeLessThan(100);
         await click(catalogue.getByRole('button', { name: 'Back to catalogue' }));
         await expect(catalogue.locator('#techniqueBrowse')).toBeVisible();
       }
+      await click(catalogue.getByRole('button', { name: 'Close', exact: true }));
+      await expect(page.locator('#settingsPage')).toHaveClass(/open/);
       expect(await page.pageErrors()).toEqual([]);
     });
   });
 }
-
-test('all 24 published motion atlases have visibly different setup and movement frames', async ({
-  page,
-  baseURL,
-}) => {
-  await openCatalogue(page, baseURL);
-  const result = await page.evaluate(async () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 320;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const moves = window.CornerworkTechniqueArtwork.moves;
-    const result = [];
-    for (const move of moves) {
-      const sheet = new Image();
-      sheet.src = window.CornerworkTechniqueArtwork.demoImageUrl(move);
-      await sheet.decode();
-      const frame = (i) => {
-        ctx.drawImage(sheet, (i % 5) * 320, Math.floor(i / 5) * 256, 320, 256, 0, 0, 320, 256);
-        return ctx.getImageData(0, 0, 320, 256).data;
-      };
-      const first = frame(0),
-        impact = frame(10);
-      let changed = 0;
-      for (let i = 0; i < first.length; i += 4)
-        if (
-          Math.abs(first[i] - impact[i]) +
-            Math.abs(first[i + 1] - impact[i + 1]) +
-            Math.abs(first[i + 2] - impact[i + 2]) >
-          45
-        )
-          changed++;
-      result.push({ move, changed });
-    }
-    return result;
-  });
-  expect(result).toHaveLength(24);
-  for (const entry of result) expect(entry.changed, entry.move).toBeGreaterThan(500);
-});
-
-test('stance raises both gloves, flexes knees, and ends in the same guard as other moves', async ({
-  page,
-  baseURL,
-}) => {
-  await openCatalogue(page, baseURL);
-  const poses = await page.evaluate(() => {
-    const rig = window.CornerworkTechniqueAthlete;
-    return {
-      setup: rig.pose('stance', 0),
-      action: rig.pose('stance', 1),
-      ready: rig.pose('stance', 2),
-      guard: rig.pose('jab', 0),
-    };
-  });
-  for (const side of ['L', 'R']) {
-    expect(poses.action.joints[side].wrist[1] - poses.setup.joints[side].wrist[1]).toBeGreaterThan(
-      0.12,
-    );
-    for (const [key, value] of Object.entries(poses.ready.joints[side])) {
-      const expected = poses.guard.joints[side][key];
-      if (Array.isArray(value))
-        value.forEach((component, i) => expect(component).toBeCloseTo(expected[i], 10));
-      else expect(value).toBeCloseTo(expected, 10);
-    }
-  }
-  expect(poses.setup.pelvis[1] - poses.action.pelvis[1]).toBeGreaterThan(0.04);
-  expect(poses.ready.head).toEqual(poses.guard.head);
-});

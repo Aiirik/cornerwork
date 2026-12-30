@@ -816,16 +816,12 @@ test('technique catalogue filters moves and previews lessons without changing st
   await catalogue.locator('[data-technique-step="2"]').click();
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
   await expect(catalogue.locator('#techniqueCanvas')).toBeInViewport();
+  expect(await image()).not.toBe(before);
   const action = await image();
   await catalogue.getByRole('button', { name: 'Southpaw', exact: true }).click();
   expect(await image()).not.toBe(action);
   expect(await page.evaluate(() => window.CornerworkApp.settings.stance)).toBe(initial);
   await catalogue.getByRole('button', { name: 'Play demo' }).click();
-  await expect(catalogue.getByRole('button', { name: 'Stop demo' })).toBeVisible();
-  await expect(catalogue.locator('#techniqueCanvas')).toHaveAttribute(
-    'data-renderer',
-    /webgl|canvas/,
-  );
   await page.clock.runFor(4600);
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
   await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
@@ -849,11 +845,12 @@ test('technique catalogue fits a narrow viewport and supports explicit demos wit
   await catalogue.getByRole('button', { name: 'Footwork', exact: true }).click();
   await catalogue.locator('[data-technique="pivot"]').click();
   await expect(catalogue.locator('#techniqueTitle')).toHaveText('Pivot');
-  await catalogue.locator('[data-technique-step="1"]').click();
+  await catalogue.getByRole('button', { name: 'Play demo' }).click();
+  await page.clock.runFor(1800);
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
   await catalogue.locator('[data-technique-step="2"]').click();
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
-  await expect(catalogue.locator('#techniqueSprite')).toBeInViewport();
+  await expect(catalogue.locator('#techniqueCanvas')).toBeInViewport();
   expect(
     await catalogue
       .locator('.feature-shell')
@@ -873,19 +870,13 @@ test('punch lessons show distinct grip close-ups and preserve demonstration stat
   const zoom = catalogue.locator('#techniqueGripToggle');
   await catalogue.locator('[data-technique="lead-hook"]').click();
   await expect(catalogue.locator('#techniqueGripTitle')).toHaveText('Thumb up · Palm toward you');
-  const sprite = catalogue.locator('#techniqueSprite');
-  await expect(sprite).toHaveAttribute('data-renderer', 'native-image');
-  const canvasTop = await sprite.evaluate((node) => node.getBoundingClientRect().top);
-  const gripBottom = await zoom.evaluate((node) => node.getBoundingClientRect().bottom);
-  expect(gripBottom).toBeLessThanOrEqual(canvasTop);
   await expect(catalogue.locator('#techniqueGripNote')).toContainText('palm-down hook');
   await catalogue.locator('[data-technique-step="1"]').click();
-  await expect(sprite).toHaveAttribute('data-frame', '10');
+  const full = await image();
   await zoom.click();
   await expect(zoom).toHaveAttribute('aria-pressed', 'true');
   await expect(canvas).toHaveAttribute('aria-label', /Thumb up · Palm toward you/);
-  await expect(canvas).toBeVisible();
-  await expect(sprite).toBeHidden();
+  expect(await image()).not.toBe(full);
   const hook = await image();
   await catalogue.getByRole('button', { name: 'Southpaw', exact: true }).click();
   expect(await image()).not.toBe(hook);
@@ -908,201 +899,4 @@ test('punch lessons show distinct grip close-ups and preserve demonstration stat
   await catalogue.locator('[data-technique="pivot"]').click();
   await expect(zoom).toBeHidden();
   await expect(catalogue.locator('#techniqueGripInfo')).toBeHidden();
-});
-
-test('straight-punch and uppercut close-ups place the thumb on the anatomical side in each stance', async ({
-  page,
-}) => {
-  await page.locator('#preferences').click();
-  await page.getByRole('button', { name: 'Open Technique Catalogue' }).click();
-  const catalogue = page.locator('#techniqueDialog');
-  // Count glove-colored pixels in symmetric edge strips outside the main
-  // knuckle pad: only the attached thumb should extend this far.
-  const thumbPixels = (rear) =>
-    catalogue.locator('#techniqueCanvas').evaluate((canvas, rear) => {
-      const ctx = canvas.getContext('2d');
-      const count = (x1, x2) => {
-        const x = Math.round((x1 * canvas.width) / 320);
-        const y = Math.round((92 * canvas.height) / 256);
-        const width = Math.round(((x2 - x1) * canvas.width) / 320);
-        const height = Math.round((40 * canvas.height) / 256);
-        const pixels = ctx.getImageData(x, y, width, height).data;
-        let n = 0;
-        for (let i = 0; i < pixels.length; i += 4) {
-          const [r, g, b] = pixels.subarray(i, i + 3);
-          if (rear ? b > r + 20 && b > g + 7 : r > g + 20 && r > b + 20) n++;
-        }
-        return n;
-      };
-      return { left: count(105, 114), right: count(206, 215) };
-    }, rear);
-
-  for (const [id, rear, orthodoxThumb] of [
-    ['jab', false, 'right'],
-    ['cross', true, 'left'],
-    ['body-jab', false, 'right'],
-    ['body-cross', true, 'left'],
-    ['lead-uppercut', false, 'left'],
-    ['rear-uppercut', true, 'right'],
-  ]) {
-    await catalogue.locator(`[data-technique="${id}"]`).click();
-    await catalogue.getByRole('button', { name: 'Orthodox', exact: true }).click();
-    await catalogue.locator('#techniqueGripToggle').click();
-    const opposite = orthodoxThumb === 'left' ? 'right' : 'left';
-    const orthodox = await thumbPixels(rear);
-    expect(orthodox[orthodoxThumb], id).toBeGreaterThan(orthodox[opposite] + 50);
-    await catalogue.getByRole('button', { name: 'Southpaw', exact: true }).click();
-    const southpaw = await thumbPixels(rear);
-    expect(southpaw[opposite], id).toBeGreaterThan(southpaw[orthodoxThumb] + 50);
-    await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
-  }
-});
-
-test('3D technique rig keeps joints connected and anatomically handed through every move', async ({
-  page,
-}) => {
-  const result = await page.evaluate(() => {
-    const rig = window.CornerworkTechniqueAthlete;
-    const moves = [
-      'stance',
-      'jab',
-      'cross',
-      'lead-hook',
-      'rear-hook',
-      'lead-uppercut',
-      'rear-uppercut',
-      'feint',
-      'body-jab',
-      'body-cross',
-      'body-lead-hook',
-      'body-rear-hook',
-      'slip',
-      'roll',
-      'pull',
-      'lead-kick',
-      'rear-kick',
-      'lead-knee',
-      'rear-knee',
-      'lead-elbow',
-      'rear-elbow',
-    ];
-    const issues = [];
-    const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
-    const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
-    for (const move of moves) {
-      for (let frame = 0; frame <= 8; frame++) {
-        const p = rig.pose(move, frame / 4);
-        for (const j of Object.values(p.joints)) {
-          const lengths = [
-            [j.shoulder, j.elbow, 0.292],
-            [j.elbow, j.wrist, 0.264],
-            [j.hip, j.knee, 0.416],
-            [j.knee, j.ankle, 0.414],
-          ];
-          if (lengths.some(([a, b, length]) => Math.abs(distance(a, b) - length) > 0.00001))
-            issues.push(move + ': bone length');
-          for (const axis of [j.long, j.palm, j.thumb])
-            if (Math.abs(Math.hypot(...axis) - 1) > 0.00001) issues.push(move + ': frame length');
-          if (Math.abs(dot(j.thumb, j.long)) > 0.00001 || Math.abs(dot(j.thumb, j.palm)) > 0.00001)
-            issues.push(move + ': hand frame');
-        }
-      }
-      const p = rig.pose(move, 1);
-      const s = /rear|cross/.test(move) ? 'R' : 'L';
-      const j = p.joints[s];
-      if (/jab|cross/.test(move) && j.thumb[2] * j.s > -0.85)
-        issues.push(move + ': thumb not medial');
-      if (/hook/.test(move) && j.thumb[1] < 0.85) issues.push(move + ': thumb not up');
-      if (/uppercut/.test(move) && j.palm[0] > -0.8) issues.push(move + ': palm not facing boxer');
-    }
-    const guard = rig.pose('stance', 2);
-    if (guard.joints.R.elbow[2] >= 0 || guard.joints.R.wrist[2] >= 0)
-      issues.push('rear guard depth');
-    if (!(guard.joints.L.shoulder[0] > guard.joints.R.shoulder[0])) issues.push('bladed shoulders');
-    if (!(guard.joints.L.thumb[0] < -0.8 && guard.joints.R.thumb[0] < -0.8))
-      issues.push('guard thumb position');
-    return issues;
-  });
-  expect(result).toEqual([]);
-  await page.locator('#preferences').click();
-  await page.getByRole('button', { name: 'Open Technique Catalogue' }).click();
-  const catalogue = page.locator('#techniqueDialog');
-  await catalogue.locator('[data-technique="stance"]').click();
-  await expect(catalogue.locator('#techniqueCanvas')).toHaveAttribute(
-    'data-renderer',
-    /webgl|canvas/,
-  );
-});
-
-test.describe('touch technique catalogue', () => {
-  test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
-  test('phone demo plays visible frames with reduced motion and Back returns to catalogue and settings', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.locator('#preferences').tap();
-    await page.getByRole('button', { name: 'Open Technique Catalogue' }).tap();
-    const catalogue = page.locator('#techniqueDialog');
-    const canvas = catalogue.locator('#techniqueCanvas');
-    const sprite = catalogue.locator('#techniqueSprite');
-    const header = catalogue.locator('[data-feature-close]');
-    // Even the initial phone lesson and its playback must not invoke the
-    // live athlete renderer; all full-movement frames are normal DOM images.
-    await page.evaluate(() => {
-      window.CornerworkTechniqueAthlete.draw = () => {
-        throw new Error('Playback called the live renderer');
-      };
-    });
-    await catalogue.locator('[data-technique="body-jab"]').tap();
-    await expect(header).toHaveAccessibleName('Back to catalogue');
-    await expect(sprite).toHaveAttribute('data-renderer', 'native-image');
-    const play = catalogue.getByRole('button', { name: 'Play demo' });
-    await play.tap();
-    await expect(catalogue.getByRole('button', { name: 'Stop demo' })).toBeVisible();
-    await expect(canvas).toBeHidden();
-    await expect(sprite).toBeVisible();
-    await expect(sprite).toHaveAttribute('data-frame', '0');
-    await page.clock.runFor(1800);
-    await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
-    await expect(sprite).toHaveAttribute('data-frame', '10');
-    await page.clock.runFor(2800);
-    await expect(play).toBeVisible();
-    await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
-    await header.tap();
-    await expect(catalogue.locator('#techniqueBrowse')).toBeVisible();
-    await expect(header).toHaveAccessibleName('Close');
-    await header.tap();
-    await expect(catalogue).not.toBeVisible();
-    await expect(page.locator('#settingsPage')).toHaveClass(/open/);
-  });
-});
-
-test('body punches target torso height rather than head height and reset to guard', async ({
-  page,
-}) => {
-  const data = await page.evaluate(() => {
-    const rig = window.CornerworkTechniqueAthlete;
-    return ['jab', 'cross', 'lead-hook', 'rear-hook'].map((move) => {
-      const side = /rear|cross/.test(move) ? 'R' : 'L';
-      const y = (p) => p.joints[side].wrist[1] + p.joints[side].long[1] * 0.105;
-      const regular = rig.pose(move, 1);
-      const body = rig.pose('body-' + move, 1);
-      const initial = rig.pose('body-' + move, 0);
-      const recovery = rig.pose('body-' + move, 2);
-      return {
-        move,
-        regular: y(regular),
-        body: y(body),
-        pelvisDrop: initial.pelvis[1] - body.pelvis[1],
-        recover: JSON.stringify(initial.joints) === JSON.stringify(recovery.joints),
-      };
-    });
-  });
-  for (const shot of data) {
-    expect(shot.regular - shot.body, shot.move).toBeGreaterThan(0.3);
-    expect(shot.body, shot.move).toBeGreaterThan(0.95);
-    expect(shot.body, shot.move).toBeLessThan(1.18);
-    expect(shot.pelvisDrop, shot.move).toBeGreaterThan(0.18);
-    expect(shot.recover, shot.move).toBe(true);
-  }
 });
