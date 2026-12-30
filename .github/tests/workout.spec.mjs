@@ -1412,6 +1412,9 @@ test.describe('phone controls', () => {
           wakeRepeat: getComputedStyle(el, '::before').backgroundRepeat,
           headImage: getComputedStyle(el.nextElementSibling, '::before').backgroundImage,
           headRepeat: getComputedStyle(el.nextElementSibling, '::before').backgroundRepeat,
+          headDuration: getComputedStyle(el.nextElementSibling, '::before').animationDuration,
+          headTiming: getComputedStyle(el.nextElementSibling, '::before').animationTimingFunction,
+          headSize: getComputedStyle(el.nextElementSibling, '::before').backgroundSize,
           coalsPosition: getComputedStyle(el, '::after').backgroundPosition,
           coalsAnimation: getComputedStyle(el, '::after').animationName,
           coalsTransform: getComputedStyle(el, '::after').transform,
@@ -1443,8 +1446,18 @@ test.describe('phone controls', () => {
     );
     expect(late.wakeImage).toContain('fuse-smoke-flow.webp');
     expect(late.wakeRepeat).toBe('no-repeat');
-    expect(late.headImage).toContain('fuse-flame-flow.webp');
+    expect(late.headImage).toContain('fuse-flame-flow-v2.webp');
     expect(late.headRepeat).toBe('no-repeat');
+    expect(late.headDuration).toBe('3.8s');
+    expect(late.headTiming).toContain('steps(96, jump-none)');
+    expect(late.headSize).toBe('100px 9600%');
+    const atlas = await page.evaluate(async () => {
+      const image = new Image();
+      image.src = 'assets/fuse-flame-flow-v2.webp';
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    });
+    expect(atlas).toEqual([200, 38 * 2 * 96]);
     expect(late.coalsPosition).toBe(early.coalsPosition);
     expect(late.coalsPosition).toContain('100%');
     expect(late.coalsAnimation).toBe('none');

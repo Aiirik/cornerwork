@@ -693,7 +693,7 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
       content: '';
       position: absolute;
       inset: 0;
-      background: url('../fuse-flame-flow.webp') left top / 100px 6400% no-repeat;
+      background: url('../fuse-flame-flow-v2.webp') left top / 100px 9600% no-repeat;
     }
     &::after {
       content: '';
@@ -731,10 +731,10 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
       animation: cw-fuse-frames 2.8s steps(64, jump-none) infinite paused;
     }
     & .burn-front::before {
-      animation: cw-fuse-frames 2s steps(64, jump-none) infinite paused;
+      animation: cw-fuse-frames 3.8s steps(96, jump-none) infinite paused;
     }
     & .burn-front::after {
-      animation: cw-fuse-ember 0.65s ease-in-out infinite alternate paused;
+      animation: cw-fuse-ember 1.2s ease-in-out infinite alternate paused;
     }
     & :is(.stage[data-lighting='live'], .effect-demo-scene) :is(.round-fire, .burn-front)::before,
     & :is(.stage[data-lighting='live'], .effect-demo-scene) :is(.round-fire, .burn-front)::after {

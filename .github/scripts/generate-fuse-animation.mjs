@@ -1,4 +1,4 @@
-// Generate the two self-contained, transparent animation atlases used by the fuse.
+// Generate the original transparent flame and smoke atlases used by the fuse.
 // Nothing is rendered or simulated by JS at workout time. Each frame is original
 // procedural artwork and the CSS player can pause without losing its position.
 import { chromium } from 'playwright';
@@ -15,131 +15,135 @@ try {
     const tau = Math.PI * 2;
     const fract = (n) => n - Math.floor(n);
     const clamp = (n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
-    const mix = (a, b, t) => a + (b - a) * t;
-    const createAtlas = (width, height, paint) => {
+    const createAtlas = (width, height, paint, frameCount = frames) => {
       const canvas = document.createElement('canvas');
       canvas.width = width * density;
-      canvas.height = height * density * frames;
+      canvas.height = height * density * frameCount;
       const ctx = canvas.getContext('2d');
       ctx.scale(density, density);
-      for (let i = 0; i < frames; i++) {
+      for (let i = 0; i < frameCount; i++) {
         ctx.save();
         ctx.translate(0, height * i);
         ctx.beginPath();
         ctx.rect(0, 0, width, height);
         ctx.clip();
-        paint(ctx, i / frames, height);
+        paint(ctx, i / frameCount, height);
         ctx.restore();
       }
       return canvas.toDataURL('image/webp', 0.92).split(',')[1];
     };
 
-    function smoothPolygon(ctx, points) {
-      ctx.beginPath();
-      const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      ctx.moveTo(...mid(points.at(-1), points[0]));
-      points.forEach((point, i) => {
-        ctx.quadraticCurveTo(...point, ...mid(point, points[(i + 1) % points.length]));
-      });
-      ctx.closePath();
-    }
-
-    // Each tongue is born separately, extends upward, thins, and then dies.
-    // The curved shape is driven by waves travelling from root to tip, not
-    // by rotating or skewing a single silhouette.
+    const smooth = (lo, hi, value) => {
+      const t = clamp((value - lo) / (hi - lo));
+      return t * t * (3 - 2 * t);
+    };
+    // A near-vertical, buoyant flame has a sustained root and a dimmer,
+    // diffuse tip. The trailing heat is irregular, not a row of identical
+    // curling ribbons. Layer translucent volumes rather than traced outlines.
     const tongues = [
-      { x: 18, h: 27, w: 4.1, lean: 7, cycles: 3, phase: 0.18, seed: 2.1 },
-      { x: 23, h: 35, w: 4.8, lean: 12, cycles: 2, phase: 0.48, seed: 0.9 },
-      { x: 29, h: 29, w: 4.0, lean: 10, cycles: 3, phase: 0.76, seed: 4.8 },
-      { x: 36, h: 25, w: 3.3, lean: 8, cycles: 4, phase: 0.33, seed: 5.2 },
-      { x: 43, h: 18, w: 3.4, lean: 9, cycles: 3, phase: 0.6, seed: 1.7 },
-      { x: 52, h: 13, w: 2.5, lean: 7, cycles: 4, phase: 0.1, seed: 3.5 },
-      { x: 60, h: 10, w: 2.1, lean: 6, cycles: 3, phase: 0.85, seed: 6.4 },
-      { x: 68, h: 7.2, w: 1.7, lean: 4, cycles: 4, phase: 0.42, seed: 7.3 },
-      { x: 76, h: 5.2, w: 1.1, lean: 3, cycles: 3, phase: 0.17, seed: 8.6 },
+      { x: 16, h: 20, w: 3.5, lean: -1.8, cycles: 2, seed: 2.1, heat: 0.75 },
+      { x: 22, h: 34, w: 4.7, lean: 3.4, cycles: 1, seed: 0.9, heat: 1 },
+      { x: 29, h: 27, w: 3.9, lean: 4.2, cycles: 2, seed: 4.8, heat: 0.93 },
+      { x: 36, h: 18, w: 3.7, lean: 3.1, cycles: 3, seed: 5.2, heat: 0.73 },
+      { x: 47, h: 15, w: 2.9, lean: 4.1, cycles: 2, seed: 1.7, heat: 0.57 },
+      { x: 55, h: 8, w: 2.5, lean: 2.1, cycles: 3, seed: 3.5, heat: 0.47 },
+      { x: 65, h: 10, w: 1.9, lean: 2.8, cycles: 2, seed: 6.4, heat: 0.39 },
+      { x: 77, h: 5.7, w: 1.4, lean: 1.5, cycles: 3, seed: 8.6, heat: 0.28 },
     ];
 
-    function ribbon(ctx, tongue, time, height, widthScale, rise, offset = 0) {
-      const { x, w, lean, cycles, seed } = tongue;
-      const y = 37.4;
-      const h = height * rise;
-      const left = [];
-      const right = [];
-      for (let j = 0; j <= 16; j++) {
-        const u = j / 16;
-        const wave =
-          Math.sin(tau * time * cycles - 8 * u + seed) * (1.1 + 2.4 * u) +
-          Math.sin(tau * time * (cycles + 1) - 14 * u + seed * 2) * 0.95;
-        const center = x + lean * u ** 1.45 + wave * u + offset * u;
-        const flutter = 0.88 + 0.18 * Math.sin(tau * time * cycles - 9 * u + seed);
-        const radius = w * widthScale * (1 - u) ** 0.85 * flutter;
-        left.push([center - radius, y - h * u]);
-        right.push([center + radius, y - h * u]);
-      }
-      smoothPolygon(ctx, [...left, ...right.reverse()]);
-    }
-
-    function hotGradient(ctx, h, stops) {
-      const gradient = ctx.createLinearGradient(0, 37.4, 0, 37.4 - h);
-      stops.forEach(([where, color]) => gradient.addColorStop(where, color));
-      return gradient;
-    }
-
-    const flame = createAtlas(100, 38, (ctx, t) => {
-      // Paint the trailing, cooler tongues before the white-hot head.
-      for (const tongue of [...tongues].reverse()) {
-        const life = fract(t * tongue.cycles + tongue.phase);
-        const energy = Math.sin(Math.PI * life) ** 0.78;
-        const height = tongue.h * mix(0.2, 1, energy);
-        const heat = clamp(1 - (tongue.x - 20) / 75, 0.24);
-        const fade = energy ** 0.65 * mix(0.5, 1, heat);
-        if (fade < 0.02) continue;
+    const flame = createAtlas(
+      100,
+      38,
+      (ctx, t) => {
+        // A small radiating volume sampled at each pixel. The changing
+        // temperature and opacity flow upward; the flame's roots do not sway
+        // sideways. Broad low frequencies preserve the silhouette while tips
+        // break up independently in softer, irregular pulses.
+        const frame = ctx.createImageData(100 * density, 38 * density);
+        const phase = t * tau;
+        const shapes = tongues.map((tongue) => {
+          const { cycles, seed, h, heat } = tongue;
+          const breath = Math.sin(phase * cycles + seed);
+          const secondary = Math.sin(phase * (cycles + 1) + seed * 2.8);
+          return {
+            ...tongue,
+            height: h * (0.87 + 0.15 * breath + 0.09 * secondary),
+            strength:
+              heat > 0.7
+                ? 0.86 + 0.12 * breath + 0.07 * secondary
+                : 0.58 + 0.28 * breath + 0.13 * secondary,
+          };
+        });
+        for (let py = 0; py < frame.height; py++) {
+          const y = 37.5 - (py + 0.5) / density;
+          const active = [];
+          for (const shape of shapes) {
+            const u = Math.max(0, y) / shape.height;
+            if (u >= 1 || y < -0.5) continue;
+            const { seed, cycles, lean, w, strength, heat, x } = shape;
+            // Small disturbances rise through the flame, becoming looser at the
+            // tip. Lower flame stays almost still, avoiding a flag-like motion.
+            const rising = Math.sin(phase * cycles - u * 7.5 + seed);
+            const flutter = Math.sin(phase * (cycles + 1) - u * 11 + seed * 3);
+            const turbulence = (rising * 1.65 + flutter * 0.65) * u ** 1.5;
+            const center = x + lean * u ** 1.45 + turbulence;
+            const width =
+              w *
+              (0.79 + 0.43 * Math.sin(u * Math.PI)) *
+              (1 - u) ** 0.69 *
+              (1 + 0.2 * rising * u + 0.08 * flutter * u);
+            const tail = 1 - smooth(0.48, 1, u);
+            const pulse = 1 - 0.21 * smooth(0.26, 0.95, u) * (0.5 + 0.5 * flutter);
+            const opacity = strength * tail * pulse * (0.74 + 0.26 * Math.sin(u * Math.PI));
+            const temperature = heat * (1.02 - 0.62 * smooth(0.28, 0.96, u));
+            active.push({ center, width: Math.max(width, 0.15), opacity, temperature, u });
+          }
+          for (let px = 0; px < frame.width; px++) {
+            const x = (px + 0.5) / density;
+            let volume = 0,
+              hot = 0,
+              haze = 0;
+            for (const shape of active) {
+              const d = Math.abs(x - shape.center) / shape.width;
+              if (d > 4.8) continue;
+              const body = Math.exp(-(d ** 3.4)) * shape.opacity;
+              volume += body;
+              hot += body * shape.temperature * Math.exp(-d * d * 0.3);
+              haze += Math.exp(-d * d * 0.48) * shape.opacity * 0.1;
+            }
+            // Soft emissive outer gas with no opaque outlines or hard tip.
+            const intensity = clamp(hot * 1.3);
+            const alpha = clamp(1 - Math.exp(-volume * 2.6 - haze * 0.55));
+            const color = clamp(intensity ** 0.64);
+            const offset = (py * frame.width + px) * 4;
+            frame.data[offset] = 255;
+            frame.data[offset + 1] = 49 + 199 * color;
+            frame.data[offset + 2] = 5 + 185 * color ** 3.2;
+            frame.data[offset + 3] = Math.round(255 * alpha);
+          }
+        }
+        // putImageData ignores the current canvas transform; use a tiny surface
+        // and drawImage so each frame stays within its atlas cell.
+        const surface = document.createElement('canvas');
+        surface.width = frame.width;
+        surface.height = frame.height;
+        surface.getContext('2d').putImageData(frame, 0, 0);
+        ctx.drawImage(surface, 0, 0, 100, 38);
+        // The molten root softens the join with the CSS progress bar.
         ctx.save();
-        ctx.globalAlpha = fade;
-        ctx.shadowColor = 'rgba(255,87,6,.57)';
-        ctx.shadowBlur = 4.2 * density;
-        ribbon(ctx, tongue, t, height, 1.38, 1);
-        ctx.fillStyle = hotGradient(ctx, height, [
-          [0, '#fff1a4'],
-          [0.18, '#ff9d28'],
-          [0.51, '#ff5f0eb5'],
-          [0.79, '#d93a1175'],
-          [1, '#a3291200'],
-        ]);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ribbon(ctx, tongue, t, height, 0.72, 0.93, -0.4);
-        ctx.fillStyle = hotGradient(ctx, height * 0.93, [
-          [0, '#fff8c7'],
-          [0.23, '#ffd150'],
-          [0.48, '#ff9a1ee6'],
-          [0.76, '#ff641c5e'],
-          [1, '#fd561500'],
-        ]);
-        ctx.fill();
-        ribbon(ctx, tongue, t, height, 0.28, 0.67, -0.7);
-        ctx.fillStyle = hotGradient(ctx, height * 0.67, [
-          [0, '#ffffe9'],
-          [0.32, '#fff0a3'],
-          [0.69, '#ffd0449a'],
-          [1, '#ff922500'],
-        ]);
-        ctx.fill();
+        ctx.translate(21, 37);
+        ctx.scale(18, 2.1);
+        const core = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        core.addColorStop(0, '#fffbd9');
+        core.addColorStop(0.35, '#ffd765cc');
+        core.addColorStop(0.7, '#ff8d2866');
+        core.addColorStop(1, '#ff6b0c00');
+        ctx.fillStyle = core;
+        ctx.fillRect(-1, -1, 2, 2);
         ctx.restore();
-      }
-      // The base glows continuously and mixes the individual burning roots.
-      ctx.save();
-      ctx.translate(21, 37);
-      ctx.scale(18, 2.3);
-      const core = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      core.addColorStop(0, '#fffbd9');
-      core.addColorStop(0.35, '#ffd765cc');
-      core.addColorStop(0.7, '#ff8d2866');
-      core.addColorStop(1, '#ff6b0c00');
-      ctx.fillStyle = core;
-      ctx.fillRect(-1, -1, 2, 2);
-      ctx.restore();
-    });
+      },
+      96,
+    );
 
     const smoke = createAtlas(204, 29, (ctx, t, height) => {
       // Rising puffs continuously advect toward the spent part of the fuse,
@@ -174,10 +178,17 @@ try {
     return { flame, smoke };
   });
   for (const [name, data] of Object.entries(atlases)) {
-    const path = new URL(`../../dist/assets/fuse-${name}-flow.webp`, import.meta.url);
+    const path = new URL(
+      `../../dist/assets/fuse-${name}-flow${name === 'flame' ? '-v2' : ''}.webp`,
+      import.meta.url,
+    );
     const buffer = Buffer.from(data, 'base64');
     await writeFile(path, buffer);
-    console.log(name, buffer.length, 'bytes; 64 unique frames');
+    console.log(
+      name,
+      buffer.length,
+      name === 'flame' ? 'bytes; 96 unique frames' : 'bytes; 64 unique frames',
+    );
   }
 } finally {
   await browser.close();

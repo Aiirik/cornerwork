@@ -1,4 +1,4 @@
-const CACHE = 'cornerwork-v334';
+const CACHE = 'cornerwork-v335';
 const CORE = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const CORE = [
   './assets/flames.svg',
   './assets/fuse-flame.svg',
   './assets/fuse-wake.svg',
-  './assets/fuse-flame-flow.webp',
+  './assets/fuse-flame-flow-v2.webp',
   './assets/fuse-smoke-flow.webp',
   './assets/gym.webp',
   './assets/sounds/clapper.wav',
