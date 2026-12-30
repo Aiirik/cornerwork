@@ -945,3 +945,79 @@ test('straight-punch and uppercut close-ups place the thumb on the anatomical si
     await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
   }
 });
+
+test('3D technique rig keeps joints connected and anatomically handed through every move', async ({
+  page,
+}) => {
+  const result = await page.evaluate(() => {
+    const rig = window.CornerworkTechniqueAthlete;
+    const moves = [
+      'stance',
+      'jab',
+      'cross',
+      'lead-hook',
+      'rear-hook',
+      'lead-uppercut',
+      'rear-uppercut',
+      'feint',
+      'body-jab',
+      'body-cross',
+      'body-lead-hook',
+      'body-rear-hook',
+      'slip',
+      'roll',
+      'pull',
+      'lead-kick',
+      'rear-kick',
+      'lead-knee',
+      'rear-knee',
+      'lead-elbow',
+      'rear-elbow',
+    ];
+    const issues = [];
+    const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+    const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+    for (const move of moves) {
+      for (let frame = 0; frame <= 8; frame++) {
+        const p = rig.pose(move, frame / 4);
+        for (const j of Object.values(p.joints)) {
+          const lengths = [
+            [j.shoulder, j.elbow, 0.292],
+            [j.elbow, j.wrist, 0.264],
+            [j.hip, j.knee, 0.416],
+            [j.knee, j.ankle, 0.414],
+          ];
+          if (lengths.some(([a, b, length]) => Math.abs(distance(a, b) - length) > 0.00001))
+            issues.push(move + ': bone length');
+          for (const axis of [j.long, j.palm, j.thumb])
+            if (Math.abs(Math.hypot(...axis) - 1) > 0.00001) issues.push(move + ': frame length');
+          if (Math.abs(dot(j.thumb, j.long)) > 0.00001 || Math.abs(dot(j.thumb, j.palm)) > 0.00001)
+            issues.push(move + ': hand frame');
+        }
+      }
+      const p = rig.pose(move, 1);
+      const s = /rear|cross/.test(move) ? 'R' : 'L';
+      const j = p.joints[s];
+      if (/jab|cross/.test(move) && j.thumb[2] * j.s > -0.85)
+        issues.push(move + ': thumb not medial');
+      if (/hook/.test(move) && j.thumb[1] < 0.85) issues.push(move + ': thumb not up');
+      if (/uppercut/.test(move) && j.palm[0] > -0.8) issues.push(move + ': palm not facing boxer');
+    }
+    const guard = rig.pose('stance', 0);
+    if (guard.joints.R.elbow[2] >= 0 || guard.joints.R.wrist[2] >= 0)
+      issues.push('rear guard depth');
+    if (!(guard.joints.L.shoulder[0] > guard.joints.R.shoulder[0])) issues.push('bladed shoulders');
+    if (!(guard.joints.L.thumb[0] < -0.8 && guard.joints.R.thumb[0] < -0.8))
+      issues.push('guard thumb position');
+    return issues;
+  });
+  expect(result).toEqual([]);
+  await page.locator('#preferences').click();
+  await page.getByRole('button', { name: 'Open Technique Catalogue' }).click();
+  const catalogue = page.locator('#techniqueDialog');
+  await catalogue.locator('[data-technique="stance"]').click();
+  await expect(catalogue.locator('#techniqueCanvas')).toHaveAttribute(
+    'data-renderer',
+    /webgl|canvas/,
+  );
+});

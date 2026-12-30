@@ -2206,14 +2206,6 @@
     muted: '#92979d',
     motion: '#f3b981',
   };
-  const boxingGlovePalette = {
-    L: { light: '#faaba1', main: '#d8524d', mid: '#b13636', shade: '#60252a', seam: '#571e24' },
-    R: { light: '#b4d8ee', main: '#6498be', mid: '#416b8b', shade: '#283f54', seam: '#203749' },
-  };
-  const athleteSkin = {
-    near: { light: '#e7d4be', main: '#c6ab90', shade: '#85715e', deep: '#524b43' },
-    far: { light: '#c3b2a0', main: '#9c8876', shade: '#6b5a4c', deep: '#4a423b' },
-  };
   const techniqueGrip = (move) => {
     if (/hook/.test(move))
       return {
@@ -2324,278 +2316,16 @@
   }
   const artMix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const artAngle = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
-  // Thumb is independent of the main glove shell. A near thumb is drawn over the
-  // palm/side, a far thumb is occluded by the knuckle shell, and an edge-on thumb
-  // has almost no projected width. Never just mirror the complete glove to fake roll.
-  function drawBoxingGlove(c, x, y, angle, side, orientation, size = 1) {
-    const { face = 'back', thumbSide = 1, exposure = 1, near = true } = orientation;
-    const { light, main, mid, shade, seam } = boxingGlovePalette[side];
-    const edge = '#151316';
-    c.save();
-    c.translate(x, y);
-    c.rotate(angle);
-    c.scale(size, size);
-    c.lineJoin = 'round';
-    c.lineCap = 'round';
-    const leather = artGradient(c, -4, -15, 7, 15, [
-      [0, light],
-      [0.22, main],
-      [0.65, mid],
-      [1, shade],
-    ]);
-    const thumb = () => {
-      if (exposure < 0.05) return;
-      c.save();
-      c.scale(1, thumbSide);
-      // Flush attached thumb resting alongside the curled finger compartment.
-      const inset = (1 - exposure) * 10;
-      c.translate(0, -inset);
-      c.beginPath();
-      c.moveTo(-8, 6);
-      c.bezierCurveTo(-9, 10, -5, 15, 0, 16.5);
-      c.bezierCurveTo(4, 18, 10, 16.5, 12, 13);
-      c.bezierCurveTo(13, 10, 10, 7, 6, 7.5);
-      c.quadraticCurveTo(-1, 9, -8, 6);
-      c.closePath();
-      artFill(
-        c,
-        artGradient(c, -5, 7, 10, 18, [
-          [0, mid],
-          [0.4, main],
-          [1, shade],
-        ]),
-        edge,
-        0.85,
-      );
-      if (near) {
-        c.beginPath();
-        c.moveTo(-5, 9);
-        c.quadraticCurveTo(1, 14, 8, 12);
-        c.strokeStyle = seam;
-        c.lineWidth = 0.8;
-        c.stroke();
-      }
-      c.restore();
-    };
-    if (!near) thumb();
-    // Padded fist with a rounded knuckle roll, curved wrist break and tapered cuff.
-    c.beginPath();
-    c.moveTo(-12, -7);
-    c.bezierCurveTo(-10, -12, -2, -15, 6, -14.5);
-    c.bezierCurveTo(15, -14.5, 20, -11, 20.5, -3);
-    c.bezierCurveTo(21.5, 5, 18.5, 11, 12, 13.5);
-    c.bezierCurveTo(5, 15, -3, 12.5, -8, 9);
-    c.quadraticCurveTo(-12, 7.5, -12, 4);
-    c.closePath();
-    artFill(c, leather, edge, 1.2);
-    // Compact wrist strap, overlapping the glove shell.
-    artRoundRect(c, -20, -7.6, 12, 15.2, 2.2);
-    artFill(
-      c,
-      artGradient(c, -20, -8, -8, 8, [
-        [0, main],
-        [0.5, shade],
-        [1, mid],
-      ]),
-      edge,
-      1,
-    );
-    artRoundRect(c, -18.4, -5.3, 8, 10.6, 1.25);
-    artFill(c, '#262429', '#100f11', 0.6);
-    artLine(
-      c,
-      [
-        [-10, -6.8],
-        [-10, 6.8],
-      ],
-      '#e1c5be88',
-      0.65,
-    );
-    artLine(
-      c,
-      [
-        [-17.2, -2],
-        [-13, -2],
-      ],
-      '#c5b8b6a0',
-      0.65,
-    );
-    if (face === 'palm') {
-      c.beginPath();
-      c.moveTo(-7.5, -5.2);
-      c.quadraticCurveTo(1, -9, 10.5, -5.8);
-      c.quadraticCurveTo(14, -2, 10, 3.5);
-      c.quadraticCurveTo(5, 8.6, -5, 6.2);
-      c.quadraticCurveTo(-9, 3.4, -7.5, -5.2);
-      c.closePath();
-      artFill(
-        c,
-        artGradient(c, -5, -6, 10, 8, [
-          [0, shade],
-          [0.65, '#26272c'],
-          [1, seam],
-        ]),
-        seam,
-        0.7,
-      );
-      artLine(
-        c,
-        [
-          [-4, 1],
-          [0, 1],
-          [4, 1],
-        ],
-        '#e5d8cf88',
-        0.9,
-        [0.6, 3],
-      );
-      c.beginPath();
-      c.moveTo(9, -5.5);
-      c.quadraticCurveTo(13.5, 0, 9.2, 5.8);
-      c.strokeStyle = '#f5dfd588';
-      c.lineWidth = 0.85;
-      c.stroke();
-    } else {
-      // Soft highlight on the outer pad and a discreet stitched seam.
-      c.beginPath();
-      c.moveTo(-5, -9);
-      c.bezierCurveTo(2, -12.4, 14, -10.6, 16.2, -4.7);
-      c.strokeStyle = light;
-      c.lineWidth = 1.15;
-      c.globalAlpha = 0.65;
-      c.stroke();
-      c.globalAlpha = 1;
-      c.beginPath();
-      c.moveTo(-6, -7);
-      c.quadraticCurveTo(-1, 0, -4, 8);
-      c.strokeStyle = seam;
-      c.lineWidth = 0.7;
-      c.stroke();
-    }
-    if (near) thumb();
-    c.beginPath();
-    c.moveTo(16.2, -6);
-    c.quadraticCurveTo(19, 0, 15.2, 7);
-    c.strokeStyle = '#faf0e440';
-    c.lineWidth = 0.7;
-    c.stroke();
-    c.restore();
-  }
-  // Orthodoxy here is a canonical left-lead model; southpaw reflects its
-  // complete pose, including the medial thumb geometry. Side is anatomical
-  // rather than the left/right location of the glove on a particular frame.
-  function techniqueHandOrientation(move, side, p, progress, front) {
-    const hand = p['hand' + side],
-      elbow = p['elbow' + side];
-    const angle = artAngle(elbow, hand);
-    const towardHead = [p.head[0] - hand[0], p.head[1] - hand[1]];
-    const inward = -Math.sin(angle) * towardHead[0] + Math.cos(angle) * towardHead[1];
-    // Guard palms face toward the face. Foreshorten thumbs hidden by the pads,
-    // particularly the far glove: a side camera must not invent an outer thumb.
-    const guard = {
-      face: 'back',
-      thumbSide: front
-        ? (side === 'L' ? 1 : -1) * (Math.sin(angle) <= 0 ? 1 : -1)
-        : inward >= 0
-          ? 1
-          : -1,
-      exposure: front ? 0.68 : side === 'L' ? 0.18 : 0.42,
-      near: !front && side === 'R',
-    };
-    const punchSide = /rear|cross/.test(move) ? 'R' : 'L';
-    const grip = techniqueGrip(move);
-    const amount = Math.max(0, 1 - Math.abs(progress - 1));
-    if (side !== punchSide || !grip || amount < 0.49 || grip.type === 'guard') return guard;
-    if (grip.type === 'hook') {
-      // Compact hook: thumb physically up in the picture, palm faces boxer.
-      return {
-        face: 'back',
-        thumbSide: Math.cos(angle) >= 0 ? -1 : 1,
-        exposure: 0.88,
-        near: false,
-      };
-    }
-    if (grip.type === 'straight') {
-      // Palm-down straight: thumb is MEDIAL, perpendicular to this side camera.
-      // The near (left) glove hides its thumb; the far (right) glove shows only
-      // a tucked, foreshortened medial thumb on its visible side, not underneath.
-      return {
-        face: 'back',
-        thumbSide: inward >= 0 ? 1 : -1,
-        exposure: side === 'L' ? 0 : 0.32,
-        near: side === 'R',
-      };
-    }
-    // Uppercut is viewed from the side, not through the palm. The palm-on
-    // close-up below is the unambiguous reference for its actual roll.
-    return { face: 'back', thumbSide: inward >= 0 ? 1 : -1, exposure: 0.35, near: side === 'R' };
-  }
-
   function drawGripCloseup(canvas, move, stance) {
     const c = canvas.getContext('2d');
     if (!c) return;
     const grip = techniqueGrip(move);
     if (!grip) return;
-    const W = 320,
-      H = 256;
-    c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-    artBackdrop(c, W, H, true);
+    c.setTransform(canvas.width / 320, 0, 0, canvas.height / 256, 0, 0);
+    artBackdrop(c, 320, 256, true);
     const side = /rear|cross/.test(move) ? 'R' : 'L';
-    const upper = grip.type === 'uppercut',
-      hook = grip.type === 'hook',
-      guard = grip.type === 'guard';
-    const straight = grip.type === 'straight';
-    // Straight: top-down view of the back of the fist with fingers pointing
-    // away; left thumb is on the right (medial), right thumb on the left.
-    // Uppercut/guard: boxer's palm-on view, left thumb on left, right on right.
-    // Hook: palm-on view of a horizontal closed fist, thumb above the fist.
-    const mirror = (stance === 'southpaw') !== (hook && side === 'R');
-    const x = hook ? 165 : 160,
-      y = hook ? 128 : 124,
-      scale = hook ? 3.2 : 3.15;
-    const angle = hook ? 0 : -Math.PI / 2;
-    const thumbSide = hook ? -1 : straight ? (side === 'L' ? 1 : -1) : side === 'L' ? -1 : 1;
-    const orientation = { face: straight ? 'back' : 'palm', thumbSide, exposure: 1, near: true };
-    const point = (px, py) => {
-      const a = px * scale,
-        b = py * scale;
-      const xx = x + a * Math.cos(angle) - b * Math.sin(angle);
-      return [mirror ? W - xx : xx, y + a * Math.sin(angle) + b * Math.cos(angle)];
-    };
-    c.save();
-    if (mirror) {
-      c.translate(W, 0);
-      c.scale(-1, 1);
-    }
-    c.translate(x, y);
-    c.rotate(angle);
-    // A shaded forearm aligned to the glove's cuff makes the wrist break clear.
-    c.beginPath();
-    c.moveTo(-97, -20);
-    c.quadraticCurveTo(-65, -20, -51, -16);
-    c.lineTo(-37, -14);
-    c.lineTo(-37, 14);
-    c.lineTo(-60, 18);
-    c.quadraticCurveTo(-84, 22, -97, 18);
-    c.closePath();
-    artFill(
-      c,
-      artGradient(c, -75, -22, -67, 22, [
-        [0, '#e3ccb4'],
-        [0.55, '#b3987b'],
-        [1, '#70594a'],
-      ]),
-      '#161416',
-      1.4,
-    );
-    c.restore();
-    c.save();
-    if (mirror) {
-      c.translate(W, 0);
-      c.scale(-1, 1);
-    }
-    drawBoxingGlove(c, x, y, angle, side, orientation, scale);
-    c.restore();
+    const g = window.CornerworkTechniqueAthlete.drawGrip(c, grip.type, side, stance);
+    canvas.dataset.renderer = g.mode;
     function label(text, target, tx, ty, align = 'left') {
       const [px, py] = target;
       c.font = '700 11.5px system-ui, sans-serif';
@@ -2617,673 +2347,22 @@
       c.fillStyle = '#f0edeb';
       c.fillText(text, tx, ty);
     }
-    const onRight = (text, target, ty) =>
-      label(text, target, mirror ? 13 : 307, ty, mirror ? 'left' : 'right');
-    const onLeft = (text, target, ty) =>
-      label(text, target, mirror ? 307 : 13, ty, mirror ? 'right' : 'left');
-    const thumb = point(4, 16 * thumbSide);
-    if (hook) {
-      onLeft('Thumb up', thumb, 53);
-      onRight('Knuckle pad', point(19, -2), 76);
-      onLeft('Wrist aligned', point(-19, 0), 213);
-      onRight('Palm side', point(3, 0), 181);
+    const place = (text, target, y, left) =>
+      label(text, target, left ? 13 : 307, y, left ? 'left' : 'right');
+    if (g.hook) {
+      const left = g.hand === 1;
+      place('Thumb up', g.thumb, 53, left);
+      place('Knuckle pad', g.knuckle, 84, !left);
+      place('Wrist aligned', g.wrist, 213, left);
+      place('Palm side', g.palm, 187, !left);
     } else {
-      const thumbLeft = thumb[0] < W / 2;
-      label(
-        straight ? 'Inner thumb' : 'Thumb',
-        thumb,
-        thumbLeft ? 13 : 307,
-        111,
-        thumbLeft ? 'left' : 'right',
-      );
-      onRight('Knuckle pad', point(19, 0), 55);
-      onLeft('Wrist aligned', point(-19, 0), 207);
-      if (upper || guard)
-        label('Palm side', point(3, 0), thumbLeft ? 307 : 13, 156, thumbLeft ? 'right' : 'left');
-      else
-        label(
-          'Back of glove',
-          point(5, 0),
-          thumbLeft ? 307 : 13,
-          156,
-          thumbLeft ? 'right' : 'left',
-        );
+      const left = g.thumb[0] < 160;
+      place(grip.type === 'straight' ? 'Inner thumb' : 'Thumb', g.thumb, 117, left);
+      place('Knuckle pad', g.knuckle, 55, !left);
+      place('Wrist aligned', g.wrist, 216, !left);
+      place(grip.type === 'straight' ? 'Back of glove' : 'Palm side', g.palm, 164, !left);
     }
   }
-  // Tapered, shaded anatomy rather than stick limbs. Each polar segment follows
-  // the same joint coordinates through all three phases of every demonstration.
-  function athleteSegment(c, a, b, start, end, palette, bulge = 0) {
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (length < 1) return;
-    c.save();
-    c.translate(...a);
-    c.rotate(artAngle(a, b));
-    c.beginPath();
-    c.moveTo(-start * 0.35, -start * 0.75);
-    c.quadraticCurveTo(start * 0.25, -start, length * 0.3, -start - bulge);
-    c.quadraticCurveTo(length * 0.74, -end - bulge * 0.35, length + end * 0.15, -end * 0.82);
-    c.quadraticCurveTo(length + end * 0.45, 0, length + end * 0.15, end * 0.82);
-    c.quadraticCurveTo(length * 0.62, end + bulge * 0.45, length * 0.24, start + bulge * 0.45);
-    c.quadraticCurveTo(-start * 0.22, start, -start * 0.35, start * 0.6);
-    c.quadraticCurveTo(-start * 0.55, 0, -start * 0.35, -start * 0.75);
-    c.closePath();
-    artFill(
-      c,
-      artGradient(c, length * 0.2, -start - bulge, length * 0.5, start + bulge, [
-        [0, palette.light],
-        [0.29, palette.main],
-        [0.73, palette.shade],
-        [1, palette.deep],
-      ]),
-      '#201d1d',
-      0.8,
-    );
-    c.restore();
-  }
-
-  function athleteShorts(c, hip, knee, side, front) {
-    const a = artMix(hip, knee, 0.04),
-      b = artMix(hip, knee, 0.6);
-    const color = side === 'L' ? techniqueColors.lead : techniqueColors.rear;
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    c.save();
-    c.translate(...a);
-    c.rotate(artAngle(a, b));
-    c.beginPath();
-    c.moveTo(-4, -12.1);
-    c.quadraticCurveTo(length * 0.38, -12.5, length + 1.5, -9.6);
-    c.lineTo(length + 2, 9);
-    c.quadraticCurveTo(length * 0.28, 12.6, -5, 10.7);
-    c.closePath();
-    artFill(
-      c,
-      artGradient(c, 0, -13, length * 0.7, 12, [
-        [0, '#48494d'],
-        [0.4, '#303136'],
-        [1, '#18191c'],
-      ]),
-      '#111114',
-      0.95,
-    );
-    const sign = front && side === 'R' ? 1 : -1;
-    artLine(
-      c,
-      [
-        [2, sign * 10],
-        [length * 0.55, sign * 10.2],
-        [length - 0.3, sign * 8.4],
-      ],
-      color,
-      1.4,
-    );
-    artLine(
-      c,
-      [
-        [length - 1, -8.9],
-        [length - 1, 8.4],
-      ],
-      '#9f9fa33b',
-      0.95,
-    );
-    c.restore();
-  }
-  function athleteBoot(c, ankle, side, front, raised, knee, bare = false, turn = 0) {
-    const color = side === 'L' ? techniqueColors.lead : techniqueColors.rear;
-    const angle = raised
-      ? artAngle(knee, ankle) - Math.PI / 2
-      : front
-        ? side === 'L'
-          ? -0.12
-          : 0.1
-        : turn;
-    c.save();
-    c.translate(...ankle);
-    c.rotate(angle);
-    if (bare) {
-      // Kickboxing/knees use bare feet; the ankle and toes follow the shin.
-      c.beginPath();
-      c.moveTo(-5.5, -8);
-      c.quadraticCurveTo(-6, 0, -6, 5);
-      c.quadraticCurveTo(0, 7.5, 13, 5.1);
-      c.quadraticCurveTo(18, 4, 17, 1);
-      c.quadraticCurveTo(15, -1, 6, -2);
-      c.lineTo(4.5, -8);
-      c.closePath();
-      artFill(c, '#bda38b', '#352e29', 0.9);
-      artLine(
-        c,
-        [
-          [10, 1.5],
-          [14, 1.5],
-        ],
-        '#785f4a',
-        0.7,
-      );
-      c.restore();
-      return;
-    }
-    // High-top boxing shoe with contoured heel, toe box, tongue, laces and sole.
-    c.beginPath();
-    c.moveTo(-6.8, -12);
-    c.lineTo(4.7, -12.4);
-    c.quadraticCurveTo(6.2, -8, 7.5, -3.2);
-    c.quadraticCurveTo(10.2, -0.8, 15, -0.1);
-    c.quadraticCurveTo(19, 1.1, 18, 4.5);
-    c.quadraticCurveTo(16.5, 6.4, 10, 6.2);
-    c.lineTo(-7, 6);
-    c.quadraticCurveTo(-9, 3.5, -8, -1.8);
-    c.closePath();
-    artFill(
-      c,
-      artGradient(c, -8, -10, 10, 6, [
-        [0, '#58595d'],
-        [0.4, '#303136'],
-        [1, '#19191b'],
-      ]),
-      '#101012',
-      1,
-    );
-    artLine(
-      c,
-      [
-        [-7.8, 5.5],
-        [12.5, 5.7],
-        [17, 4.3],
-      ],
-      '#b6b5b5',
-      1.45,
-    );
-    artLine(
-      c,
-      [
-        [-3.5, -8.5],
-        [3.3, -8.9],
-      ],
-      color,
-      1.6,
-    );
-    artLine(
-      c,
-      [
-        [0.5, -5.2],
-        [6.2, -4.7],
-        [2, -2.8],
-        [7.5, -2.2],
-      ],
-      '#d3c9bd88',
-      0.85,
-    );
-    artLine(
-      c,
-      [
-        [9.2, 1.1],
-        [14.6, 1.8],
-      ],
-      '#c4c4c42f',
-      0.8,
-    );
-    c.restore();
-  }
-  function athleteTorso(c, p, front) {
-    const shoulder = artMix(p.shoulderL, p.shoulderR, 0.5);
-    const hip = artMix(p.hipL, p.hipR, 0.5);
-    const h = Math.hypot(hip[0] - shoulder[0], hip[1] - shoulder[1]);
-    const w = front ? 25 : 19.5;
-    c.save();
-    c.translate(...shoulder);
-    c.rotate(artAngle(shoulder, hip) - Math.PI / 2);
-    // The jersey wraps around the shoulders and tapers at the waist, with
-    // negative-space armholes and quiet contrast stitching.
-    c.beginPath();
-    c.moveTo(-w * 0.9, -1.5);
-    c.quadraticCurveTo(-w * 0.52, -8, -9, -5.5);
-    c.quadraticCurveTo(-2, 3.5, 8, -4.8);
-    c.quadraticCurveTo(w * 0.55, -7.8, w * 0.93, -0.3);
-    c.quadraticCurveTo(w * 0.67, 12, w * 0.79, 20);
-    c.quadraticCurveTo(w * 0.71, h * 0.64, w * 0.63, h * 0.84);
-    c.quadraticCurveTo(w * 0.73, h * 0.93, w * 0.68, h + 1);
-    c.quadraticCurveTo(0, h + 5, -w * 0.67, h + 1);
-    c.quadraticCurveTo(-w * 0.74, h * 0.91, -w * 0.6, h * 0.65);
-    c.quadraticCurveTo(-w * 0.74, 20, -w * 0.9, -1.5);
-    c.closePath();
-    artFill(
-      c,
-      artGradient(c, -w, 0, w, h * 0.45, [
-        [0, '#535358'],
-        [0.25, '#37383c'],
-        [0.72, '#252529'],
-        [1, '#151518'],
-      ]),
-      '#18171a',
-      1.15,
-    );
-    c.beginPath();
-    c.moveTo(-8.8, -5.3);
-    c.quadraticCurveTo(-1, 4.7, 8.6, -4.8);
-    c.strokeStyle = '#bd655e';
-    c.lineWidth = 1.6;
-    c.stroke();
-    c.beginPath();
-    c.moveTo(-w * 0.79, 2.5);
-    c.quadraticCurveTo(-w * 0.68, 12, -w * 0.7, 20);
-    c.strokeStyle = '#9c9da257';
-    c.lineWidth = 1.05;
-    c.stroke();
-    c.beginPath();
-    c.moveTo(w * 0.72, 3);
-    c.quadraticCurveTo(w * 0.58, 12, w * 0.64, 21);
-    c.strokeStyle = '#92929745';
-    c.lineWidth = 1.1;
-    c.stroke();
-    artLine(
-      c,
-      [
-        [-w * 0.48, h * 0.31],
-        [-w * 0.4, h * 0.72],
-      ],
-      '#c9c9c51d',
-      0.9,
-    );
-    artLine(
-      c,
-      [
-        [w * 0.43, h * 0.36],
-        [w * 0.4, h * 0.79],
-      ],
-      '#0e0e114f',
-      1.2,
-    );
-    // Athletic waistband and subtle hem.
-    c.beginPath();
-    c.moveTo(-w * 0.69, h - 2.5);
-    c.quadraticCurveTo(0, h + 1, w * 0.69, h - 2.5);
-    c.lineTo(w * 0.68, h + 5);
-    c.quadraticCurveTo(0, h + 9, -w * 0.68, h + 5);
-    c.closePath();
-    artFill(c, '#222226', '#151517', 0.7);
-    artLine(
-      c,
-      [
-        [-w * 0.58, h + 1],
-        [0, h + 3],
-        [w * 0.58, h + 1],
-      ],
-      '#a44a4a',
-      1.15,
-    );
-    c.restore();
-  }
-
-  function athleteHead(c, h, front, shoulders) {
-    const tilt = front ? Math.max(-0.16, Math.min(0.16, (h[0] - shoulders[0]) * 0.009)) : -0.035;
-    c.save();
-    c.translate(...h);
-    c.rotate(tilt);
-    const skin = artGradient(c, -15, -16, 15, 20, [
-      [0, '#f2deca'],
-      [0.38, '#d9bea3'],
-      [0.78, '#a48a71'],
-      [1, '#736255'],
-    ]);
-    if (front) {
-      for (const sign of [-1, 1]) {
-        artEllipse(c, sign * 13.6, 2.5, 3, 5, '#af9176', sign * 0.12, '#332c27', 0.65);
-      }
-      c.beginPath();
-      c.moveTo(-13, -10);
-      c.bezierCurveTo(-12.8, -19, -5, -22, 0, -22);
-      c.bezierCurveTo(10, -22, 14, -16, 14, -7);
-      c.bezierCurveTo(15.4, 3, 11.8, 12, 5, 17.6);
-      c.quadraticCurveTo(0, 20, -5.5, 17.5);
-      c.bezierCurveTo(-12, 12, -15.5, 4, -13, -10);
-      c.closePath();
-      artFill(c, skin, '#312c29', 0.85);
-      c.beginPath();
-      c.moveTo(-14, -7);
-      c.quadraticCurveTo(-19, -18, -5, -22.7);
-      c.quadraticCurveTo(7, -26, 13.8, -15);
-      c.quadraticCurveTo(16.3, -9, 12.3, -6);
-      c.lineTo(10, -12);
-      c.quadraticCurveTo(4, -11, -1, -15);
-      c.quadraticCurveTo(-8, -13, -12.5, -6);
-      c.closePath();
-      artFill(
-        c,
-        artGradient(c, -12, -23, 12, -8, [
-          [0, '#555052'],
-          [0.5, '#2e292b'],
-          [1, '#201c20'],
-        ]),
-        '#242124',
-        0.6,
-      );
-      artLine(
-        c,
-        [
-          [-9, -3],
-          [-4, -4],
-          [-1.5, -3],
-        ],
-        '#534237',
-        1.35,
-      );
-      artLine(
-        c,
-        [
-          [2, -3],
-          [5, -4],
-          [9, -3],
-        ],
-        '#534237',
-        1.35,
-      );
-      artEllipse(c, -5.6, -0.2, 2, 0.9, '#382b26');
-      artEllipse(c, 5.6, -0.2, 2, 0.9, '#382b26');
-      artLine(
-        c,
-        [
-          [0, 0],
-          [-1, 6],
-          [1.7, 6],
-        ],
-        '#98765e',
-        0.75,
-      );
-      artLine(
-        c,
-        [
-          [-3.5, 11],
-          [0, 10.5],
-          [3.5, 11],
-        ],
-        '#6e5145',
-        0.8,
-      );
-    } else {
-      c.beginPath();
-      c.moveTo(-14, -7);
-      c.bezierCurveTo(-14, -17, -7, -22, 1, -22);
-      c.bezierCurveTo(10, -22, 14, -15, 13.9, -7.5);
-      c.lineTo(16.5, -1.4);
-      c.quadraticCurveTo(18, 0.3, 15.5, 2.1);
-      c.lineTo(13.1, 3.3);
-      c.lineTo(13.3, 6.8);
-      c.quadraticCurveTo(13.8, 9, 11.8, 10.2);
-      c.quadraticCurveTo(11.4, 16, 5.2, 18.5);
-      c.quadraticCurveTo(-1, 20, -7, 14.7);
-      c.bezierCurveTo(-13, 10, -14.4, 2, -14, -7);
-      c.closePath();
-      artFill(c, skin, '#312c29', 0.85);
-      c.beginPath();
-      c.moveTo(-14.3, 2);
-      c.quadraticCurveTo(-18, -6, -14.8, -15);
-      c.quadraticCurveTo(-9, -24, 2, -23.8);
-      c.quadraticCurveTo(12, -23, 14.4, -14);
-      c.lineTo(11.2, -11.4);
-      c.quadraticCurveTo(3, -14, -2, -11);
-      c.quadraticCurveTo(-6, -8, -7, 3);
-      c.lineTo(-12, 6);
-      c.closePath();
-      artFill(
-        c,
-        artGradient(c, -14, -24, 10, -7, [
-          [0, '#5c5558'],
-          [0.52, '#2f292c'],
-          [1, '#211d20'],
-        ]),
-        '#232024',
-        0.6,
-      );
-      artEllipse(c, -6, 3, 3.6, 5.2, '#bc9c82', 0.13, '#8a6e5a', 0.7);
-      artLine(
-        c,
-        [
-          [-7.1, 1],
-          [-4.8, 2.6],
-          [-6.3, 4.2],
-        ],
-        '#876a55',
-        0.75,
-      );
-      artLine(
-        c,
-        [
-          [5.6, -5.3],
-          [11.3, -5.6],
-        ],
-        '#544339',
-        1.45,
-      );
-      artEllipse(c, 9.5, -2.8, 1.8, 0.85, '#322822');
-      artLine(
-        c,
-        [
-          [12, 7.1],
-          [14, 7.5],
-        ],
-        '#6b5146',
-        0.8,
-      );
-      artLine(
-        c,
-        [
-          [2, 15],
-          [6, 16.4],
-          [9, 14.8],
-        ],
-        '#8d715d',
-        0.9,
-      );
-    }
-    c.restore();
-  }
-
-  function drawAthlete(c, p, move, progress, front) {
-    const side = /rear|cross/.test(move) ? 'R' : 'L';
-    const amount = Math.max(0, 1 - Math.abs(progress - 1));
-    const active = amount > 0.35;
-    const bare = /kick|knee/.test(move);
-    const shoulders = artMix(p.shoulderL, p.shoulderR, 0.5);
-    const far = front ? (active && side === 'R' ? 'L' : 'R') : 'R';
-    const near = far === 'L' ? 'R' : 'L';
-    const shadow = c.createRadialGradient(141, 240, 4, 141, 240, 72);
-    shadow.addColorStop(0, '#00000086');
-    shadow.addColorStop(1, '#00000000');
-    artEllipse(c, 141, 240, 77, 9, shadow);
-    const leg = (s) => {
-      const skin = athleteSkin[s === far ? 'far' : 'near'];
-      const hip = p['hip' + s],
-        knee = p['knee' + s],
-        foot = p['foot' + s];
-      athleteSegment(c, hip, knee, 10.5, 7.5, skin, 1.2);
-      athleteSegment(c, knee, foot, 7, 4.6, skin, 1.4);
-      athleteShorts(c, hip, knee, s, front);
-      const raised = foot[1] < 217;
-      const turn = active && s === 'R' && /cross|rear-kick/.test(move) ? -0.22 : 0;
-      athleteBoot(c, foot, s, front, raised, knee, bare, turn);
-    };
-    const arm = (s) => {
-      const skin = athleteSkin[s === far ? 'far' : 'near'];
-      const shoulder = p['shoulder' + s],
-        elbow = p['elbow' + s],
-        hand = p['hand' + s];
-      const angle = artAngle(elbow, hand);
-      const wrist = [hand[0] - 12.8 * Math.cos(angle), hand[1] - 12.8 * Math.sin(angle)];
-      athleteSegment(c, shoulder, elbow, 8.4, 5.7, skin, 1.1);
-      athleteSegment(c, elbow, wrist, 6.3, 4.4, skin, 1);
-      drawBoxingGlove(
-        c,
-        hand[0],
-        hand[1],
-        angle,
-        s,
-        techniqueHandOrientation(move, s, p, progress, front),
-        0.78,
-      );
-    };
-    leg(far);
-    leg(near);
-    // Paint the farther arm behind the jersey and neck, but its guard glove
-    // above the body so that the defensive hand remains readable in profile.
-    const punchSide = active && /jab|cross|hook|uppercut|elbow|feint/.test(move) ? side : null;
-    const rearArm = punchSide === 'R' ? 'L' : 'R';
-    const frontArm = rearArm === 'L' ? 'R' : 'L';
-    // Draw far upper arm before torso, then the forearm and glove afterward.
-    const backShoulder = p['shoulder' + rearArm],
-      backElbow = p['elbow' + rearArm];
-    athleteSegment(c, backShoulder, backElbow, 7.9, 5.7, athleteSkin.far, 1);
-    athleteSegment(c, [p.head[0] - 1, p.head[1] + 13], shoulders, 7.2, 7.8, athleteSkin.near, 0.1);
-    athleteTorso(c, p, front);
-    athleteHead(c, p.head, front, shoulders);
-    const backHand = p['hand' + rearArm],
-      backAngle = artAngle(backElbow, backHand);
-    const backWrist = [
-      backHand[0] - 12.8 * Math.cos(backAngle),
-      backHand[1] - 12.8 * Math.sin(backAngle),
-    ];
-    athleteSegment(c, backElbow, backWrist, 6.2, 4.4, athleteSkin.far, 1);
-    drawBoxingGlove(
-      c,
-      backHand[0],
-      backHand[1],
-      backAngle,
-      rearArm,
-      techniqueHandOrientation(move, rearArm, p, progress, front),
-      0.78,
-    );
-    arm(frontArm);
-  }
-  function techniquePose(move, step) {
-    const front = /hook|elbow|slip|roll/.test(move);
-    const pose = front
-      ? {
-          head: [160, 57],
-          shoulderL: [137, 86],
-          shoulderR: [183, 87],
-          hipL: [145, 145],
-          hipR: [174, 145],
-          elbowL: [123, 120],
-          handL: [136, 68],
-          elbowR: [197, 120],
-          handR: [184, 69],
-          kneeL: [133, 190],
-          footL: [128, 232],
-          kneeR: [185, 188],
-          footR: [193, 232],
-        }
-      : {
-          head: [148, 57],
-          shoulderL: [155, 86],
-          shoulderR: [132, 88],
-          hipL: [146, 145],
-          hipR: [124, 146],
-          elbowL: [151, 120],
-          handL: [179, 72],
-          elbowR: [118, 116],
-          handR: [140, 71],
-          kneeL: [164, 191],
-          footL: [176, 232],
-          kneeR: [109, 190],
-          footR: [94, 232],
-        };
-    const shift = (keys, dx, dy) =>
-      keys.forEach((k) => (pose[k] = [pose[k][0] + dx, pose[k][1] + dy]));
-    const torso = [
-      'head',
-      'shoulderL',
-      'shoulderR',
-      'hipL',
-      'hipR',
-      'elbowL',
-      'elbowR',
-      'handL',
-      'handR',
-    ];
-    const upper = ['head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR'];
-    const side = /rear|cross/.test(move) ? 'R' : 'L';
-    const set = (k, x, y) => {
-      pose[k + side] = [x, y];
-    };
-    const body = move.startsWith('body-');
-    if (body && step !== 2) {
-      shift(torso, -2, 17);
-      shift(['kneeL', 'kneeR'], 7, 2);
-    }
-    if (move === 'roll' && step === 2) {
-      shift(upper, 19, 0);
-      shift(['hipL', 'hipR'], 9, 0);
-    }
-    if (step !== 1) return pose;
-    if (/jab|cross|feint/.test(move)) {
-      const feint = move === 'feint',
-        y = body ? 110 : 72,
-        x = feint ? 200 : 242;
-      if (side === 'R') {
-        shift(['shoulderR', 'hipR'], 18, 0);
-        shift(['head'], 7, 0);
-        pose.footR = [102, 230];
-        pose.kneeR = [116, 189];
-      } else if (!feint) {
-        shift(['shoulderL'], 9, -3);
-        shift(['head'], 4, 0);
-      }
-      set('elbow', feint ? 178 : 199, y + 6);
-      set('hand', x, y);
-    } else if (/hook/.test(move)) {
-      // Foreshortened mirror view: elbow remains bent, the glove crosses
-      // toward the center, and the non-punching hand stays by the cheek.
-      const d = side === 'L' ? 1 : -1;
-      shift(['head'], -d * 5, 0);
-      shift(['shoulder' + side], d * 7, 2);
-      shift(['hipL', 'hipR'], d * 4, 0);
-      set('elbow', side === 'L' ? 116 : 204, body ? 131 : 91);
-      set('hand', side === 'L' ? 173 : 147, body ? 125 : 85);
-      const other = side === 'L' ? 'R' : 'L';
-      shift(['hand' + other], d * 2, -3);
-    } else if (/uppercut/.test(move)) {
-      if (side === 'R') {
-        shift(['shoulderR', 'hipR'], 12, 1);
-        pose.footR = [100, 230];
-      } else shift(['shoulderL', 'hipL'], 5, -1);
-      set('elbow', side === 'L' ? 166 : 159, 113);
-      set('hand', side === 'L' ? 186 : 183, 54);
-      shift(['head'], 3, -3);
-    } else if (move === 'slip') {
-      shift(upper, 21, 5);
-      shift(['hipL', 'hipR'], 6, 3);
-      shift(['kneeL', 'kneeR'], 5, 2);
-    } else if (move === 'roll') {
-      shift(upper, 8, 30);
-      shift(['hipL', 'hipR'], 8, 24);
-      shift(['kneeL', 'kneeR'], 4, 6);
-    } else if (move === 'pull') {
-      shift(upper, -23, -1);
-      shift(['hipL', 'hipR'], -7, 0);
-      shift(['kneeR'], -4, 2);
-    } else if (/kick|knee/.test(move)) {
-      shift(upper, -8, 0);
-      shift(['hipL', 'hipR'], 3, 0);
-      const kick = move.includes('kick');
-      if (side === 'R') shift(['hipR'], 13, -2);
-      set('knee', kick ? 193 : 198, kick ? 148 : 129);
-      set('foot', kick ? 244 : 170, kick ? 132 : 176);
-      if (side === 'L') {
-        pose.kneeR = [115, 189];
-        pose.footR = [111, 232];
-      } else {
-        pose.kneeL = [143, 190];
-        pose.footL = [144, 232];
-      }
-    } else if (/elbow/.test(move)) {
-      const d = side === 'L' ? 1 : -1;
-      shift(['shoulder' + side], d * 8, 0);
-      shift(['hipL', 'hipR'], d * 4, 0);
-      set('elbow', side === 'L' ? 180 : 140, 85);
-      set('hand', side === 'L' ? 148 : 172, 68);
-    }
-    return pose;
-  }
-
   function artArrow(c, points, color = techniqueColors.motion, curved = false) {
     if (points.length < 2) return;
     c.beginPath();
@@ -3442,18 +2521,18 @@
     const phase = Math.min(1, Math.floor(progress)),
       t = Math.min(1, progress - phase);
     c.save();
-    if (stance === 'southpaw') {
+    const overhead = ['step-in', 'step-out', 'pivot'].includes(move);
+    if (overhead ? stance === 'southpaw' : stance !== 'southpaw') {
       c.translate(W, 0);
       c.scale(-1, 1);
     }
-    if (['step-in', 'step-out', 'pivot'].includes(move)) {
+    if (overhead) {
       drawFootwork(c, move, phase, t, progress);
       c.restore();
       return;
     }
-    const a = techniquePose(move, phase),
-      b = techniquePose(move, phase + 1);
-    const p = Object.fromEntries(Object.keys(a).map((k) => [k, artMix(a[k], b[k], t)]));
+    const athlete = window.CornerworkTechniqueAthlete;
+    const p = athlete.points(move, progress);
     const front = /hook|elbow|slip|roll/.test(move);
     if (front)
       artLine(
@@ -3477,10 +2556,10 @@
         0.8,
         [4, 6],
       );
-    drawAthlete(c, p, move, progress, front);
+    canvas.dataset.renderer = athlete.draw(c, move, progress);
     if (progress > 0.08 && move !== 'stance') {
-      const initial = techniquePose(move, 0),
-        action = techniquePose(move, 1);
+      const initial = athlete.points(move, 0),
+        action = athlete.points(move, 1);
       const s = /rear|cross/.test(move) ? 'R' : 'L';
       const key = /slip|roll|pull/.test(move)
         ? 'head'
@@ -3552,6 +2631,78 @@
       }
     }
     c.restore();
+  }
+
+  // Build-time atlas rendered by this same model; card navigation remains
+  // instant even on older phones. Keep a procedural fallback for a failed
+  // image/offline cache and cache those results during the current session.
+  const techniquePreviewOrder = [
+    'stance',
+    'jab',
+    'cross',
+    'lead-hook',
+    'rear-hook',
+    'lead-uppercut',
+    'rear-uppercut',
+    'feint',
+    'body-jab',
+    'body-cross',
+    'body-lead-hook',
+    'body-rear-hook',
+    'slip',
+    'roll',
+    'pull',
+    'step-in',
+    'step-out',
+    'pivot',
+    'lead-kick',
+    'rear-kick',
+    'lead-knee',
+    'rear-knee',
+    'lead-elbow',
+    'rear-elbow',
+  ];
+  const techniqueAtlas = new Image();
+  techniqueAtlas.src = 'assets/technique-atlas.webp?v=1';
+  const techniquePreviewCache = new Map();
+  function drawTechniquePreview(canvas, move, stance) {
+    const index = techniquePreviewOrder.indexOf(move);
+    if (index >= 0 && techniqueAtlas.complete && techniqueAtlas.naturalWidth === 1920) {
+      const c = canvas.getContext('2d');
+      c.save();
+      if (stance === 'southpaw') {
+        c.translate(canvas.width, 0);
+        c.scale(-1, 1);
+      }
+      c.drawImage(
+        techniqueAtlas,
+        (index % 4) * 480,
+        Math.floor(index / 4) * 384,
+        480,
+        384,
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      );
+      c.restore();
+      canvas.dataset.renderer = 'atlas';
+      return;
+    }
+    const key = move + ':' + stance;
+    const cached = techniquePreviewCache.get(key);
+    if (cached) {
+      canvas.getContext('2d').drawImage(cached, 0, 0);
+      canvas.dataset.renderer = cached.dataset.renderer || 'overhead';
+      return;
+    }
+    drawTechnique(canvas, move, stance, ['step-in', 'step-out', 'pivot'].includes(move) ? 2 : 1);
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    copy.getContext('2d').drawImage(canvas, 0, 0);
+    copy.dataset.renderer = canvas.dataset.renderer || 'overhead';
+    techniquePreviewCache.set(key, copy);
   }
 
   function buildTechniques() {
@@ -3653,12 +2804,7 @@
         )
         .join('');
       grid.querySelectorAll('[data-technique]').forEach((card, index) => {
-        drawTechnique(
-          card.querySelector('canvas'),
-          matches[index].pose,
-          stance,
-          ['step-in', 'step-out', 'pivot'].includes(matches[index].pose) ? 2 : 1,
-        );
+        drawTechniquePreview(card.querySelector('canvas'), matches[index].pose, stance);
         card.onclick = () => {
           lastCard = card.dataset.technique;
           showDetail(matches[index]);
@@ -3675,8 +2821,8 @@
       technique.group === 'Footwork'
         ? 'Overhead view'
         : /hook|elbow|slip|roll/.test(technique.pose)
-          ? 'Mirror view'
-          : 'Side view';
+          ? 'Front three-quarter view'
+          : 'Lead-side view';
     function drawSelected() {
       if (!selected) return;
       if (closeup) drawGripCloseup(canvas, selected.pose, stance);
@@ -3841,7 +2987,10 @@
                 : elapsed < 3800
                   ? 1 + (elapsed - 2800) / 1000
                   : 2;
-        setProgress(value);
+        // Don't re-render the held poses; limit interpolated frames to ~16fps
+        // so low-power devices can animate without blocking the timer UI.
+        if (Math.abs(value - progress) >= 0.0625 || (Number.isInteger(value) && value !== progress))
+          setProgress(value);
         if (elapsed < 4500) frame = requestAnimationFrame(animate);
         else stop();
       };
