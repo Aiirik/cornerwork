@@ -1,4 +1,4 @@
-const CACHE = 'cornerwork-v320';
+const CACHE = 'cornerwork-v321';
 const CORE = [
   './',
   './index.html',
@@ -27,8 +27,8 @@ const CORE = [
   './assets/js/bootstrap.js',
   './assets/js/enhancements.js',
   './assets/js/technique-athlete.js',
-  './assets/technique-atlas.webp',
-  './assets/technique-demo-1.webp',
+  './assets/technique-atlas-v3.webp',
+  './assets/technique-demo-1-v2.webp',
   './assets/technique-demo-2.webp',
   './assets/technique-demo-3.webp',
   './assets/technique-demo-4.webp',

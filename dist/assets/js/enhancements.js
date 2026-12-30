@@ -2705,7 +2705,10 @@
         image.onload = () => resolve(image);
         image.onerror = () => resolve(null);
       });
-      image.src = 'assets/technique-demo-' + (group + 1) + '.webp?v=1';
+      image.src =
+        group === 0
+          ? 'assets/technique-demo-1-v2.webp'
+          : 'assets/technique-demo-' + (group + 1) + '.webp?v=1';
       techniqueDemoSheets.set(group, { image, ready });
     }
     return techniqueDemoSheets.get(group);
@@ -2742,7 +2745,7 @@
   }
 
   const techniqueAtlas = new Image();
-  techniqueAtlas.src = 'assets/technique-atlas.webp?v=2';
+  techniqueAtlas.src = 'assets/technique-atlas-v3.webp';
   const techniquePreviewCache = new Map();
   function drawTechniquePreview(canvas, move, stance) {
     const index = techniquePreviewOrder.indexOf(move);

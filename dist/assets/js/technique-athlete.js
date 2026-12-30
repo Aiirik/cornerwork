@@ -60,6 +60,10 @@
   function pose(move, progress) {
     const t = clamp(progress <= 1 ? progress : 2 - progress, 0, 1);
     const a = t * t * (3 - 2 * t);
+    // Unlike punches, the stance lesson ends in guard rather than returning
+    // to its initial relaxed setup. Blend into guard across the first half.
+    const setupT = clamp(progress, 0, 1);
+    const stanceSetup = move === 'stance' ? 1 - setupT * setupT * (3 - 2 * setupT) : 0;
     const body = move.startsWith('body-');
     const side = /rear|cross/.test(move) ? -1 : 1;
     const straight = /jab|cross/.test(move),
@@ -93,6 +97,14 @@
         head[j] += vec[j] * factor;
       }
     };
+    if (move === 'stance') {
+      // First establish the feet with gloves near the chest, then visibly
+      // soften the knees, tuck the chin and raise the gloves. End in the
+      // exact same balanced guard used to begin every other lesson.
+      down(0.005 * stanceSetup + 0.05 * a);
+      chest[0] -= 0.025 * stanceSetup;
+      head[0] -= 0.055 * stanceSetup;
+    }
     if (body) {
       // Level change occurs through the legs, not bending at the waist.
       down(0.23 * a);
@@ -175,7 +187,7 @@
       const [k, f] = limbIK(hip, ankle, 0.416, 0.414, pole);
       ankle = f;
       const guardWrist = add(head, s === 1 ? [0.194, -0.183, 0.158] : [0.08, -0.153, -0.151]);
-      let wrist = guardWrist,
+      let wrist = add(guardWrist, [0.025 * stanceSetup, -0.22 * stanceSetup, 0]),
         elbowPole = [0.16, -1, s * 0.04];
       // Palms face toward one another in a normal closed guard. This keeps
       // the attached thumbs tucked back toward the face, not on outside edges.
@@ -239,6 +251,7 @@
       joints,
       bare: kick || knee,
       a,
+      stanceSetup,
       side,
       kick,
       knee,
@@ -665,7 +678,7 @@
     // Adult cranial silhouette; jaw, chin, nasal bridge and ears are volumes,
     // not facial lines stuck on a circle. A slight neck flexion tucks the chin.
     const c = p.head,
-      front = unit([1, -0.25, 0]),
+      front = unit([1, -0.25 + 0.22 * p.stanceSetup, 0]),
       left = LEFT,
       up = unit(cross(left, front));
     const center = (y, x = 0) => add(c, add(mul(up, y), mul(front, x)));

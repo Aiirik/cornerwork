@@ -1012,7 +1012,7 @@ test('3D technique rig keeps joints connected and anatomically handed through ev
       if (/hook/.test(move) && j.thumb[1] < 0.85) issues.push(move + ': thumb not up');
       if (/uppercut/.test(move) && j.palm[0] > -0.8) issues.push(move + ': palm not facing boxer');
     }
-    const guard = rig.pose('stance', 0);
+    const guard = rig.pose('stance', 2);
     if (guard.joints.R.elbow[2] >= 0 || guard.joints.R.wrist[2] >= 0)
       issues.push('rear guard depth');
     if (!(guard.joints.L.shoulder[0] > guard.joints.R.shoulder[0])) issues.push('bladed shoulders');

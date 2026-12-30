@@ -41,7 +41,7 @@ try {
     });
     return atlas.toDataURL('image/webp', 0.9);
   });
-  await save('technique-atlas.webp', preview);
+  await save('technique-atlas-v3.webp', preview);
   const selectedGroups = process.env.TECHNIQUE_GROUPS?.split(',').map(Number);
   for (let group = 0; group < Math.ceil(moves.length / 6); group++) {
     if (selectedGroups && !selectedGroups.includes(group + 1)) continue;
@@ -64,7 +64,10 @@ try {
       });
       return atlas.toDataURL('image/webp', 0.85);
     }, group);
-    await save('technique-demo-' + (group + 1) + '.webp', data);
+    await save(
+      group === 0 ? 'technique-demo-1-v2.webp' : 'technique-demo-' + (group + 1) + '.webp',
+      data,
+    );
   }
 } finally {
   await browser.close();
