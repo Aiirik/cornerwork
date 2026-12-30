@@ -2074,29 +2074,14 @@ body[data-phase='ready'] #volumeControl .volume-panel {
 }
 
 /* Desktop mouse/keyboard controls do not need the tap-clock aid. */
-#readyGloves[hidden],
 #gloveModeRow[hidden] {
   display: none !important;
 }
-/* Before the bell, hide inactive navigation and keep the touch-only Glove mode shortcut. */
+/* Before the bell, hide inactive navigation. */
 body[data-phase='ready'] .controls :is(#restart, #skip),
-body:not([data-phase='ready']) .controls .circle.ready-tool,
 .workout-footer :is(#breakTools, #finishEarly, #summary)[hidden] {
   display: none;
 }
-.workout .controls .circle.ready-tool {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 0;
-  color: var(--soft-text);
-  font:
-    600 11px/1.1 system-ui,
-    sans-serif;
-}
-.workout .controls .ready-tool[aria-pressed='true'],
 .workout .break-tools button[aria-pressed='true'] {
   color: color-mix(in srgb, var(--red) 66%, white);
   border-color: var(--red);
@@ -2182,9 +2167,6 @@ body:not([data-phase='ready']) .controls .circle.ready-tool,
   }
   .workout .break-tools button {
     font-size: 13px;
-  }
-  .workout .controls .circle.ready-tool {
-    font-size: 10px;
   }
 }
 

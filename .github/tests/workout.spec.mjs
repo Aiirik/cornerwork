@@ -594,18 +594,16 @@ test('the ready screen only offers the full audio test in the header volume pane
   await expect(audio).toBeHidden();
 });
 
-test('desktop hides Glove mode and never locks navigation from a stored touch preference', async ({
-  page,
-}) => {
+test('desktop hides clock tap and ignores a stored touch preference', async ({ page }) => {
   await configure(page, { warmupTime: 0, rounds: 3, restTime: 25 });
   await page.evaluate(() => {
     window.CornerworkApp.settings.gloveMode = true;
     window.CornerworkApp.resetWorkout();
   });
-  await expect(page.locator('#readyGloves')).toBeHidden();
+  await expect(page.locator('#readyGloves')).toHaveCount(0);
   await expect(page.locator('#gloveModeRow')).toBeHidden();
   await page.setViewportSize({ width: 700, height: 900 });
-  await expect(page.locator('#readyGloves')).toBeHidden();
+  await expect(page.locator('#readyGloves')).toHaveCount(0);
   await page.locator('#start').click();
   await page.clock.fastForward(1500);
   await expect(page.locator('#timer')).not.toHaveAttribute('role', 'button');
@@ -914,27 +912,48 @@ test.describe('phone controls', () => {
     expect(hits[0]).toMatchObject({ phase: 'work', seconds: 10, round: 1 });
   });
 
-  test('Glove mode blocks shortcuts during work and navigation stays paused', async ({ page }) => {
+  test('clock tap is settings-only, preserves pause and resume, and does not lock navigation', async ({
+    page,
+  }) => {
     await configure(page, { warmupTime: 0, rounds: 3, restTime: 25 });
-    await expect(page.locator('#readyGloves')).toBeVisible();
+    await expect(page.locator('#readyGloves')).toHaveCount(0);
     await expect(page.locator('#readyAudio')).toHaveCount(0);
-    await expect(page.locator('.controls button:visible')).toHaveCount(2);
+    await expect(page.locator('.controls button:visible')).toHaveCount(1);
     await page.locator('#volumeToggle').tap();
     await expect(page.locator('#audioCheck')).toBeVisible();
     await page.locator('#volumeToggle').tap();
-    await page.locator('#readyGloves').tap();
-    await page.locator('#start').click();
+    await openDisplay(page);
+    const toggle = page.getByRole('button', { name: 'Tap clock to pause or resume', exact: true });
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#closePreferences').tap();
+    await page.reload();
+    await openDisplay(page);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#closePreferences').tap();
+    await expect(page.locator('#timer')).not.toHaveAttribute('role', 'button');
+    await page.locator('#start').tap();
     await page.clock.fastForward(1500);
-    await expect(page.locator('#skip')).toBeDisabled();
+    await expect(page.locator('#skip')).toBeEnabled();
+    await expect(page.locator('#restart')).toBeEnabled();
     await page.keyboard.press('n');
-    expect(await state(page)).toMatchObject({ phase: 'work', running: true, round: 1 });
+    expect(await state(page)).toMatchObject({ phase: 'rest', running: true, round: 1 });
     await page.keyboard.press('r');
+    await page.clock.fastForward(1500);
     expect(await state(page)).toMatchObject({ phase: 'work', running: true, round: 1 });
     await expect(page.locator('#timer')).toHaveAttribute('role', 'button');
     await page.locator('#timer').tap();
+    expect(await state(page)).toMatchObject({ phase: 'work', running: false });
+    await page.locator('#timer').tap();
+    expect(await state(page)).toMatchObject({ countingIn: true });
+    await page.clock.fastForward(3000);
+    expect(await state(page)).toMatchObject({ phase: 'work', running: true });
+    await page.locator('#timer').tap();
     await page.locator('#skip').tap();
     expect(await state(page)).toMatchObject({ phase: 'rest', running: false });
-    await page.locator('#restart').click();
+    await page.locator('#restart').tap();
     expect(await state(page)).toMatchObject({ phase: 'work', running: false, round: 1 });
     await page.keyboard.press('n');
     await page.locator('#extraRest').tap();
@@ -944,6 +963,12 @@ test.describe('phone controls', () => {
     expect(await state(page)).toMatchObject({ countingIn: true, seconds: 40 });
     await page.clock.fastForward(3000);
     expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 40, running: true });
+    await openDisplay(page);
+    await toggle.tap();
+    await page.locator('#closePreferences').tap();
+    await expect(page.locator('#timer')).not.toHaveAttribute('role', 'button');
+    await page.locator('#timer').tap();
+    expect(await state(page)).toMatchObject({ phase: 'rest', running: true });
   });
 
   const openDisplay = async (page) => {

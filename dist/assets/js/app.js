@@ -538,8 +538,9 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     /iP(hone|ad|od)/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (navigator.standalone === true) document.documentElement.classList.add('ios-standalone');
-  const touchGloves = matchMedia('(pointer: coarse)');
-  const gloveModeActive = () => touchGloves.matches && settings.gloveMode;
+  const touchClock = matchMedia('(pointer: coarse)');
+  // Retain the legacy saved key so existing touch preferences keep working.
+  const tapClockActive = () => touchClock.matches && settings.gloveMode;
   let running = false,
     phase = 'ready',
     round = 1,
@@ -3757,8 +3758,8 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
         if (slot.textContent !== characters[index]) slot.textContent = characters[index];
       });
     }
-    const gloveControl = gloveModeActive() && !['ready', 'complete'].includes(phase);
-    if (gloveControl) {
+    const tapClockControl = tapClockActive() && !['ready', 'complete'].includes(phase);
+    if (tapClockControl) {
       timer.setAttribute('role', 'button');
       timer.tabIndex = 0;
       timer.setAttribute('aria-label', (running ? 'Pause' : 'Resume') + ' workout, ' + clockText);
@@ -3868,8 +3869,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     $('#restart').disabled = lockNavigation || phase === 'ready';
     $('#skip').disabled = lockNavigation || phase === 'ready' || phase === 'complete';
     $('#audioCheck').hidden = phase !== 'ready';
-    $('#readyGloves').hidden = $('#gloveModeRow').hidden = !touchGloves.matches;
-    $('#readyGloves').setAttribute('aria-pressed', String(gloveModeActive()));
+    $('#gloveModeRow').hidden = !touchClock.matches;
     renderReadyHint();
     const paused = workoutLocked && !running && time > 0 && resumeTimer === null;
     renderPausedPanel(paused);
@@ -4413,7 +4413,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
   }
   window.addEventListener('pagehide', saveInterruption);
   function navigationLocked() {
-    return settings.endlessMode || resumeTimer !== null || (gloveModeActive() && running);
+    return settings.endlessMode || resumeTimer !== null;
   }
   function cancelCountdown() {
     if (resumeTimer === null) return;
@@ -5700,23 +5700,12 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
   function renderReadyHint() {
     const hint = $('.mobile-audio-note');
     const message =
-      phase === 'ready'
-        ? $('#audioCheck').classList.contains('playing')
-          ? 'No sound? Check volume and Silent Mode.'
-          : gloveModeActive()
-            ? 'Gloves on · Tap the clock to pause or resume'
-            : ''
-        : gloveModeActive() && phase !== 'complete'
-          ? running
-            ? 'Tap the clock to pause'
-            : 'Tap the clock to resume'
-          : '';
+      phase === 'ready' && $('#audioCheck').classList.contains('playing')
+        ? 'No sound? Check volume and Silent Mode.'
+        : '';
     if (hint.textContent !== message) hint.textContent = message;
   }
-  $('#readyGloves').onclick = () => {
-    if (touchGloves.matches) $('#gloveMode').click();
-  };
-  touchGloves.addEventListener('change', () => {
+  touchClock.addEventListener('change', () => {
     render();
     fitWorkoutToViewport();
   });
@@ -5813,10 +5802,10 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     if (e.pointerType === 'mouse') cancelPrimaryHold();
   };
   primaryControl.oncontextmenu = (event) => event.preventDefault();
-  const gloveClock = $('#timer');
-  gloveClock.onclick = () => {
+  const tapClock = $('#timer');
+  tapClock.onclick = () => {
     if (
-      gloveClock.getAttribute('role') !== 'button' ||
+      tapClock.getAttribute('role') !== 'button' ||
       $('#settingsPage').classList.contains('open') ||
       $('#setup').classList.contains('drawer') ||
       $('#volumeControl').classList.contains('open')
@@ -5824,15 +5813,12 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       return;
     start();
   };
-  gloveClock.onkeydown = (event) => {
-    if (
-      gloveClock.getAttribute('role') !== 'button' ||
-      (event.key !== 'Enter' && event.key !== ' ')
-    )
+  tapClock.onkeydown = (event) => {
+    if (tapClock.getAttribute('role') !== 'button' || (event.key !== 'Enter' && event.key !== ' '))
       return;
     event.preventDefault();
     event.stopPropagation();
-    if (!event.repeat) gloveClock.click();
+    if (!event.repeat) tapClock.click();
   };
   $('#restart').onclick = restart;
   $('#skip').onclick = nextAction;
@@ -6367,7 +6353,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       e.altKey ||
       (e.key === ' ' &&
         document.activeElement.matches(
-          '#panelToggle, #volumeToggle, #audioCheck, .ready-tool, #breakTools button, #pausedPanel button, #finishEarly',
+          '#panelToggle, #volumeToggle, #audioCheck, #breakTools button, #pausedPanel button, #finishEarly',
         )) ||
       ['SELECT', 'INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)
     )

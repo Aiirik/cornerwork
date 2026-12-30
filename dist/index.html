@@ -69,7 +69,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/app.css?v=227" />
-    <link rel="stylesheet" href="assets/css/training.css?v=22" />
+    <link rel="stylesheet" href="assets/css/training.css?v=23" />
     <link rel="stylesheet" href="assets/css/effects.css?v=17" />
   </head>
   <body data-phase="ready">
@@ -658,18 +658,6 @@
                     <use href="assets/icons/ui-icons.svg#icon-next"></use>
                   </svg>
                 </button>
-                <button
-                  class="circle ready-tool"
-                  id="readyGloves"
-                  hidden
-                  aria-pressed="false"
-                  aria-label="Glove mode"
-                  title="Glove mode lets you tap the clock to pause and resume"
-                >
-                  <svg class="ui-icon" aria-hidden="true">
-                    <use href="assets/icons/ui-icons.svg#icon-glove"></use></svg
-                  ><span>Gloves</span>
-                </button>
               </div>
               <div class="mobile-audio-note" aria-live="polite"></div>
             </div>
@@ -890,8 +878,8 @@
                 enough, and Big clock when it is smaller. Turn it off to use your selected
                 layout.</span
               ><span
-                ><strong>Glove mode</strong> lets you tap the clock to pause or resume. Pause before
-                using the previous and next buttons.</span
+                ><strong>Tap clock to pause or resume:</strong> On touch devices, tap the countdown
+                during a workout instead of the Pause or Resume button.</span
               ><span
                 ><strong>Clock size:</strong> Makes the main countdown smaller or larger without
                 changing its timing.</span
@@ -1094,13 +1082,13 @@
             </div>
           </div>
           <div class="setting-row" id="gloveModeRow" hidden>
-            <span
-              >Glove mode
-              <small class="glove-help"
-                >Tap the clock to pause or resume. Pause to skip.</small
-              ></span
+            <span>Tap clock to pause or resume</span>
+            <button
+              class="switch"
+              id="gloveMode"
+              aria-label="Tap clock to pause or resume"
+              aria-pressed="false"
             >
-            <button class="switch" id="gloveMode" aria-label="Glove mode" aria-pressed="false">
               <i></i>
             </button>
           </div>
@@ -1809,10 +1797,10 @@
       </div>
     </section>
     <script id="googleIdentityScript" src="https://accounts.google.com/gsi/client" async></script>
-    <script type="module" src="assets/js/app.js?v=292"></script>
+    <script type="module" src="assets/js/app.js?v=293"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js" async></script>
     <link rel="preload" as="image" href="assets/technique-atlas-v3.webp" />
     <script src="assets/js/technique-athlete.js?v=5" defer></script>
-    <script src="assets/js/bootstrap.js?v=314" defer></script>
+    <script src="assets/js/bootstrap.js?v=315" defer></script>
   </body>
 </html>
