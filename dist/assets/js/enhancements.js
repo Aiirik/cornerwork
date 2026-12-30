@@ -2199,14 +2199,12 @@
     );
     return el;
   }
-  // Schematic, deliberately simplified poses: each colored limb stays on the same side.
-  // Canvas keeps the demonstrations local, lightweight, and available offline.
-  const techniqueColors = { lead: '#ff9670', rear: '#79c8fa', ink: '#e2e7ee', muted: '#8493a8' };
-  // The full-body poses and the magnified grip use the same glove geometry. The
-  // cuff follows the forearm, while the attached thumb and palm panel show roll.
-  const boxingGlovePalette = {
-    L: { light: '#ffc2a9', main: '#ee906d', mid: '#c96144', shade: '#873d31', seam: '#6f2d28' },
-    R: { light: '#b8e6ff', main: '#74bce7', mid: '#3d86b8', shade: '#23577c', seam: '#1c486a' },
+  const techniqueColors = {
+    lead: '#ef6b66',
+    rear: '#79b3de',
+    ink: '#e5e5e5',
+    muted: '#92979d',
+    motion: '#f3b981',
   };
   const techniqueGrip = (move) => {
     if (/hook/.test(move))
@@ -2240,705 +2238,504 @@
       };
     return null;
   };
-  function drawBoxingGlove(c, x, y, angle, side, face = 'back', thumbSide = 1, size = 1) {
-    const palette = boxingGlovePalette[side];
-    const { light, main, mid, shade, seam } = palette;
-    c.save();
-    c.translate(x, y);
-    c.rotate(angle);
-    c.scale(size, size * thumbSide);
-    c.lineJoin = 'round';
-    c.lineCap = 'round';
-    const leather = (x1, y1, x2, y2, colors) => {
-      const gradient = c.createLinearGradient(x1, y1, x2, y2);
-      colors.forEach(([stop, color]) => gradient.addColorStop(stop, color));
-      return gradient;
-    };
-    const fill = (color, stroke = '#101923', width = 1.2) => {
-      c.fillStyle = color;
-      c.fill();
-      if (stroke) {
-        c.strokeStyle = stroke;
-        c.lineWidth = width;
-        c.stroke();
-      }
-    };
-    // Wide, padded knuckle shell tapering into the attached wrist cuff.
-    c.beginPath();
-    c.moveTo(-11, -8);
-    c.bezierCurveTo(-9, -13, -2, -16, 6, -15);
-    c.bezierCurveTo(14, -15, 19, -11, 20, -4);
-    c.bezierCurveTo(22, 3, 19, 10, 13, 13);
-    c.bezierCurveTo(7, 16, -2, 13, -7, 11);
-    c.quadraticCurveTo(-12, 9, -13, 6);
-    c.closePath();
-    fill(
-      leather(-5, -16, 6, 15, [
-        [0, light],
-        [0.35, main],
-        [0.68, mid],
-        [1, shade],
-      ]),
-    );
-    // Cuff and overlapping, wrap-around hook-and-loop strap.
-    c.beginPath();
-    if (c.roundRect) c.roundRect(-20, -8.5, 12, 17, 2.7);
-    else c.rect(-20, -8.5, 12, 17);
-    fill(
-      leather(-20, -8, -8, 8, [
-        [0, main],
-        [0.5, shade],
-        [1, mid],
-      ]),
-    );
-    c.beginPath();
-    if (c.roundRect) c.roundRect(-19, -6.4, 7.5, 12.8, 1.4);
-    else c.rect(-19, -6.4, 7.5, 12.8);
-    fill('#1b2935', '#111a23', 0.7);
-    c.beginPath();
-    c.moveTo(-11, -8);
-    c.lineTo(-11, 8);
-    c.strokeStyle = light;
-    c.lineWidth = 0.8;
-    c.stroke();
-    // A leather thumb stitched onto the glove, visible on the chosen side.
-    c.beginPath();
-    c.moveTo(-6, 7);
-    c.bezierCurveTo(-7, 11, -4, 16, 1, 18);
-    c.bezierCurveTo(6, 20, 12, 17, 12.5, 13);
-    c.bezierCurveTo(12.5, 10, 9, 8, 6.5, 8.5);
-    c.quadraticCurveTo(1, 9.5, -6, 7);
-    c.closePath();
-    fill(
-      leather(-5, 7, 10, 19, [
-        [0, light],
-        [0.5, main],
-        [1, shade],
-      ]),
-    );
-    c.beginPath();
-    c.moveTo(-4, 10);
-    c.quadraticCurveTo(1, 15, 8, 13);
-    c.strokeStyle = seam;
-    c.lineWidth = 0.85;
-    c.stroke();
-    if (face === 'palm') {
-      // Contrasting palm insert and curved finger pocket seam distinguish
-      // the palm side from the smooth outer knuckle padding.
-      c.beginPath();
-      c.moveTo(-7.5, -6);
-      c.quadraticCurveTo(2, -9, 10, -6.5);
-      c.quadraticCurveTo(14, -3, 10, 3.5);
-      c.quadraticCurveTo(6, 9, -5, 6.5);
-      c.quadraticCurveTo(-9, 4, -7.5, -6);
-      c.closePath();
-      fill(
-        leather(-5, -6, 10, 8, [
-          [0, shade],
-          [0.6, '#273846'],
-          [1, seam],
-        ]),
-        seam,
-        0.7,
-      );
-      c.beginPath();
-      c.moveTo(9, -6);
-      c.quadraticCurveTo(14, 0, 9, 6);
-      c.strokeStyle = light;
-      c.lineWidth = 0.85;
-      c.stroke();
-      for (let i = 0; i < 3; i++) {
-        c.beginPath();
-        c.arc(-3 + i * 3, -0.5, 0.65, 0, Math.PI * 2);
-        c.fillStyle = '#a3b0ba';
-        c.fill();
-      }
-    } else {
-      // Smooth padded back with a curved stitched boundary and soft highlight.
-      c.beginPath();
-      c.moveTo(-5, -9);
-      c.bezierCurveTo(4, -13, 14, -11, 16, -5);
-      c.strokeStyle = light;
-      c.lineWidth = 1.5;
-      c.globalAlpha = 0.75;
-      c.stroke();
-      c.globalAlpha = 1;
-      c.beginPath();
-      c.moveTo(-5, -7);
-      c.quadraticCurveTo(2, -4, 0, 8);
-      c.strokeStyle = seam;
-      c.lineWidth = 0.8;
+  function artGradient(c, x1, y1, x2, y2, colors) {
+    const g = c.createLinearGradient(x1, y1, x2, y2);
+    colors.forEach(([stop, color]) => g.addColorStop(stop, color));
+    return g;
+  }
+  function artFill(c, color, stroke = null, width = 1) {
+    c.fillStyle = color;
+    c.fill();
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = width;
       c.stroke();
     }
-    // Fine seam across the main pad, visible at lesson/close-up scale.
-    c.beginPath();
-    c.moveTo(16, -7);
-    c.quadraticCurveTo(19, 0, 15, 7);
-    c.strokeStyle = '#faf0e455';
-    c.lineWidth = 0.7;
-    c.stroke();
-    c.restore();
   }
-
+  function artLine(c, points, color, width = 1, dash = []) {
+    c.beginPath();
+    c.setLineDash(dash);
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.moveTo(...points[0]);
+    points.slice(1).forEach((p) => c.lineTo(...p));
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.stroke();
+    c.setLineDash([]);
+  }
+  function artEllipse(c, x, y, rx, ry, color, angle = 0, stroke = null, width = 1) {
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
+    artFill(c, color, stroke, width);
+  }
+  function artRoundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, r);
+    else c.rect(x, y, w, h);
+  }
+  function artBackdrop(c, width, height, detail = false) {
+    c.fillStyle = '#141415';
+    c.fillRect(0, 0, width, height);
+    const glow = c.createRadialGradient(
+      width / 2,
+      height * 0.4,
+      10,
+      width / 2,
+      height * 0.5,
+      Math.max(width, height) * 0.61,
+    );
+    glow.addColorStop(0, '#2e2e31');
+    glow.addColorStop(0.65, '#1b1b1e');
+    glow.addColorStop(1, '#141415');
+    c.fillStyle = glow;
+    c.fillRect(0, 0, width, height);
+    if (!detail) {
+      const rim = c.createRadialGradient(
+        width * 0.34,
+        height * 0.75,
+        2,
+        width * 0.34,
+        height * 0.75,
+        width * 0.38,
+      );
+      rim.addColorStop(0, '#b83e3e18');
+      rim.addColorStop(1, '#b83e3e00');
+      c.fillStyle = rim;
+      c.fillRect(0, 0, width, height);
+      artLine(
+        c,
+        [
+          [16, height - 18],
+          [width - 16, height - 18],
+        ],
+        '#ffffff15',
+        0.9,
+      );
+    }
+  }
+  const artMix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const artAngle = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
   function drawGripCloseup(canvas, move, stance) {
     const c = canvas.getContext('2d');
     if (!c) return;
     const grip = techniqueGrip(move);
     if (!grip) return;
-    const W = 320,
-      H = 256;
-    c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-    const bg = c.createRadialGradient(160, 128, 20, 160, 128, 188);
-    bg.addColorStop(0, '#344454');
-    bg.addColorStop(1, '#0b111a');
-    c.fillStyle = bg;
-    c.fillRect(0, 0, W, H);
+    c.setTransform(canvas.width / 320, 0, 0, canvas.height / 256, 0, 0);
+    artBackdrop(c, 320, 256, true);
     const side = /rear|cross/.test(move) ? 'R' : 'L';
-    const upper = grip.type === 'uppercut',
-      hook = grip.type === 'hook',
-      guard = grip.type === 'guard';
-    const mirror = (stance === 'southpaw') !== (hook && side === 'R');
-    const x = 165,
-      y = 128,
-      scale = 3.2,
-      angle = upper || guard ? -Math.PI / 2 : 0;
-    const thumbSide = hook ? -1 : upper || guard ? (side === 'L' ? -1 : 1) : 1;
-    const point = (px, py) => {
-      const a = px * scale,
-        b = py * scale * thumbSide;
-      const xx = x + a * Math.cos(angle) - b * Math.sin(angle);
-      return [mirror ? W - xx : xx, y + a * Math.sin(angle) + b * Math.cos(angle)];
-    };
-    // Reference grid and forearm emphasize that the wrist is not bent.
-    c.lineWidth = 1;
-    c.strokeStyle = '#ffffff0b';
-    for (let n = 16; n < W; n += 24) {
-      c.beginPath();
-      c.moveTo(n, 24);
-      c.lineTo(n, 232);
-      c.stroke();
-    }
-    for (let n = 16; n < H; n += 24) {
-      c.beginPath();
-      c.moveTo(12, n);
-      c.lineTo(308, n);
-      c.stroke();
-    }
-    c.save();
-    if (mirror) {
-      c.translate(W, 0);
-      c.scale(-1, 1);
-    }
-    c.translate(x, y);
-    c.rotate(angle);
-    c.beginPath();
-    c.moveTo(-110, 0);
-    c.lineTo(-40, 0);
-    c.lineCap = 'round';
-    c.strokeStyle = '#101923';
-    c.lineWidth = 53;
-    c.stroke();
-    c.strokeStyle = side === 'L' ? techniqueColors.lead : techniqueColors.rear;
-    c.lineWidth = 44;
-    c.stroke();
-    c.restore();
-    c.save();
-    if (mirror) {
-      c.translate(W, 0);
-      c.scale(-1, 1);
-    }
-    drawBoxingGlove(c, x, y, angle, side, hook || upper ? 'palm' : 'back', thumbSide, scale);
-    c.restore();
+    const g = window.CornerworkTechniqueAthlete.drawGrip(c, grip.type, side, stance);
+    canvas.dataset.renderer = g.mode;
     function label(text, target, tx, ty, align = 'left') {
       const [px, py] = target;
-      c.font = '700 12px system-ui, sans-serif';
+      c.font = '700 11.5px system-ui, sans-serif';
       c.textAlign = align;
       c.textBaseline = 'middle';
       const width = c.measureText(text).width;
       const edge = align === 'left' ? tx + width + 5 : tx - width - 5;
-      const elbow = Math.abs(px - tx) > Math.abs(px - edge) ? edge : tx;
-      c.strokeStyle = '#ffdaa0';
-      c.lineWidth = 1.4;
-      c.beginPath();
-      c.moveTo(px, py);
-      c.lineTo(px, ty);
-      c.lineTo(elbow, ty);
-      c.stroke();
-      c.beginPath();
-      c.arc(px, py, 2.8, 0, Math.PI * 2);
-      c.fillStyle = '#ffdaa0';
-      c.fill();
-      c.fillStyle = '#f1f5f9';
+      artLine(
+        c,
+        [
+          [px, py],
+          [px, ty],
+          [edge, ty],
+        ],
+        '#e7b17e',
+        1.25,
+      );
+      artEllipse(c, px, py, 2.3, 2.3, '#f3b981');
+      c.fillStyle = '#f0edeb';
       c.fillText(text, tx, ty);
     }
-    const onRight = (text, target, ty) =>
-      label(text, target, mirror ? 13 : 307, ty, mirror ? 'left' : 'right');
-    const onLeft = (text, target, ty) =>
-      label(text, target, mirror ? 307 : 13, ty, mirror ? 'right' : 'left');
-    if (upper || guard) {
-      const thumb = point(4, 17);
-      label('Thumb', thumb, thumb[0] < W / 2 ? 13 : 307, 113, thumb[0] < W / 2 ? 'left' : 'right');
-      onRight('Knuckle pad', point(18, 0), 45);
-      onLeft('Wrist aligned', point(-19, 0), 208);
-      if (upper)
-        label(
-          'Palm side',
-          point(3, 0),
-          thumb[0] < W / 2 ? 307 : 13,
-          151,
-          thumb[0] < W / 2 ? 'right' : 'left',
-        );
+    const place = (text, target, y, left) =>
+      label(text, target, left ? 13 : 307, y, left ? 'left' : 'right');
+    if (g.hook) {
+      const left = g.hand === 1;
+      place('Thumb up', g.thumb, 53, left);
+      place('Knuckle pad', g.knuckle, 84, !left);
+      place('Wrist aligned', g.wrist, 213, left);
+      place('Palm side', g.palm, 187, !left);
     } else {
-      onLeft(hook ? 'Thumb up' : 'Thumb', point(4, 17), hook ? 50 : 214);
-      onRight('Knuckle pad', point(18, -3), hook ? 76 : 51);
-      onLeft('Wrist aligned', point(-18, 0), hook ? 215 : 78);
-      if (hook) onRight('Palm side', point(3, 1), 182);
-      else onRight('Palm down', point(15, 11), 190);
+      const left = g.thumb[0] < 160;
+      place(grip.type === 'straight' ? 'Inner thumb' : 'Thumb', g.thumb, 117, left);
+      place('Knuckle pad', g.knuckle, 55, !left);
+      place('Wrist aligned', g.wrist, 216, !left);
+      place(grip.type === 'straight' ? 'Back of glove' : 'Palm side', g.palm, 164, !left);
     }
   }
-  function techniquePose(move, step) {
-    const front = /hook|elbow|slip|roll/.test(move);
-    const pose = front
-      ? {
-          head: [160, 59],
-          shoulderL: [137, 92],
-          shoulderR: [183, 92],
-          hipL: [146, 151],
-          hipR: [174, 151],
-          elbowL: [119, 120],
-          handL: [137, 70],
-          elbowR: [201, 120],
-          handR: [183, 70],
-          kneeL: [133, 191],
-          footL: [128, 233],
-          kneeR: [185, 188],
-          footR: [198, 233],
-        }
-      : {
-          head: [145, 58],
-          shoulderL: [155, 91],
-          shoulderR: [130, 93],
-          hipL: [143, 151],
-          hipR: [123, 151],
-          elbowL: [151, 120],
-          handL: [181, 76],
-          elbowR: [116, 120],
-          handR: [143, 77],
-          kneeL: [164, 191],
-          footL: [181, 233],
-          kneeR: [104, 190],
-          footR: [83, 233],
-        };
-    const shift = (keys, dx, dy) =>
-      keys.forEach((k) => {
-        pose[k] = [pose[k][0] + dx, pose[k][1] + dy];
-      });
-    const torso = [
-      'head',
-      'shoulderL',
-      'shoulderR',
-      'hipL',
-      'hipR',
-      'elbowL',
-      'elbowR',
-      'handL',
-      'handR',
+  function artArrow(c, points, color = techniqueColors.motion, curved = false) {
+    if (points.length < 2) return;
+    c.beginPath();
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.moveTo(...points[0]);
+    if (curved && points.length === 3) c.quadraticCurveTo(...points[1], ...points[2]);
+    else if (curved && points.length === 4)
+      c.bezierCurveTo(...points[1], ...points[2], ...points[3]);
+    else points.slice(1).forEach((p) => c.lineTo(...p));
+    c.strokeStyle = color;
+    c.lineWidth = 1.9;
+    c.stroke();
+    const end = points.at(-1),
+      prev = points.at(-2),
+      a = artAngle(prev, end);
+    c.beginPath();
+    c.moveTo(...end);
+    c.lineTo(end[0] - 8 * Math.cos(a - 0.48), end[1] - 8 * Math.sin(a - 0.48));
+    c.lineTo(end[0] - 8 * Math.cos(a + 0.48), end[1] - 8 * Math.sin(a + 0.48));
+    c.closePath();
+    artFill(c, color);
+  }
+  function drawFootwork(c, move, phase, t, progress) {
+    const initial = [
+      [136, 90],
+      [190, 180],
     ];
-    const side = /rear|cross/.test(move) ? 'R' : 'L';
-    const set = (k, x, y) => {
-      pose[k + side] = [x, y];
+    const poses =
+      move === 'step-in'
+        ? [
+            initial,
+            [
+              [136, 49],
+              [190, 180],
+            ],
+            [
+              [136, 49],
+              [190, 139],
+            ],
+          ]
+        : move === 'step-out'
+          ? [
+              initial,
+              [
+                [136, 90],
+                [190, 219],
+              ],
+              [
+                [136, 129],
+                [190, 219],
+              ],
+            ]
+          : [
+              initial,
+              [
+                [136, 90],
+                [234, 139],
+              ],
+              [
+                [136, 90],
+                [234, 139],
+              ],
+            ];
+    const shoe = (point, color, angle, ghost = false) => {
+      c.save();
+      c.translate(...point);
+      c.rotate(angle);
+      c.globalAlpha = ghost ? 0.23 : 1;
+      c.beginPath();
+      c.moveTo(-10, 18);
+      c.bezierCurveTo(-13, 12, -10, 2, -12, -10);
+      c.bezierCurveTo(-12, -22, -5, -27, 2, -27);
+      c.bezierCurveTo(12, -27, 14, -19, 12, -8);
+      c.bezierCurveTo(9, 1, 10, 11, 8, 19);
+      c.quadraticCurveTo(0, 24, -10, 18);
+      c.closePath();
+      artFill(
+        c,
+        artGradient(c, -12, -24, 12, 19, [
+          [0, '#696a6e'],
+          [0.42, '#45464a'],
+          [1, '#292a2e'],
+        ]),
+        color,
+        1.7,
+      );
+      artLine(
+        c,
+        [
+          [-7, -10],
+          [7, -10],
+        ],
+        '#dddddd55',
+        1,
+      );
+      for (let y = -6; y <= 9; y += 4)
+        artLine(
+          c,
+          [
+            [-6, y],
+            [6, y],
+          ],
+          '#d9d9db8c',
+          0.85,
+        );
+      artLine(
+        c,
+        [
+          [-6, 17],
+          [5, 17],
+        ],
+        color,
+        2.3,
+      );
+      c.restore();
     };
-    const body = move.startsWith('body-');
-    if (body && step !== 2) {
-      shift(torso, 0, 25);
-      shift(['kneeL', 'kneeR'], 3, 9);
-    }
-    if (move === 'roll' && step === 2) shift(torso, 26, 0);
-    if (step !== 1) return pose;
-    if (/jab|cross|feint/.test(move)) {
-      const feint = move === 'feint',
-        y = body ? 119 : 73,
-        x = feint ? 196 : 244;
-      if (side === 'R') {
-        shift(['shoulderR', 'hipR', 'head'], 12, 0);
-        pose.footR = [95, 230];
+    artLine(
+      c,
+      [
+        [160, 18],
+        [160, 235],
+      ],
+      '#a9a9ad35',
+      1.1,
+      [4, 6],
+    );
+    artArrow(
+      c,
+      [
+        [160, 43],
+        [160, 17],
+      ],
+      '#92979d',
+    );
+    for (let i = 0; i < 2; i++) {
+      const p = artMix(poses[phase][i], poses[phase + 1][i], t),
+        color = i === 0 ? techniqueColors.lead : techniqueColors.rear;
+      const angle = (i ? 0.35 : 0) + (move === 'pivot' ? -Math.min(progress, 1) * 0.8 : 0);
+      shoe(initial[i], color, i ? 0.35 : 0, true);
+      if (progress > 0.1 && Math.hypot(p[0] - initial[i][0], p[1] - initial[i][1]) > 5) {
+        if (move === 'pivot' && i === 1) artArrow(c, [initial[i], [229, 187], p], color, true);
+        else artArrow(c, [initial[i], p], color);
       }
-      set('elbow', feint ? 171 : 195, y + 7);
-      set('hand', x, y);
-    } else if (/hook/.test(move)) {
-      set('elbow', side === 'L' ? 106 : 214, body ? 121 : 86);
-      set('hand', side === 'L' ? 170 : 150, body ? 120 : 81);
-      shift(['head', 'hipL', 'hipR'], side === 'L' ? 7 : -7, 0);
-    } else if (/uppercut/.test(move)) {
-      set('elbow', 177, 117);
-      set('hand', 196, 56);
-      shift(['head', 'shoulder' + side], 8, -4);
-    } else if (move === 'slip') {
-      shift(torso, 31, 8);
-      shift(['kneeL', 'kneeR'], 8, 3);
-    } else if (move === 'roll') {
-      shift(torso, 10, 39);
-      shift(['kneeL', 'kneeR'], 5, 14);
-    } else if (move === 'pull') {
-      shift(torso, -28, 0);
-      shift(['kneeR'], -6, 2);
-    } else if (/kick|knee/.test(move)) {
-      shift(torso, -10, 2);
-      const kick = move.includes('kick');
-      set('knee', 199, kick ? 150 : 133);
-      set('foot', kick ? 250 : 167, kick ? 144 : 182);
-      if (side === 'L') {
-        pose.kneeR = [114, 190];
-        pose.footR = [109, 233];
-      } else {
-        pose.kneeL = [141, 190];
-        pose.footL = [141, 233];
-      }
-    } else if (/elbow/.test(move)) {
-      set('elbow', side === 'L' ? 174 : 146, 83);
-      set('hand', side === 'L' ? 132 : 188, 73);
+      shoe(p, color, angle);
     }
-    return pose;
   }
+
   function drawTechnique(canvas, move, stance, progress = 1) {
     const c = canvas.getContext('2d');
     if (!c) return;
     const W = 320,
-      H = 256,
-      { lead, rear, ink, muted } = techniqueColors;
+      H = 256;
     c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-    c.clearRect(0, 0, W, H);
-    const bg = c.createRadialGradient(160, 105, 12, 160, 105, 190);
-    bg.addColorStop(0, '#253343');
-    bg.addColorStop(1, '#0c131d');
-    c.fillStyle = bg;
-    c.fillRect(0, 0, W, H);
-    const line = (points, color, width = 2, dash = []) => {
-      c.beginPath();
-      c.setLineDash(dash);
-      c.lineCap = 'round';
-      c.lineJoin = 'round';
-      c.moveTo(...points[0]);
-      points.slice(1).forEach((p) => c.lineTo(...p));
-      c.strokeStyle = color;
-      c.lineWidth = width;
-      c.stroke();
-      c.setLineDash([]);
-    };
-    const ellipse = (x, y, rx, ry, fill, angle = 0, stroke = null) => {
-      c.beginPath();
-      c.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
-      c.fillStyle = fill;
-      c.fill();
-      if (stroke) {
-        c.strokeStyle = stroke;
-        c.lineWidth = 1.5;
-        c.stroke();
-      }
-    };
-    const arrow = (points, color = '#ffd184') => {
-      if (points.length < 2) return;
-      line(points, color, 2.4, [4, 5]);
-      const end = points.at(-1),
-        prev = points.at(-2),
-        a = Math.atan2(end[1] - prev[1], end[0] - prev[0]);
-      line(
-        [
-          [end[0] - 8 * Math.cos(a - 0.52), end[1] - 8 * Math.sin(a - 0.52)],
-          end,
-          [end[0] - 8 * Math.cos(a + 0.52), end[1] - 8 * Math.sin(a + 0.52)],
-        ],
-        color,
-        2.4,
-      );
-    };
-    const polygon = (points, fill, stroke) => {
-      c.beginPath();
-      c.moveTo(...points[0]);
-      points.slice(1).forEach((p) => c.lineTo(...p));
-      c.closePath();
-      c.fillStyle = fill;
-      c.fill();
-      c.strokeStyle = stroke;
-      c.lineWidth = 1.7;
-      c.stroke();
-    };
-    const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    artBackdrop(c, W, H);
     const phase = Math.min(1, Math.floor(progress)),
       t = Math.min(1, progress - phase);
-    const mirror = stance === 'southpaw';
     c.save();
-    if (mirror) {
+    const overhead = ['step-in', 'step-out', 'pivot'].includes(move);
+    if (overhead ? stance === 'southpaw' : stance !== 'southpaw') {
       c.translate(W, 0);
       c.scale(-1, 1);
     }
-    // A quiet reference grid and floor provide a stable orientation.
-    for (let x = 20; x < W; x += 20)
-      line(
-        [
-          [x, 14],
-          [x, 242],
-        ],
-        '#ffffff08',
-        1,
-      );
-    for (let y = 22; y < H; y += 20)
-      line(
-        [
-          [12, y],
-          [308, y],
-        ],
-        '#ffffff08',
-        1,
-      );
-    if (['step-in', 'step-out', 'pivot'].includes(move)) {
-      const initial = [
-        [136, 92],
-        [190, 181],
-      ];
-      const poses =
-        move === 'step-in'
-          ? [
-              initial,
-              [
-                [136, 48],
-                [190, 181],
-              ],
-              [
-                [136, 48],
-                [190, 137],
-              ],
-            ]
-          : move === 'step-out'
-            ? [
-                initial,
-                [
-                  [136, 92],
-                  [190, 223],
-                ],
-                [
-                  [136, 134],
-                  [190, 223],
-                ],
-              ]
-            : [
-                initial,
-                [
-                  [136, 92],
-                  [235, 138],
-                ],
-                [
-                  [136, 92],
-                  [235, 138],
-                ],
-              ];
-      const foot = (p, color, angle, ghost = false) => {
-        c.save();
-        c.globalAlpha = ghost ? 0.22 : 1;
-        ellipse(p[0], p[1], 12, 24, color, angle, ink);
-        ellipse(p[0], p[1] - 7, 7, 9, '#15223570', angle);
-        c.restore();
-      };
-      line(
-        [
-          [160, 22],
-          [160, 237],
-        ],
-        '#8493a855',
-        1.5,
-        [5, 6],
-      );
-      arrow(
-        [
-          [160, 45],
-          [160, 18],
-        ],
-        muted,
-      );
-      for (let i = 0; i < 2; i++) {
-        const a = poses[phase][i],
-          b = poses[phase + 1][i],
-          p = mix(a, b, t),
-          color = i === 0 ? lead : rear;
-        const angle = (i ? 0.35 : 0) + (move === 'pivot' ? -Math.min(progress, 1) * 0.8 : 0);
-        foot(initial[i], color, i ? 0.35 : 0, true);
-        if (progress > 0.1 && Math.hypot(p[0] - initial[i][0], p[1] - initial[i][1]) > 5)
-          arrow([initial[i], p], color);
-        foot(p, color, angle);
-      }
+    if (overhead) {
+      drawFootwork(c, move, phase, t, progress);
       c.restore();
       return;
     }
-    const a = techniquePose(move, phase),
-      b = techniquePose(move, phase + 1);
-    const p = Object.fromEntries(Object.keys(a).map((k) => [k, mix(a[k], b[k], t)]));
+    const athlete = window.CornerworkTechniqueAthlete;
+    const p = athlete.points(move, progress);
     const front = /hook|elbow|slip|roll/.test(move);
-    line(
-      [
-        [32, 244],
-        [288, 244],
-      ],
-      '#92a5b455',
-      1.5,
-    );
-    ellipse(133, 242, 83, 7, '#00000067');
     if (front)
-      line(
+      artLine(
+        c,
         [
-          [160, 15],
-          [160, 240],
+          [160, 21],
+          [160, 234],
         ],
-        '#dbe7f14a',
-        1.5,
-        [5, 6],
+        '#a1a1a64a',
+        0.8,
+        [4, 6],
       );
     else
-      line(
+      artLine(
+        c,
         [
-          [265, 25],
-          [265, 209],
+          [266, 25],
+          [266, 220],
         ],
-        '#dbe7f14a',
-        1.5,
-        [5, 6],
+        '#a1a1a64a',
+        0.8,
+        [4, 6],
       );
-    const limb = (points, color, width) => {
-      line(points, '#101923', width + 6);
-      line(points, color, width);
-      line(points.slice(0, 2), '#ffffff20', width * 0.32);
-    };
-    for (const s of ['R', 'L']) {
-      const color = s === 'L' ? lead : rear;
-      limb([p['hip' + s], p['knee' + s], p['foot' + s]], color, 13);
-      const foot = p['foot' + s],
-        raised = foot[1] < 215;
-      ellipse(
-        foot[0] + (front ? 0 : 4),
-        foot[1] + 3,
-        raised ? 10 : 15,
-        6,
-        color,
-        raised ? -0.2 : 0,
-        '#101923',
+    const punch = /jab|cross|hook/.test(move);
+    const bodyShot = move.startsWith('body-');
+    const attackSide = /rear|cross/.test(move) ? 'R' : 'L';
+    const targetY = punch ? athlete.points(move, 1)['hand' + attackSide][1] : 0;
+    if (punch) {
+      artLine(
+        c,
+        front
+          ? [
+              [35, targetY],
+              [285, targetY],
+            ]
+          : [
+              [222, targetY],
+              [288, targetY],
+            ],
+        '#f3b98170',
+        0.8,
+        [3, 4],
       );
     }
-    const punchSide = /rear|cross/.test(move) ? 'R' : 'L';
-    const striking = Math.abs(progress - 1) < 0.65;
-    const grip = techniqueGrip(move);
-    const arm = (s) => {
-      const color = s === 'L' ? lead : rear,
-        hand = p['hand' + s],
-        elbow = p['elbow' + s],
-        ang = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
-      const wrist = [hand[0] - 12 * Math.cos(ang), hand[1] - 12 * Math.sin(ang)];
-      limb([p['shoulder' + s], elbow, wrist], color, 13);
-      const active = striking && s === punchSide && grip;
-      // In the front view a palm-in hook's palm faces the boxer, not the viewer.
-      // The close-up is the boxer's view and reveals that hidden palm panel.
-      const face = active && grip.type === 'uppercut' ? 'palm' : 'back';
-      const thumbSide =
-        active && grip.type === 'hook'
-          ? Math.cos(ang) >= 0
-            ? -1
-            : 1
-          : active && grip.type === 'uppercut'
-            ? -1
-            : 1;
-      drawBoxingGlove(c, hand[0], hand[1], ang, s, face, thumbSide, 0.92);
-    };
-    polygon([p.shoulderR, p.shoulderL, p.hipL, p.hipR], '#566979', '#a6b6c6');
-    line([mix(p.shoulderL, p.shoulderR, 0.5), mix(p.hipL, p.hipR, 0.5)], '#a3b5c34a', 1.4);
-    line([p.hipR, p.hipL], '#15202d', 5);
-    const h = p.head;
-    line([mix(p.shoulderL, p.shoulderR, 0.5), [h[0], h[1] + 16]], '#b5c1cc', 11);
-    ellipse(h[0], h[1], 17, 21, '#c7d2db', front ? 0 : -0.14, '#172331');
-    if (front) {
-      line(
-        [
-          [h[0] - 9, h[1] - 4],
-          [h[0] - 3, h[1] - 4],
-        ],
-        '#354657',
-        2,
-      );
-      line(
-        [
-          [h[0] + 3, h[1] - 4],
-          [h[0] + 9, h[1] - 4],
-        ],
-        '#354657',
-        2,
-      );
-    } else {
-      polygon(
-        [
-          [h[0] + 14, h[1] - 6],
-          [h[0] + 21, h[1] + 1],
-          [h[0] + 14, h[1] + 5],
-        ],
-        '#c7d2db',
-        '#a9bbca',
-      );
-      line(
-        [
-          [h[0] + 5, h[1] - 5],
-          [h[0] + 12, h[1] - 5],
-        ],
-        '#354657',
-        2,
-      );
-    }
-    const topArm = striking && punchSide === 'R' ? 'R' : 'L';
-    arm(topArm === 'R' ? 'L' : 'R');
-    arm(topArm);
-    if (progress > 0.1 && move !== 'stance') {
-      const initial = techniquePose(move, 0),
-        action = techniquePose(move, 1),
-        side = /rear|cross/.test(move) ? 'R' : 'L',
-        key = /slip|roll|pull/.test(move)
-          ? 'head'
-          : /kick|knee/.test(move)
-            ? 'knee' + side
-            : /elbow/.test(move)
-              ? 'elbow' + side
-              : 'hand' + side;
+    canvas.dataset.renderer = athlete.draw(c, move, progress);
+    if (progress > 0.08 && move !== 'stance') {
+      const initial = athlete.points(move, 0),
+        action = athlete.points(move, 1);
+      const s = /rear|cross/.test(move) ? 'R' : 'L';
+      const key = /slip|roll|pull/.test(move)
+        ? 'head'
+        : /kick|knee/.test(move)
+          ? 'knee' + s
+          : /elbow/.test(move)
+            ? 'elbow' + s
+            : 'hand' + s;
       const start = initial[key],
         end = action[key],
         point = p[key];
-      if (move === 'roll') {
-        arrow([
-          [start[0] - 23, start[1]],
-          [start[0] - 15, start[1] + 38],
-          [end[0] + 10, end[1] + 16],
-          [start[0] + 47, start[1] + 4],
-        ]);
-      } else if (/uppercut/.test(move)) {
-        arrow([
-          [start[0] + 20, start[1] + 40],
-          [end[0] + 23, end[1] + 40],
-          [end[0] + 20, end[1] + 5],
-        ]);
-      } else if (/hook|elbow/.test(move)) {
-        const dir = side === 'L' ? 1 : -1;
-        arrow([
-          [start[0] - dir * 25, start[1] - 17],
-          [start[0] + dir * 4, start[1] - 30],
-          [end[0] + dir * 13, end[1] - 17],
-        ]);
+      if (move === 'roll')
+        artArrow(
+          c,
+          [
+            [start[0] - 27, start[1] - 7],
+            [start[0] - 15, start[1] + 38],
+            [end[0] + 12, end[1] + 38],
+            [start[0] + 37, start[1] - 4],
+          ],
+          techniqueColors.motion,
+          true,
+        );
+      else if (/uppercut/.test(move))
+        artArrow(
+          c,
+          [
+            [start[0] + 31, start[1] + 41],
+            [end[0] + 39, end[1] + 37],
+            [end[0] + 27, end[1] - 3],
+          ],
+          techniqueColors.motion,
+          true,
+        );
+      else if (/hook|elbow/.test(move)) {
+        const dir = s === 'L' ? 1 : -1;
+        const y = bodyShot ? end[1] - 12 : Math.min(start[1], end[1]) - 27;
+        artArrow(
+          c,
+          [
+            [start[0] - dir * 22, y + 7],
+            [start[0] + dir * 12, y - 21],
+            [end[0] + dir * 23, y + 6],
+          ],
+          techniqueColors.motion,
+          true,
+        );
       } else if (/kick|knee/.test(move)) {
-        arrow([
-          [start[0] + 15, start[1] + 8],
-          [end[0] + 22, end[1] + 25],
-          [end[0] + 20, end[1] - 5],
-        ]);
+        artArrow(
+          c,
+          [
+            [start[0] + 22, start[1] + 5],
+            [end[0] + 29, end[1] + 28],
+            [end[0] + 24, end[1] - 5],
+          ],
+          techniqueColors.motion,
+          true,
+        );
       } else if (Math.hypot(point[0] - start[0], point[1] - start[1]) > 4) {
-        arrow([
-          [start[0], start[1] - 22],
-          [point[0], point[1] - 22],
-        ]);
+        const lift = /slip|pull/.test(move) ? 27 : 23;
+        artArrow(
+          c,
+          [
+            [start[0], start[1] - lift],
+            [point[0], point[1] - lift],
+          ],
+          techniqueColors.motion,
+        );
       }
     }
     c.restore();
+  }
+
+  // Build-time atlas rendered by this same model; card navigation remains
+  // instant even on older phones. Keep a procedural fallback for a failed
+  // image/offline cache and cache those results during the current session.
+  const techniquePreviewOrder = [
+    'stance',
+    'jab',
+    'cross',
+    'lead-hook',
+    'rear-hook',
+    'lead-uppercut',
+    'rear-uppercut',
+    'feint',
+    'body-jab',
+    'body-cross',
+    'body-lead-hook',
+    'body-rear-hook',
+    'slip',
+    'roll',
+    'pull',
+    'step-in',
+    'step-out',
+    'pivot',
+    'lead-kick',
+    'rear-kick',
+    'lead-knee',
+    'rear-knee',
+    'lead-elbow',
+    'rear-elbow',
+  ];
+  // Mobile playback uses one small, browser-rendered image sheet per move.
+  // The visible frame is selected by moving a normal HTML image, not by
+  // repeatedly copying a large atlas into the canvas.
+  const demoFrameCount = 21,
+    demoColumns = 5;
+  const demoImageUrl = (move) => 'assets/technique-motion/' + move + '-v1.webp';
+  window.CornerworkTechniqueArtwork = {
+    draw: drawTechnique,
+    moves: techniquePreviewOrder.slice(),
+    demoImageUrl,
+  };
+
+  const techniqueAtlas = new Image();
+  techniqueAtlas.src = 'assets/technique-atlas-v3.webp';
+  const techniquePreviewCache = new Map();
+  function drawTechniquePreview(canvas, move, stance) {
+    const index = techniquePreviewOrder.indexOf(move);
+    if (index >= 0 && techniqueAtlas.complete && techniqueAtlas.naturalWidth === 1920) {
+      const c = canvas.getContext('2d');
+      c.save();
+      if (stance === 'southpaw') {
+        c.translate(canvas.width, 0);
+        c.scale(-1, 1);
+      }
+      c.drawImage(
+        techniqueAtlas,
+        (index % 4) * 480,
+        Math.floor(index / 4) * 384,
+        480,
+        384,
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      );
+      c.restore();
+      canvas.dataset.renderer = 'atlas';
+      return;
+    }
+    const key = move + ':' + stance;
+    const cached = techniquePreviewCache.get(key);
+    if (cached) {
+      canvas.getContext('2d').drawImage(cached, 0, 0);
+      canvas.dataset.renderer = cached.dataset.renderer || 'overhead';
+      return;
+    }
+    drawTechnique(canvas, move, stance, ['step-in', 'step-out', 'pivot'].includes(move) ? 2 : 1);
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    copy.getContext('2d').drawImage(canvas, 0, 0);
+    copy.dataset.renderer = canvas.dataset.renderer || 'overhead';
+    techniquePreviewCache.set(key, copy);
   }
 
   function buildTechniques() {
@@ -2970,7 +2767,8 @@
         <div class="technique-lesson-layout">
           <div class="technique-player">
             <div class="technique-stage">
-              <canvas id="techniqueCanvas" width="640" height="512" role="img"></canvas>
+              <canvas id="techniqueCanvas" width="800" height="640" role="img"></canvas>
+              <div id="techniqueSprite" class="technique-sprite" role="img" hidden><img id="techniqueSpriteImage" alt="" draggable="false" hidden><span id="techniqueSpriteStatus" class="technique-sprite-status" role="status">Loading movement…</span></div>
               <span class="technique-view" id="techniqueView"></span>
               <button type="button" id="techniqueGripToggle" aria-pressed="false" hidden>Glove close-up</button>
             </div>
@@ -2992,7 +2790,7 @@
             <div class="technique-mistake"><strong>Common mistake</strong><p id="techniqueMistake"></p></div>
           </div>
         </div>
-        <p class="technique-disclaimer">Simplified movement guide. Practice slowly, use space around you, and ask a qualified coach to check your form.</p>
+        <p class="technique-disclaimer">Illustrated movement guide. Practice slowly, use space around you, and ask a qualified coach to check your form.</p>
       </section>`,
       'technique-catalogue',
     );
@@ -3003,6 +2801,9 @@
       browse = find('#techniqueBrowse'),
       detail = find('#techniqueDetail'),
       canvas = find('#techniqueCanvas'),
+      sprite = find('#techniqueSprite'),
+      spriteImage = find('#techniqueSpriteImage'),
+      spriteStatus = find('#techniqueSpriteStatus'),
       steps = find('#techniqueSteps'),
       play = find('#techniquePlay'),
       gripToggle = find('#techniqueGripToggle'),
@@ -3011,15 +2812,26 @@
     let category = 'All',
       stance = 'orthodox',
       selected = null,
-      frame = 0,
+      demoTimer = 0,
+      demoFrame = 0,
+      demoMode = null,
+      spriteRequest = null,
+      spriteFailedMove = null,
+      demoToken = 0,
+      playing = false,
       progress = 0,
       closeup = false,
       activeStep = 0,
       browseScroll = 0,
       lastCard = null;
     const stop = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
+      clearTimeout(demoTimer);
+      cancelAnimationFrame(demoFrame);
+      demoTimer = 0;
+      demoFrame = 0;
+      demoMode = null;
+      demoToken++;
+      playing = false;
       play.textContent = 'Play demo';
       play.setAttribute('aria-pressed', 'false');
     };
@@ -3042,17 +2854,12 @@
       grid.innerHTML = matches
         .map(
           (t) => `<button type="button" class="technique-card" data-technique="${t.id}">
-        <div class="technique-card-visual"><canvas width="320" height="256" aria-hidden="true"></canvas><span class="technique-call">${safe(t.call)}</span></div>
+        <div class="technique-card-visual"><canvas width="640" height="512" aria-hidden="true"></canvas><span class="technique-call">${safe(t.call)}</span></div>
         <div class="technique-card-info"><span class="technique-card-group">${safe(t.group)}</span><strong>${safe(t.title)}</strong><span>${safe(t.summary)}</span><span class="technique-card-link">View technique <b aria-hidden="true">›</b></span></div></button>`,
         )
         .join('');
       grid.querySelectorAll('[data-technique]').forEach((card, index) => {
-        drawTechnique(
-          card.querySelector('canvas'),
-          matches[index].pose,
-          stance,
-          ['step-in', 'step-out', 'pivot'].includes(matches[index].pose) ? 2 : 1,
-        );
+        drawTechniquePreview(card.querySelector('canvas'), matches[index].pose, stance);
         card.onclick = () => {
           lastCard = card.dataset.technique;
           showDetail(matches[index]);
@@ -3069,21 +2876,115 @@
       technique.group === 'Footwork'
         ? 'Overhead view'
         : /hook|elbow|slip|roll/.test(technique.pose)
-          ? 'Mirror view'
-          : 'Side view';
+          ? 'Front three-quarter view'
+          : 'Lead-side view';
+    // Retain the proven live 3D renderer on desktop. Touch phones use a
+    // decoded DOM image, whose transform is handled by the browser compositor.
+    const prefersSprite = () => matchMedia('(pointer: coarse), (max-width: 740px)').matches;
+    function showCanvas() {
+      sprite.hidden = true;
+      canvas.hidden = false;
+    }
+    function loadSprite(move) {
+      if (spriteRequest?.move === move) return spriteRequest.ready;
+      if (spriteRequest) spriteRequest.finish(false);
+      let resolve, timer;
+      const ready = new Promise((done) => {
+        resolve = done;
+      });
+      const request = {
+        move,
+        ready,
+        finish(ok) {
+          clearTimeout(timer);
+          if (!ok && spriteRequest === request) spriteRequest = null;
+          resolve(ok);
+        },
+      };
+      spriteRequest = request;
+      const loaded = () =>
+        request.finish(
+          spriteRequest === request &&
+            spriteImage.naturalWidth === 1600 &&
+            spriteImage.naturalHeight === 1280,
+        );
+      spriteImage.onload = loaded;
+      spriteImage.onerror = () => request.finish(false);
+      timer = setTimeout(() => request.finish(false), 5000);
+      spriteImage.src = demoImageUrl(move);
+      if (spriteImage.complete) loaded();
+      return ready;
+    }
+    function drawSprite(value) {
+      if (
+        !selected ||
+        spriteRequest?.move !== selected.pose ||
+        !spriteImage.complete ||
+        spriteImage.naturalWidth !== 1600 ||
+        spriteImage.naturalHeight !== 1280
+      )
+        return false;
+      const frame = Math.max(0, Math.min(demoFrameCount - 1, Math.round(value * 10)));
+      const col = frame % demoColumns,
+        row = Math.floor(frame / demoColumns);
+      spriteImage.style.transform = 'translate(' + -col * 20 + '%, ' + -row * 20 + '%)';
+      sprite.classList.toggle('is-mirrored', stance === 'southpaw');
+      sprite.dataset.frame = String(frame);
+      sprite.dataset.renderer = 'native-image';
+      sprite.setAttribute('aria-busy', 'false');
+      spriteImage.hidden = false;
+      spriteStatus.hidden = true;
+      sprite.hidden = false;
+      canvas.hidden = true;
+      return true;
+    }
     function drawSelected() {
       if (!selected) return;
-      if (closeup) drawGripCloseup(canvas, selected.pose, stance);
-      else drawTechnique(canvas, selected.pose, stance, progress);
+      if (closeup) {
+        showCanvas();
+        drawGripCloseup(canvas, selected.pose, stance);
+        return;
+      }
+      if (
+        demoMode === 'sprite' ||
+        (!demoMode && prefersSprite() && spriteFailedMove !== selected.pose)
+      ) {
+        if (drawSprite(progress)) return;
+        // Do not render even one live canvas pose on phones while the image
+        // is loading. Show a visible loading state and preserve the chosen step.
+        const technique = selected;
+        spriteImage.hidden = true;
+        spriteStatus.hidden = false;
+        sprite.setAttribute('aria-busy', 'true');
+        sprite.hidden = false;
+        canvas.hidden = true;
+        loadSprite(technique.pose).then((ready) => {
+          if (selected !== technique || closeup || !el.open) return;
+          if (!ready) spriteFailedMove = technique.pose;
+          if (!playing) drawSelected();
+        });
+        return;
+      }
+      showCanvas();
+      drawTechnique(canvas, selected.pose, stance, progress);
+    }
+    function labelVisual() {
+      const grip = techniqueGrip(selected.pose);
+      const label =
+        closeup && grip
+          ? selected.title + ', ' + stance + ' hand position: ' + grip.title + '. ' + grip.detail
+          : selected.title + ', ' + stance + ': ' + selected.steps[activeStep];
+      canvas.setAttribute('aria-label', label);
+      sprite.setAttribute('aria-label', label);
     }
     function updateView() {
       if (!selected) return;
       const grip = techniqueGrip(selected.pose);
       const label =
         closeup && grip
-          ? ['hook', 'uppercut'].includes(grip.type)
-            ? 'Boxer’s view'
-            : 'Glove side view'
+          ? grip.type === 'straight'
+            ? 'Top view · palm down'
+            : 'Boxer’s view'
           : getView(selected) +
             (/jab|cross|hook/.test(selected.pose)
               ? selected.pose.startsWith('body-')
@@ -3101,12 +3002,7 @@
       gripToggle.hidden = !grip;
       gripToggle.setAttribute('aria-pressed', String(closeup));
       gripToggle.textContent = closeup ? 'Full move' : 'Glove close-up';
-      canvas.setAttribute(
-        'aria-label',
-        closeup && grip
-          ? selected.title + ', ' + stance + ' hand position: ' + grip.title + '. ' + grip.detail
-          : selected.title + ', ' + stance + ': ' + selected.steps[activeStep],
-      );
+      labelVisual();
       drawSelected();
     }
     function setCloseup(value) {
@@ -3116,6 +3012,8 @@
     function setProgress(value) {
       if (!selected) return;
       progress = value;
+      // Commit the visual before advancing the accompanying instruction.
+      drawSelected();
       const step = Math.min(2, Math.round(progress));
       if (step !== activeStep || !steps.querySelector('[aria-current="step"]')) {
         activeStep = step;
@@ -3124,13 +3022,8 @@
           else button.removeAttribute('aria-current');
         });
         find('#techniqueStageLabel').textContent = 'Step ' + (step + 1) + ' of 3';
-        if (!closeup)
-          canvas.setAttribute(
-            'aria-label',
-            selected.title + ', ' + stance + ': ' + selected.steps[step],
-          );
+        if (!closeup) labelVisual();
       }
-      drawSelected();
     }
     function updateStance() {
       el.querySelectorAll('[data-technique-stance]').forEach((btn) =>
@@ -3147,6 +3040,7 @@
       selected = technique;
       updateHeader();
       closeup = false;
+      spriteFailedMove = null;
       browseScroll = shell.scrollTop;
       browse.hidden = true;
       detail.hidden = false;
@@ -3224,25 +3118,37 @@
       stop();
       setCloseup(!closeup);
     };
-    play.onclick = () => {
-      if (frame) {
-        stop();
-        return;
-      }
-      if (!selected) return;
-      if (closeup) setCloseup(false);
-      // Explicit Play is opt-in even when reduced motion is enabled.
-      play.setAttribute('aria-pressed', 'true');
-      const startTime = performance.now();
+    function activeDemo(token) {
+      return playing && token === demoToken && el.open && !detail.hidden;
+    }
+    function startSpriteDemo(token) {
+      if (!activeDemo(token)) return;
+      demoMode = 'sprite';
       play.textContent = 'Stop demo';
-      setProgress(0);
-      const animate = (now) => {
-        const elapsed = now - startTime;
-        if (!el.open || detail.hidden) {
-          stop();
+      let index = 0;
+      const tick = () => {
+        if (!activeDemo(token)) return;
+        setProgress(index / 10);
+        const delay = index === 0 ? 800 : index === 10 ? 1000 : index === 20 ? 700 : 100;
+        if (index++ === 20) {
+          demoTimer = setTimeout(stop, delay);
           return;
         }
-        // Hold each key pose to make it easy to follow, then interpolate slowly.
+        demoTimer = setTimeout(tick, delay);
+      };
+      tick();
+    }
+    function startLiveDemo(token) {
+      if (!activeDemo(token)) return;
+      demoMode = 'live';
+      play.textContent = 'Stop demo';
+      setProgress(0);
+      // Restore the previous desktop path: generate the actual interpolated
+      // athlete pose on requestAnimationFrame, rather than painting sprites.
+      const startTime = performance.now();
+      const animate = (now) => {
+        if (!activeDemo(token)) return;
+        const elapsed = now - startTime;
         const value =
           elapsed < 800
             ? 0
@@ -3253,11 +3159,41 @@
                 : elapsed < 3800
                   ? 1 + (elapsed - 2800) / 1000
                   : 2;
-        setProgress(value);
-        if (elapsed < 4500) frame = requestAnimationFrame(animate);
+        // Skip repeated held poses and cap costly live redraws at ~16fps.
+        if (Math.abs(value - progress) >= 0.0625 || (Number.isInteger(value) && value !== progress))
+          setProgress(value);
+        if (elapsed < 4500) demoFrame = requestAnimationFrame(animate);
         else stop();
       };
-      frame = requestAnimationFrame(animate);
+      demoFrame = requestAnimationFrame(animate);
+    }
+    // Explicit Play works with reduced motion enabled; there is no autoplay.
+    play.onclick = () => {
+      if (playing) {
+        stop();
+        return;
+      }
+      if (!selected) return;
+      playing = true;
+      const token = ++demoToken;
+      if (closeup) setCloseup(false);
+      play.setAttribute('aria-pressed', 'true');
+      if (!prefersSprite()) {
+        startLiveDemo(token);
+        return;
+      }
+      play.textContent = 'Loading demo…';
+      // Only start the clock when the image actually loads. A failed fetch
+      // falls back to the same live path as desktop; no invisible timed demo.
+      const sheetMove = selected.pose;
+      loadSprite(sheetMove).then((ready) => {
+        if (!activeDemo(token) || selected.pose !== sheetMove) return;
+        if (ready) startSpriteDemo(token);
+        else {
+          spriteFailedMove = sheetMove;
+          startLiveDemo(token);
+        }
+      });
     };
     el.addEventListener('close', stop);
     document.addEventListener('visibilitychange', () => {
