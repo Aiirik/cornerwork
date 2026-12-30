@@ -3418,3 +3418,35 @@ select {
     max-height: clamp(180px, 38dvh, 275px);
   }
 }
+
+/* Reserve a dedicated toolbar row: camera labels and the grip switch must
+   never cover a glove, face or motion arrow in either stance. */
+.technique-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.technique-stage canvas {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.technique-stage .technique-view {
+  position: static;
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  margin: 8px;
+  background: transparent;
+  padding: 5px 4px;
+}
+#techniqueGripToggle {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  margin: 7px 8px;
+}
+@media (max-width: 740px) {
+  .technique-stage:not(.is-grip-closeup) canvas {
+    max-height: clamp(158px, 31dvh, 238px);
+  }
+}

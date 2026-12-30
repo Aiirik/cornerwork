@@ -867,6 +867,9 @@ test('punch lessons show distinct grip close-ups and preserve demonstration stat
   const zoom = catalogue.locator('#techniqueGripToggle');
   await catalogue.locator('[data-technique="lead-hook"]').click();
   await expect(catalogue.locator('#techniqueGripTitle')).toHaveText('Thumb up · Palm toward you');
+  const canvasTop = await canvas.evaluate((node) => node.getBoundingClientRect().top);
+  const gripBottom = await zoom.evaluate((node) => node.getBoundingClientRect().bottom);
+  expect(gripBottom).toBeLessThanOrEqual(canvasTop);
   await expect(catalogue.locator('#techniqueGripNote')).toContainText('palm-down hook');
   await catalogue.locator('[data-technique-step="1"]').click();
   const full = await image();
