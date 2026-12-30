@@ -2757,25 +2757,52 @@
         <p id="techniqueEmpty" class="technique-empty" hidden>No matching moves. Try another search or category.</p>
       </section>
       <section id="techniqueDetail" class="technique-detail" hidden>
-        <div class="technique-detail-nav">
+        <div class="technique-detail-heading">
+          <div class="technique-detail-title">
+            <span id="techniqueCategory"></span>
+            <div class="technique-title-line"><h3 id="techniqueTitle" tabindex="-1"></h3><span class="technique-call" id="techniqueCall"></span></div>
+            <p id="techniqueSummary"></p>
+          </div>
           <div class="technique-stance" role="group" aria-label="Demonstration stance">
             <button type="button" data-technique-stance="orthodox">Orthodox</button>
             <button type="button" data-technique-stance="southpaw">Southpaw</button>
           </div>
         </div>
-        <div class="technique-detail-title"><div><span id="techniqueCategory"></span><h3 id="techniqueTitle" tabindex="-1"></h3><p id="techniqueSummary"></p></div><span class="technique-call" id="techniqueCall"></span></div>
+        <div class="technique-target-controls">
+          <span class="technique-control-label">Target</span>
+          <div class="technique-target-options" role="group" aria-label="Training target">
+            <button type="button" data-technique-target="none" aria-pressed="true">None</button>
+            <button type="button" data-technique-target="hanging" aria-pressed="false" aria-label="Hanging bag">Hanging bag</button>
+            <button type="button" data-technique-target="floor" aria-pressed="false" aria-label="Century XXL Pro floor bag" title="Century XXL Pro-style freestanding bag">XXL floor bag</button>
+            <button type="button" data-technique-target="bob" aria-pressed="false" aria-label="BOB dummy">BOB dummy</button>
+          </div>
+        </div>
         <div class="technique-lesson-layout">
-          <div class="technique-player">
-            <div class="technique-stage">
-              <canvas id="techniqueCanvas" width="800" height="640" role="img"></canvas>
-              <div id="techniqueSprite" class="technique-sprite" role="img" hidden><img id="techniqueSpriteImage" alt="" draggable="false" hidden><span id="techniqueSpriteStatus" class="technique-sprite-status" role="status">Loading movement…</span></div>
-              <span class="technique-view" id="techniqueView"></span>
-              <button type="button" id="techniqueGripToggle" aria-pressed="false" hidden>Glove close-up</button>
+          <div class="technique-demo-column">
+            <h4>Demonstration</h4>
+            <div class="technique-player">
+              <div class="technique-stage">
+                <span class="technique-view" id="techniqueView"></span>
+                <button type="button" id="techniqueGripToggle" aria-pressed="false" hidden>${uiIcon('glove')}<span>Glove close-up</span></button>
+                <div class="technique-visual-frame">
+                  <canvas id="techniqueCanvas" width="800" height="640" role="img"></canvas>
+                  <div id="techniqueSprite" class="technique-sprite" role="img" hidden><img id="techniqueSpriteImage" alt="" draggable="false" hidden><span id="techniqueSpriteStatus" class="technique-sprite-status" role="status">Loading movement…</span></div>
+                  <div id="techniqueTargetLayer" class="technique-target-layer" hidden aria-hidden="true"><img id="techniqueTargetImage" alt="" draggable="false"><span class="technique-target-footprint"></span></div>
+                </div>
+              </div>
+              <div class="technique-player-bar">
+                <button type="button" id="techniquePlay" class="feature-primary">${uiIcon('play')}<span>Play demo</span></button>
+                <div class="technique-transport">
+                  <span id="techniqueStageLabel">Step 1 of 3</span>
+                  <div class="technique-seek" role="group" aria-label="Jump to demonstration step">
+                    ${['Set up', 'Movement', 'Recover'].map((name, index) => `<button type="button" data-technique-seek="${index}" aria-label="Jump to ${name}" title="${name}"><span>${index + 1}</span></button>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <div class="technique-legend" id="techniqueLegend"><span><i></i><span id="techniqueLeadLegend">Left lead</span></span><span><i></i><span id="techniqueRearLegend">Right rear</span></span><span><i></i> Movement</span></div>
+              <div class="technique-grip-caption" id="techniqueGripCaption" hidden></div>
+              <p class="technique-target-note" id="techniqueTargetNote" hidden></p>
             </div>
-            <div class="technique-legend" id="techniqueLegend"><span><i></i> Lead side</span><span><i></i> Rear side</span><span><i></i> Movement</span></div>
-            <div class="technique-grip-caption" id="techniqueGripCaption" hidden></div>
-            <div class="technique-player-bar"><button type="button" id="techniquePlay" class="feature-primary">Play demo</button><span id="techniqueStageLabel">Step 1 of 3</span></div>
-            <p class="technique-stance-note" id="techniqueStanceNote"></p>
           </div>
           <div class="technique-instructions">
             <h4>How to do it</h4>
@@ -2804,6 +2831,9 @@
       sprite = find('#techniqueSprite'),
       spriteImage = find('#techniqueSpriteImage'),
       spriteStatus = find('#techniqueSpriteStatus'),
+      targetLayer = find('#techniqueTargetLayer'),
+      targetImage = find('#techniqueTargetImage'),
+      targetNote = find('#techniqueTargetNote'),
       steps = find('#techniqueSteps'),
       play = find('#techniquePlay'),
       gripToggle = find('#techniqueGripToggle'),
@@ -2823,7 +2853,29 @@
       closeup = false,
       activeStep = 0,
       browseScroll = 0,
-      lastCard = null;
+      lastCard = null,
+      target = 'none';
+    const targetLabels = {
+      none: 'None',
+      hanging: 'Hanging bag',
+      floor: 'Century XXL Pro floor bag',
+      bob: 'BOB dummy',
+    };
+    try {
+      const savedTarget = localStorage.getItem('cornerwork-technique-target');
+      if (Object.hasOwn(targetLabels, savedTarget)) target = savedTarget;
+    } catch {}
+    function setPlayLabel(value) {
+      // Preserve the clicked element during event bubbling so Settings still
+      // recognizes that the click came from inside the lesson dialog.
+      play.querySelector('span').textContent = value;
+      play
+        .querySelector('use')
+        .setAttribute(
+          'href',
+          'assets/icons/ui-icons.svg#icon-' + (value === 'Stop demo' ? 'pause' : 'play'),
+        );
+    }
     const stop = () => {
       clearTimeout(demoTimer);
       cancelAnimationFrame(demoFrame);
@@ -2832,11 +2884,12 @@
       demoMode = null;
       demoToken++;
       playing = false;
-      play.textContent = 'Play demo';
+      setPlayLabel('Play demo');
       play.setAttribute('aria-pressed', 'false');
     };
     function updateHeader() {
       const back = !!selected;
+      el.classList.toggle('is-lesson', back);
       headerAction.classList.toggle('technique-return', back);
       headerAction.textContent = back ? '‹ Back' : '';
       headerAction.setAttribute('aria-label', back ? 'Back to catalogue' : 'Close');
@@ -2968,14 +3021,68 @@
       showCanvas();
       drawTechnique(canvas, selected.pose, stance, progress);
     }
+    function updateTarget() {
+      el.querySelectorAll('[data-technique-target]').forEach((button) =>
+        button.setAttribute('aria-pressed', String(button.dataset.techniqueTarget === target)),
+      );
+      targetLayer.hidden = !selected || closeup || target === 'none';
+      targetNote.hidden = true;
+      if (targetLayer.hidden) return;
+      const move = selected.pose;
+      const overhead = ['step-in', 'step-out', 'pivot'].includes(move);
+      const front = /hook|elbow|slip|roll/.test(move);
+      // Keep the equipment independent of the existing live/atlas boxer. Coordinates
+      // use the artwork's 320x256 stage and its y=233 floor reference. Straight
+      // and body punches share a single target surface in world/screen space.
+      const near = /uppercut|knee/.test(move);
+      const contact = /uppercut|knee|kick/.test(move)
+        ? {
+            'lead-uppercut': 122,
+            'rear-uppercut': 112,
+            'lead-knee': 163,
+            'rear-knee': 80,
+            'lead-kick': 116,
+            'rear-kick': 56,
+          }[move]
+        : 69;
+      targetLayer.dataset.target = target;
+      targetLayer.dataset.view = overhead ? 'overhead' : front ? 'front' : 'side';
+      targetLayer.classList.toggle('is-mirrored', stance === 'southpaw' && !overhead);
+      targetLayer.classList.toggle('is-translucent', front || near);
+      targetLayer.style.setProperty(
+        '--target-left',
+        ((front ? 115 : contact - 72) / 320) * 100 + '%',
+      );
+      if (!overhead) {
+        const art = target === 'bob' && front ? 'bob-front' : target;
+        const asset = 'assets/technique-targets/' + art + '-v1.webp';
+        if (targetImage.getAttribute('src') !== asset) targetImage.src = asset;
+      }
+      if (front || near || overhead) {
+        targetNote.textContent = overhead
+          ? 'Target footprint · overhead reference'
+          : 'Translucent target keeps your hands and movement visible.';
+        targetNote.hidden = false;
+      }
+    }
+    function updateSeek() {
+      el.querySelectorAll('[data-technique-seek]').forEach((button) => {
+        const index = Number(button.dataset.techniqueSeek);
+        if (!closeup && index === activeStep) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+        button.classList.toggle('is-complete', !closeup && index < activeStep);
+      });
+    }
     function labelVisual() {
       const grip = techniqueGrip(selected.pose);
       const label =
         closeup && grip
           ? selected.title + ', ' + stance + ' hand position: ' + grip.title + '. ' + grip.detail
           : selected.title + ', ' + stance + ': ' + selected.steps[activeStep];
-      canvas.setAttribute('aria-label', label);
-      sprite.setAttribute('aria-label', label);
+      const targetContext =
+        !closeup && target !== 'none' ? ' Training target: ' + targetLabels[target] + '.' : '';
+      canvas.setAttribute('aria-label', label + targetContext);
+      sprite.setAttribute('aria-label', label + targetContext);
     }
     function updateView() {
       if (!selected) return;
@@ -3001,7 +3108,9 @@
         : 'Step ' + (activeStep + 1) + ' of 3';
       gripToggle.hidden = !grip;
       gripToggle.setAttribute('aria-pressed', String(closeup));
-      gripToggle.textContent = closeup ? 'Full move' : 'Glove close-up';
+      gripToggle.querySelector('span').textContent = closeup ? 'Full move' : 'Glove close-up';
+      updateTarget();
+      updateSeek();
       labelVisual();
       drawSelected();
     }
@@ -3022,6 +3131,7 @@
           else button.removeAttribute('aria-current');
         });
         find('#techniqueStageLabel').textContent = 'Step ' + (step + 1) + ' of 3';
+        updateSeek();
         if (!closeup) labelVisual();
       }
     }
@@ -3029,10 +3139,8 @@
       el.querySelectorAll('[data-technique-stance]').forEach((btn) =>
         btn.setAttribute('aria-pressed', String(btn.dataset.techniqueStance === stance)),
       );
-      find('#techniqueStanceNote').textContent =
-        stance === 'southpaw'
-          ? 'Right side leads · left side is rear.'
-          : 'Left side leads · right side is rear.';
+      find('#techniqueLeadLegend').textContent = stance === 'southpaw' ? 'Right lead' : 'Left lead';
+      find('#techniqueRearLegend').textContent = stance === 'southpaw' ? 'Left rear' : 'Right rear';
       updateView();
     }
     function showDetail(technique) {
@@ -3114,6 +3222,26 @@
           updateStance();
         }),
     );
+    el.querySelectorAll('[data-technique-target]').forEach((button) => {
+      button.onclick = () => {
+        target = button.dataset.techniqueTarget;
+        try {
+          localStorage.setItem('cornerwork-technique-target', target);
+        } catch {}
+        if (closeup && target !== 'none') setCloseup(false);
+        else {
+          updateTarget();
+          if (selected) labelVisual();
+        }
+      };
+    });
+    el.querySelectorAll('[data-technique-seek]').forEach((button) => {
+      button.onclick = () => {
+        stop();
+        if (closeup) setCloseup(false);
+        setProgress(Number(button.dataset.techniqueSeek));
+      };
+    });
     gripToggle.onclick = () => {
       stop();
       setCloseup(!closeup);
@@ -3124,7 +3252,7 @@
     function startSpriteDemo(token) {
       if (!activeDemo(token)) return;
       demoMode = 'sprite';
-      play.textContent = 'Stop demo';
+      setPlayLabel('Stop demo');
       let index = 0;
       const tick = () => {
         if (!activeDemo(token)) return;
@@ -3141,7 +3269,7 @@
     function startLiveDemo(token) {
       if (!activeDemo(token)) return;
       demoMode = 'live';
-      play.textContent = 'Stop demo';
+      setPlayLabel('Stop demo');
       setProgress(0);
       // Restore the previous desktop path: generate the actual interpolated
       // athlete pose on requestAnimationFrame, rather than painting sprites.
@@ -3182,7 +3310,7 @@
         startLiveDemo(token);
         return;
       }
-      play.textContent = 'Loading demo…';
+      setPlayLabel('Loading demo…');
       // Only start the clock when the image actually loads. A failed fetch
       // falls back to the same live path as desktop; no invisible timed demo.
       const sheetMove = selected.pose;

@@ -1106,3 +1106,104 @@ test('body punches target torso height rather than head height and reset to guar
     expect(shot.recover, shot.move).toBe(true);
   }
 });
+
+test('lesson targets are independent of movement, mirror with stance, and persist across lessons', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 850 });
+  await page.locator('#preferences').click();
+  await page.getByRole('button', { name: 'Open Technique Catalogue' }).click();
+  const catalogue = page.locator('#techniqueDialog');
+  const target = catalogue.locator('#techniqueTargetLayer');
+  const image = catalogue.locator('#techniqueTargetImage');
+  const canvas = catalogue.locator('#techniqueCanvas');
+  await catalogue.locator('[data-technique="jab"]').click();
+  await expect(target).toBeHidden();
+  await expect(catalogue.getByRole('button', { name: 'None', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const box = await catalogue.locator('.technique-player').boundingBox();
+  const first = await catalogue.locator('[data-technique-step="0"]').boundingBox();
+  expect(Math.abs(box.y - first.y)).toBeLessThanOrEqual(1);
+  const guard = await canvas.evaluate((node) => node.toDataURL());
+  for (const [name, type] of [
+    ['Hanging bag', 'hanging'],
+    ['Century XXL Pro floor bag', 'floor'],
+    ['BOB dummy', 'bob'],
+  ]) {
+    await catalogue.getByRole('button', { name, exact: true }).click();
+    await expect(target).toBeVisible();
+    await expect(target).toHaveAttribute('data-target', type);
+    await image.evaluate((node) => node.decode());
+    expect(await canvas.evaluate((node) => node.toDataURL())).toBe(guard);
+    await expect(canvas).toHaveAccessibleName(/Training target:/);
+  }
+  const position = await target.evaluate((node) => node.style.getPropertyValue('--target-left'));
+  await catalogue.getByRole('button', { name: 'Southpaw', exact: true }).click();
+  await expect(target).toHaveClass(/is-mirrored/);
+  await catalogue.getByRole('button', { name: 'Orthodox', exact: true }).click();
+  await catalogue.getByRole('button', { name: 'Jump to Movement' }).click();
+  await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
+  await expect(catalogue.locator('[data-technique-seek="1"]')).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  await catalogue.locator('#techniqueGripToggle').click();
+  await expect(target).toBeHidden();
+  await catalogue.locator('#techniqueGripToggle').click();
+  await expect(target).toBeVisible();
+  await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
+  await catalogue.locator('[data-technique="body-jab"]').click();
+  await expect(target).toHaveAttribute('data-target', 'bob');
+  expect(await target.evaluate((node) => node.style.getPropertyValue('--target-left'))).toBe(
+    position,
+  );
+  await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
+  await catalogue.locator('[data-technique="lead-hook"]').click();
+  await expect(target).toHaveClass(/is-translucent/);
+  await expect(image).toHaveAttribute('src', /bob-front-v1/);
+  await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
+  await catalogue.locator('[data-technique="pivot"]').click();
+  await expect(target).toHaveAttribute('data-view', 'overhead');
+  await expect(target.locator('.technique-target-footprint')).toBeVisible();
+  await catalogue.getByRole('button', { name: 'None', exact: true }).click();
+  await expect(target).toBeHidden();
+});
+
+test.describe('touch targets and transport', () => {
+  test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
+  test('target selection and direct steps work on the native mobile animation', async ({
+    page,
+  }) => {
+    await page.locator('#preferences').tap();
+    await page.getByRole('button', { name: 'Open Technique Catalogue' }).tap();
+    const catalogue = page.locator('#techniqueDialog');
+    const sprite = catalogue.locator('#techniqueSprite');
+    const target = catalogue.locator('#techniqueTargetLayer');
+    await catalogue.locator('[data-technique="jab"]').tap();
+    await expect(sprite).toHaveAttribute('data-frame', '0');
+    await catalogue.getByRole('button', { name: 'Hanging bag' }).tap();
+    await expect(target).toBeVisible();
+    const box = await sprite.boundingBox();
+    const layer = await target.boundingBox();
+    expect(Math.abs(box.width / box.height - 1.25)).toBeLessThan(0.01);
+    expect(Math.abs(box.width - layer.width)).toBeLessThan(1);
+    expect(Math.abs(box.height - layer.height)).toBeLessThan(1);
+    await catalogue.getByRole('button', { name: 'Play demo' }).tap();
+    await page.clock.runFor(1800);
+    await expect(sprite).toHaveAttribute('data-frame', '10');
+    await catalogue.getByRole('button', { name: 'Century XXL Pro floor bag' }).tap();
+    await expect(target).toHaveAttribute('data-target', 'floor');
+    await expect(catalogue.getByRole('button', { name: 'Stop demo' })).toBeVisible();
+    await page.clock.runFor(2800);
+    await expect(sprite).toHaveAttribute('data-frame', '20');
+    await expect(catalogue.getByRole('button', { name: 'Play demo' })).toBeVisible();
+    await catalogue.getByRole('button', { name: 'Jump to Movement' }).tap();
+    await expect(sprite).toHaveAttribute('data-frame', '10');
+    await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
+    expect(
+      await catalogue.locator('.feature-shell').evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
+    ).toBe(true);
+  });
+});

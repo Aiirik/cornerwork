@@ -3509,3 +3509,431 @@ select {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* Technique lesson: compact header, equal columns, and a dedicated transport. */
+#techniqueDialog.is-lesson {
+  width: min(980px, calc(100vw - 26px));
+}
+#techniqueDialog.is-lesson .feature-shell {
+  padding: 16px 18px;
+}
+#techniqueDialog.is-lesson .feature-head {
+  margin-bottom: 8px;
+}
+#techniqueDialog.is-lesson .feature-head h2 {
+  font-size: 15px;
+  letter-spacing: 0.055em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+#techniqueDialog.is-lesson .feature-close.technique-return {
+  min-height: 34px;
+}
+.technique-detail {
+  gap: 11px;
+}
+.technique-detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+}
+.technique-detail-title {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.technique-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+#techniqueTitle {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 30px);
+}
+#techniqueSummary {
+  font-size: 13px;
+  line-height: 1.4;
+}
+#techniqueCategory {
+  font-size: 10px;
+}
+#techniqueCall {
+  max-width: none;
+  min-height: 22px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+.technique-stance {
+  flex: 0 0 auto;
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  background: var(--recess);
+}
+.technique-stance button,
+.technique-target-options button {
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  padding: 5px 10px;
+  color: var(--soft-text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.technique-target-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.technique-control-label {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+.technique-target-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  padding: 3px;
+  background: var(--recess);
+  border-radius: 8px;
+}
+.technique-target-options button {
+  min-width: 0;
+  padding-inline: 5px;
+}
+.technique-target-options button[aria-pressed='true'] {
+  border-color: var(--red-border);
+  background: var(--red-soft-strong);
+  color: var(--red-text);
+}
+.technique-lesson-layout {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.technique-demo-column,
+.technique-instructions {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+.technique-demo-column h4,
+.technique-instructions h4 {
+  font-size: 15px;
+  line-height: 21px;
+  margin: 0;
+  color: var(--text);
+}
+.technique-steps {
+  grid-auto-rows: 1fr;
+  gap: 6px;
+}
+.technique-steps button {
+  width: 100%;
+  min-height: 62px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+}
+.technique-step-number {
+  width: 26px;
+  height: 26px;
+}
+.technique-steps button strong {
+  margin-bottom: 2px;
+}
+.technique-grip-info,
+.technique-tip,
+.technique-mistake {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+}
+.technique-player {
+  position: static;
+  border-radius: 12px;
+}
+.technique-stage {
+  padding-top: 0;
+}
+.technique-stage .technique-view {
+  margin: 5px 7px;
+  padding: 5px;
+  font-size: 11px;
+}
+#techniqueGripToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  margin: 5px 7px;
+  padding: 5px 8px;
+}
+#techniqueGripToggle .ui-icon {
+  width: 15px;
+  height: 15px;
+}
+.technique-visual-frame {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  justify-self: center;
+  background: #141415;
+}
+.technique-stage .technique-visual-frame canvas,
+.technique-stage .technique-visual-frame .technique-sprite {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  object-fit: fill;
+}
+.technique-target-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.technique-target-layer img {
+  position: absolute;
+  top: 0;
+  left: var(--target-left, 0%);
+  width: 28.125%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  pointer-events: none;
+}
+.technique-target-layer.is-mirrored {
+  transform: scaleX(-1);
+}
+.technique-target-layer.is-translucent {
+  opacity: 0.4;
+}
+.technique-sprite:not([hidden])[aria-busy='true'] ~ .technique-target-layer {
+  visibility: hidden;
+}
+.technique-target-footprint {
+  display: none;
+}
+.technique-target-layer[data-view='overhead'] img {
+  display: none;
+}
+.technique-target-layer[data-view='overhead'] .technique-target-footprint {
+  display: block;
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 1;
+  top: 1%;
+  left: 44.5%;
+  border: 1px dashed #c0bca5a0;
+  border-radius: 50%;
+  background: #a3a3a522;
+}
+.technique-target-layer[data-view='overhead'][data-target='floor'] .technique-target-footprint,
+.technique-target-layer[data-view='overhead'][data-target='bob'] .technique-target-footprint {
+  border-style: solid;
+  box-shadow: inset 0 0 0 4px #a3a3a530;
+}
+.technique-target-layer[data-view='overhead'][data-target='bob'] .technique-target-footprint {
+  background: #cf996444;
+}
+.technique-player-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+#techniquePlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 13px;
+}
+#techniquePlay .ui-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+.technique-transport {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+#techniqueStageLabel {
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--soft-text);
+}
+.technique-seek {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.technique-seek button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 27px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.technique-seek button.is-complete {
+  color: var(--red-text);
+  background: var(--red-soft);
+}
+.technique-seek button[aria-current='step'] {
+  color: var(--red-text);
+  background: var(--red-soft-strong);
+  border-color: var(--red-border);
+}
+.technique-legend {
+  font-size: 10px;
+  justify-content: center;
+  border-top: 1px solid var(--line);
+  gap: 5px 13px;
+  padding: 8px 10px;
+}
+.technique-target-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+  margin: 0;
+  padding: 0 10px 8px;
+  text-align: center;
+}
+.technique-grip-caption {
+  border-top: 1px solid var(--line);
+  padding: 8px;
+}
+.technique-disclaimer {
+  font-size: 11px;
+}
+@media (max-width: 740px) {
+  #techniqueDialog.is-lesson .feature-shell {
+    padding: 12px;
+  }
+  #techniqueDialog.is-lesson .feature-head {
+    top: -12px;
+    padding: 4px 0;
+    margin-bottom: 7px;
+  }
+  .technique-detail-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .technique-stance {
+    align-self: center;
+  }
+  .technique-stance button {
+    min-height: 34px;
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+  .technique-target-controls {
+    gap: 6px;
+    padding: 4px;
+  }
+  .technique-target-options {
+    padding: 2px;
+    gap: 2px;
+  }
+  .technique-target-options button {
+    min-height: 35px;
+    white-space: normal;
+    font-size: 11px;
+    line-height: 1.15;
+    padding: 4px 3px;
+  }
+  .technique-control-label {
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+  .technique-lesson-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .technique-demo-column {
+    position: sticky;
+    top: 41px;
+    z-index: 2;
+    background: var(--panel);
+    border-radius: 12px;
+  }
+  .technique-demo-column h4 {
+    display: none;
+  }
+  .technique-visual-frame {
+    /* Reserve identical, undistorted coordinates for the canvas, native
+       image sprite and equipment. The stage can be shorter on tiny phones. */
+    width: min(100%, clamp(198px, 38.75dvh, 298px));
+  }
+  .technique-stage.is-grip-closeup .technique-visual-frame {
+    width: min(100%, clamp(225px, 47.5dvh, 344px));
+  }
+  .technique-player-bar {
+    padding: 7px 9px;
+    gap: 10px;
+  }
+  .technique-seek button {
+    min-height: 31px;
+  }
+}
+@media (max-width: 500px) {
+  #techniqueDialog.is-lesson {
+    width: calc(100vw - 16px);
+  }
+  .technique-detail-heading {
+    gap: 7px;
+  }
+  .technique-target-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .technique-control-label {
+    display: none;
+  }
+}
+@media (max-width: 740px) and (max-height: 470px) {
+  .technique-demo-column {
+    position: static;
+  }
+}
+.technique-target-layer[data-view='front'] {
+  opacity: 0.27;
+}
