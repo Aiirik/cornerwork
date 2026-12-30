@@ -790,3 +790,67 @@ test('Endless leaves idle UI alone and updates settings, score and level on chan
   await expect(page.locator('#endlessScore')).toBeHidden();
   await expectIdle();
 });
+
+test('technique catalogue filters moves and previews lessons without changing stance', async ({
+  page,
+}) => {
+  const initial = await page.evaluate(() => window.CornerworkApp.settings.stance);
+  await page.locator('#preferences').click();
+  await page.getByRole('button', { name: 'Open Technique Catalogue' }).click();
+  const catalogue = page.locator('#techniqueDialog');
+  await expect(catalogue).toBeVisible();
+  await expect(catalogue.locator('.technique-card')).toHaveCount(24);
+  await catalogue.getByRole('button', { name: 'Body shots', exact: true }).click();
+  await expect(catalogue.locator('.technique-card')).toHaveCount(4);
+  await catalogue.locator('#techniqueSearch').fill('rear');
+  await expect(catalogue.locator('.technique-card')).toHaveCount(2);
+  await catalogue.locator('[data-technique="body-cross"]').click();
+  await expect(catalogue.locator('#techniqueTitle')).toHaveText('Body cross');
+  await expect(catalogue.locator('#techniqueCanvas')).toBeVisible();
+  const image = () =>
+    catalogue.locator('#techniqueCanvas').evaluate((canvas) => canvas.toDataURL());
+  const before = await image();
+  await catalogue.locator('[data-technique-step="1"]').click();
+  await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
+  await catalogue.locator('[data-technique-step="2"]').click();
+  await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
+  await expect(catalogue.locator('#techniqueCanvas')).toBeInViewport();
+  expect(await image()).not.toBe(before);
+  const action = await image();
+  await catalogue.getByRole('button', { name: 'Southpaw', exact: true }).click();
+  expect(await image()).not.toBe(action);
+  expect(await page.evaluate(() => window.CornerworkApp.settings.stance)).toBe(initial);
+  await catalogue.getByRole('button', { name: 'Play demo' }).click();
+  await page.clock.runFor(4600);
+  await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
+  await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
+  await expect(catalogue.locator('.technique-card')).toHaveCount(2);
+  await expect(catalogue.locator('#techniqueSearch')).toHaveValue('rear');
+  await catalogue.locator('#techniqueSearch').fill('not-a-move');
+  await expect(catalogue.locator('#techniqueEmpty')).toBeVisible();
+  await catalogue.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(catalogue).not.toBeVisible();
+});
+
+test('technique catalogue fits a narrow viewport and supports single-step reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#preferences').click();
+  await page.getByRole('button', { name: 'Open Technique Catalogue' }).click();
+  const catalogue = page.locator('#techniqueDialog');
+  await catalogue.getByRole('button', { name: 'Footwork', exact: true }).click();
+  await catalogue.locator('[data-technique="pivot"]').click();
+  await expect(catalogue.locator('#techniqueTitle')).toHaveText('Pivot');
+  await catalogue.getByRole('button', { name: 'Next step' }).click();
+  await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
+  await catalogue.locator('[data-technique-step="2"]').click();
+  await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
+  await expect(catalogue.locator('#techniqueCanvas')).toBeInViewport();
+  expect(
+    await catalogue
+      .locator('.feature-shell')
+      .evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+  ).toBe(true);
+});

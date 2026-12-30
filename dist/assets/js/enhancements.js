@@ -689,71 +689,363 @@
       }),
     ],
   ];
+  const techniqueGroups = [
+    'Fundamentals',
+    'Punches',
+    'Body shots',
+    'Defense',
+    'Footwork',
+    'Kicks',
+    'Knees & elbows',
+  ];
+  const lesson = (id, group, title, call, summary, steps, tip, mistake, pose = id) => ({
+    id,
+    group,
+    title,
+    call,
+    summary,
+    steps,
+    tip,
+    mistake,
+    pose,
+  });
   const techniques = [
-    [
-      '1 · Jab',
-      'Fast lead-hand straight punch.',
-      'Turn the fist over, protect your chin, and return directly to guard.',
-    ],
-    [
-      '2 · Cross',
-      'Rear-hand straight punch.',
-      'Rotate the rear hip and heel without leaning over the front foot.',
-    ],
-    [
-      '3 · Lead hook',
-      'Lead-side hook.',
-      'Keep the elbow near fist height and rotate through the floor.',
-    ],
-    ['4 · Rear hook', 'Rear-side hook.', 'Stay compact and avoid swinging the arm wide.'],
-    [
-      '5 · Lead uppercut',
-      'Lead-side uppercut.',
-      'Bend the knees slightly and drive through the target without dropping the hand.',
-    ],
-    ['6 · Rear uppercut', 'Rear-side uppercut.', 'Rotate the rear hip and keep the punch tight.'],
-    [
+    lesson(
+      'stance',
+      'Fundamentals',
+      'Fighting stance',
+      'Guard',
+      'Your balanced starting position.',
+      [
+        'Stand with feet about shoulder-width apart, lead foot forward and rear foot angled out.',
+        'Soften your knees, tuck your chin and bring both gloves up beside your cheeks.',
+        'Keep your weight balanced so you can move in any direction.',
+      ],
+      'Lead means the front side; rear means the back side.',
+      'Standing square, locking your knees or placing both feet on one line.',
+    ),
+    lesson(
+      'jab',
+      'Punches',
+      'Jab',
+      '1',
+      'A straight punch with your lead hand.',
+      [
+        'Begin in guard with your chin tucked.',
+        'Send the lead fist straight forward; keep the rear glove by your cheek.',
+        'Retract along the same line and reset your guard.',
+      ],
+      'Stay relaxed and return the hand quickly.',
+      'Reaching or locking your elbow.',
+    ),
+    lesson(
+      'cross',
+      'Punches',
+      'Cross',
+      '2',
+      'A straight punch with your rear hand.',
+      [
+        'Begin in guard, with both knees soft.',
+        'Turn your rear hip and shoulder forward as the rear heel rotates and the fist extends.',
+        'Bring the rear fist straight back and settle into guard.',
+      ],
+      'Let the hips turn; keep your lead glove high.',
+      'Leaning past the front foot or overextending.',
+    ),
+    lesson(
+      'lead-hook',
+      'Punches',
+      'Lead hook',
+      '3',
+      'A compact curved punch with your lead hand.',
+      [
+        'Start in guard and keep your lead elbow bent.',
+        'Turn your lead hip and shoulder, bringing the bent arm across in a short arc.',
+        'Unwind smoothly and return both hands to guard.',
+      ],
+      'Keep the wrist straight and the elbow near fist height.',
+      'Winding up with a wide swing.',
+    ),
+    lesson(
+      'rear-hook',
+      'Punches',
+      'Rear hook',
+      '4',
+      'A compact curved punch with your rear hand.',
+      [
+        'Start in guard with the rear elbow bent.',
+        'Rotate your rear hip and shoulder, bringing the rear glove across in a short arc.',
+        'Return your rear glove directly to your cheek.',
+      ],
+      'Stay compact and balanced.',
+      'Swinging the arm far behind your body.',
+    ),
+    lesson(
+      'lead-uppercut',
+      'Punches',
+      'Lead uppercut',
+      '5',
+      'A short upward punch with the lead hand.',
+      [
+        'From guard, bend your knees slightly.',
+        'Drive upward gently with your legs and hips as the bent lead arm rises.',
+        'Bring the lead glove back to your cheek without dropping your guard.',
+      ],
+      'Keep the fist close to your body.',
+      'Dropping your hand low before the punch.',
+    ),
+    lesson(
+      'rear-uppercut',
+      'Punches',
+      'Rear uppercut',
+      '6',
+      'A short upward punch with the rear hand.',
+      [
+        'Begin in guard and slightly soften both knees.',
+        'Turn the rear hip and raise the rear fist in a compact upward path.',
+        'Retract the fist and recover your balanced stance.',
+      ],
+      'Use your legs and hip rotation, not a big arm swing.',
+      'Leaning backward or launching the hand too far forward.',
+    ),
+    lesson(
+      'feint',
+      'Punches',
+      'Jab feint',
+      '1 Feint',
+      'A small fake jab without committing to a punch.',
+      [
+        'Start in guard with your weight balanced.',
+        'Make a small lead-hand and shoulder motion as if beginning a jab.',
+        'Return to guard; stay ready for your next movement.',
+      ],
+      'Keep it subtle and relaxed.',
+      'Overcommitting or completely extending the arm.',
+    ),
+    lesson(
+      'body-jab',
+      'Body shots',
+      'Body jab',
+      'Body 1',
+      'A lower-level lead straight punch.',
+      [
+        'Start in guard and lower your level by bending your knees.',
+        'Extend the lead fist toward body height while keeping your eyes up.',
+        'Withdraw the fist and rise back into guard.',
+      ],
+      'Keep your back upright as you lower.',
+      'Bending at the waist or looking down.',
+    ),
+    lesson(
+      'body-cross',
+      'Body shots',
+      'Body cross',
+      'Body 2',
+      'A lower-level rear straight punch.',
+      [
+        'Lower your level with soft knees and both hands up.',
+        'Turn the rear hip and extend the rear fist at body height.',
+        'Retract and return to your normal stance.',
+      ],
+      'Maintain a stable base during rotation.',
+      'Reaching down with the arm instead of changing level.',
+    ),
+    lesson(
+      'body-lead-hook',
+      'Body shots',
+      'Lead body hook',
+      'Body 3',
+      'A compact lead hook at body height.',
+      [
+        'Lower slightly from guard by bending your knees.',
+        'Rotate the lead hip and bring your bent lead arm across at body height.',
+        'Bring your glove back and rise to guard.',
+      ],
+      'Keep your opposite hand up.',
+      'Dropping both hands or making a wide swing.',
+    ),
+    lesson(
+      'body-rear-hook',
+      'Body shots',
+      'Rear body hook',
+      'Body 4',
+      'A compact rear hook at body height.',
+      [
+        'Begin in guard and lower your level slightly.',
+        'Turn your rear hip and guide the bent rear arm through a compact arc.',
+        'Retract and recover your stance.',
+      ],
+      'Keep the movement short and controlled.',
+      'Twisting so far that you lose balance.',
+    ),
+    lesson(
+      'slip',
+      'Defense',
       'Slip',
-      'Move the head just outside a straight punch.',
-      'Use the knees and waist while keeping your eyes forward.',
-    ],
-    ['Roll', 'Move under a hook.', 'Make a shallow U shape and return in stance.'],
-    [
+      'Slip / Slip outside',
+      'A small sideways movement of your head.',
+      [
+        'Face forward in guard, with your knees soft.',
+        'Move your head just off the center line by bending and turning slightly. The demo shows one side.',
+        'Return to balanced guard; practice both directions slowly.',
+      ],
+      'Keep your eyes forward and hands up.',
+      'Moving so far sideways that you cannot regain your balance.',
+    ),
+    lesson(
+      'roll',
+      'Defense',
+      'Roll',
+      'Roll',
+      'A shallow U-shaped head movement.',
+      [
+        'Start in guard, looking straight ahead.',
+        'Bend your knees and move your head down and across in a shallow U.',
+        'Rise on the opposite side with both gloves up.',
+      ],
+      'Use your legs rather than folding at the waist.',
+      'Ducking too deep or looking at the floor.',
+    ),
+    lesson(
+      'pull',
+      'Defense',
+      'Pull back',
       'Pull',
-      'Shift away from a punch without crossing your feet.',
-      'Keep enough balance to counter immediately.',
-    ],
-    [
-      'Pivot',
-      'Turn around the lead foot to create an angle.',
-      'Move the rear foot and finish in your stance.',
-    ],
-    [
+      'A small backward shift away from the center line.',
+      [
+        'Begin in a balanced stance with your hands high.',
+        'Shift your upper body slightly backward over your rear leg.',
+        'Return your weight to center and recover guard.',
+      ],
+      'Keep your feet grounded and your chin tucked.',
+      'Leaning so far back that you lose balance.',
+    ),
+    lesson(
+      'step-in',
+      'Footwork',
+      'Step in',
+      'Step in',
+      'Close distance while maintaining your stance.',
+      [
+        'Begin with your feet staggered and knees soft.',
+        'Step your lead foot forward a short distance.',
+        'Slide your rear foot forward to restore the original gap.',
+      ],
+      'Move quietly in small steps.',
+      'Bringing your feet together or crossing them.',
+    ),
+    lesson(
+      'step-out',
+      'Footwork',
       'Step out',
-      'Exit safely after punching.',
-      'Keep your feet from crossing and return your hands to guard.',
-    ],
-    [
-      'Body shot',
-      'Lower the target while maintaining your stance.',
-      'Change level with the knees instead of reaching down.',
-    ],
-    ['Lead kick', 'Kick from the lead side.', 'Return the leg quickly and recover your stance.'],
-    [
+      'Step out',
+      'Move backward without crossing your feet.',
+      [
+        'Begin in your usual stance.',
+        'Move your rear foot backward a short distance.',
+        'Slide your lead foot back to restore your stance width.',
+      ],
+      'Rear foot moves first when retreating.',
+      'Crossing your feet or hopping backward.',
+    ),
+    lesson(
+      'pivot',
+      'Footwork',
+      'Pivot',
+      'Pivot',
+      'Turn around your lead foot to change your angle.',
+      [
+        'Start in guard with both knees soft.',
+        'Rotate on the ball of the lead foot and let the rear foot arc around it.',
+        'Finish with the same staggered stance, facing the new direction.',
+      ],
+      'Stay light on your feet; start with a small turn.',
+      'Twisting a planted knee or crossing your feet.',
+    ),
+    lesson(
+      'lead-kick',
+      'Kicks',
+      'Lead kick',
+      'Lead kick',
+      'A controlled round kick with your lead leg.',
+      [
+        'Begin in a kickboxing stance with your hands up.',
+        'Lift the lead knee and turn the supporting foot and hips to guide the leg around.',
+        'Re-chamber the leg and set it down in stance.',
+      ],
+      'Start low and slow, with room to move.',
+      'Forcing height or twisting the supporting knee.',
+    ),
+    lesson(
+      'rear-kick',
+      'Kicks',
       'Rear kick',
-      'Power kick from the rear side.',
-      'Rotate the hip and supporting foot, then return to stance.',
-    ],
-    [
-      'Knee',
-      'Close-range strike using the knee.',
-      'Drive the hip through while protecting your head.',
-    ],
-    [
-      'Elbow',
-      'Compact close-range strike.',
-      'Keep the opposite hand high and control the distance.',
-    ],
+      'Rear kick',
+      'A controlled round kick with your rear leg.',
+      [
+        'Begin in guard, balanced over both feet.',
+        'Lift the rear knee, pivot the supporting foot and turn your hips as the leg sweeps around.',
+        'Re-chamber the leg and return it behind you.',
+      ],
+      'Let your standing foot rotate naturally.',
+      'Locking the support knee or overrotating.',
+    ),
+    lesson(
+      'lead-knee',
+      'Knees & elbows',
+      'Lead knee',
+      'Lead knee',
+      'A controlled knee lift from the front leg.',
+      [
+        'Begin in guard with a stable rear foot.',
+        'Bring the lead knee forward and up while staying upright.',
+        'Lower the leg and restore your stance.',
+      ],
+      'Keep both hands up and practice slowly.',
+      'Leaning too far back or losing balance.',
+    ),
+    lesson(
+      'rear-knee',
+      'Knees & elbows',
+      'Rear knee',
+      'Rear knee',
+      'A controlled knee lift from the back leg.',
+      [
+        'Begin in guard with a stable lead foot.',
+        'Bring the rear knee up and forward as your hip follows.',
+        'Lower the rear leg and recover your stance.',
+      ],
+      'Keep the standing knee soft.',
+      'Throwing your head or shoulders backward.',
+    ),
+    lesson(
+      'lead-elbow',
+      'Knees & elbows',
+      'Lead elbow',
+      'Lead elbow',
+      'A short, bent-arm elbow motion.',
+      [
+        'Begin in guard with your lead arm bent.',
+        'Rotate the lead shoulder and hip, guiding the bent elbow across in a controlled arc.',
+        'Return the glove to guard.',
+      ],
+      'Practice in the air at low speed.',
+      'Swinging wildly or dropping the other glove.',
+    ),
+    lesson(
+      'rear-elbow',
+      'Knees & elbows',
+      'Rear elbow',
+      'Rear elbow',
+      'A short, bent-arm elbow motion from the rear side.',
+      [
+        'Begin in guard with your rear arm bent.',
+        'Turn the rear hip and shoulder, guiding the bent elbow across.',
+        'Bring the rear glove back and reset.',
+      ],
+      'Keep your opposite glove high; practice slowly.',
+      'Overrotating or losing your balance.',
+    ),
   ];
   // Shared dialog builders and workout configuration helpers.
   function modal(id, title, content, wide = '') {
@@ -1907,30 +2199,689 @@
     );
     return el;
   }
+  // Schematic, deliberately simplified poses: each colored limb stays on the same side.
+  // Canvas keeps the demonstrations local, lightweight, and available offline.
+  const techniqueColors = { lead: '#ff9670', rear: '#79c8fa', ink: '#e2e7ee', muted: '#8493a8' };
+  function techniquePose(move, step) {
+    const front = /hook|elbow|slip|roll/.test(move);
+    const pose = front
+      ? {
+          head: [160, 59],
+          shoulderL: [137, 92],
+          shoulderR: [183, 92],
+          hipL: [146, 151],
+          hipR: [174, 151],
+          elbowL: [119, 120],
+          handL: [137, 70],
+          elbowR: [201, 120],
+          handR: [183, 70],
+          kneeL: [133, 191],
+          footL: [128, 233],
+          kneeR: [185, 188],
+          footR: [198, 233],
+        }
+      : {
+          head: [145, 58],
+          shoulderL: [155, 91],
+          shoulderR: [130, 93],
+          hipL: [143, 151],
+          hipR: [123, 151],
+          elbowL: [151, 120],
+          handL: [181, 76],
+          elbowR: [116, 120],
+          handR: [143, 77],
+          kneeL: [164, 191],
+          footL: [181, 233],
+          kneeR: [104, 190],
+          footR: [83, 233],
+        };
+    const shift = (keys, dx, dy) =>
+      keys.forEach((k) => {
+        pose[k] = [pose[k][0] + dx, pose[k][1] + dy];
+      });
+    const torso = [
+      'head',
+      'shoulderL',
+      'shoulderR',
+      'hipL',
+      'hipR',
+      'elbowL',
+      'elbowR',
+      'handL',
+      'handR',
+    ];
+    const side = /rear|cross/.test(move) ? 'R' : 'L';
+    const set = (k, x, y) => {
+      pose[k + side] = [x, y];
+    };
+    const body = move.startsWith('body-');
+    if (body && step !== 2) {
+      shift(torso, 0, 25);
+      shift(['kneeL', 'kneeR'], 3, 9);
+    }
+    if (move === 'roll' && step === 2) shift(torso, 26, 0);
+    if (step !== 1) return pose;
+    if (/jab|cross|feint/.test(move)) {
+      const feint = move === 'feint',
+        y = body ? 119 : 73,
+        x = feint ? 196 : 244;
+      if (side === 'R') {
+        shift(['shoulderR', 'hipR', 'head'], 12, 0);
+        pose.footR = [95, 230];
+      }
+      set('elbow', feint ? 171 : 195, y + 7);
+      set('hand', x, y);
+    } else if (/hook/.test(move)) {
+      set('elbow', side === 'L' ? 106 : 214, body ? 121 : 86);
+      set('hand', side === 'L' ? 170 : 150, body ? 120 : 81);
+      shift(['head', 'hipL', 'hipR'], side === 'L' ? 7 : -7, 0);
+    } else if (/uppercut/.test(move)) {
+      set('elbow', 177, 117);
+      set('hand', 196, 56);
+      shift(['head', 'shoulder' + side], 8, -4);
+    } else if (move === 'slip') {
+      shift(torso, 31, 8);
+      shift(['kneeL', 'kneeR'], 8, 3);
+    } else if (move === 'roll') {
+      shift(torso, 10, 39);
+      shift(['kneeL', 'kneeR'], 5, 14);
+    } else if (move === 'pull') {
+      shift(torso, -28, 0);
+      shift(['kneeR'], -6, 2);
+    } else if (/kick|knee/.test(move)) {
+      shift(torso, -10, 2);
+      const kick = move.includes('kick');
+      set('knee', 199, kick ? 150 : 133);
+      set('foot', kick ? 250 : 167, kick ? 144 : 182);
+      if (side === 'L') {
+        pose.kneeR = [114, 190];
+        pose.footR = [109, 233];
+      } else {
+        pose.kneeL = [141, 190];
+        pose.footL = [141, 233];
+      }
+    } else if (/elbow/.test(move)) {
+      set('elbow', side === 'L' ? 174 : 146, 83);
+      set('hand', side === 'L' ? 132 : 188, 73);
+    }
+    return pose;
+  }
+  function drawTechnique(canvas, move, stance, progress = 1) {
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    const W = 320,
+      H = 256,
+      { lead, rear, ink, muted } = techniqueColors;
+    c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const bg = c.createRadialGradient(160, 105, 12, 160, 105, 190);
+    bg.addColorStop(0, '#253343');
+    bg.addColorStop(1, '#0c131d');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+    const line = (points, color, width = 2, dash = []) => {
+      c.beginPath();
+      c.setLineDash(dash);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.moveTo(...points[0]);
+      points.slice(1).forEach((p) => c.lineTo(...p));
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke();
+      c.setLineDash([]);
+    };
+    const ellipse = (x, y, rx, ry, fill, angle = 0, stroke = null) => {
+      c.beginPath();
+      c.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
+      c.fillStyle = fill;
+      c.fill();
+      if (stroke) {
+        c.strokeStyle = stroke;
+        c.lineWidth = 1.5;
+        c.stroke();
+      }
+    };
+    const arrow = (points, color = '#ffd184') => {
+      if (points.length < 2) return;
+      line(points, color, 2.4, [4, 5]);
+      const end = points.at(-1),
+        prev = points.at(-2),
+        a = Math.atan2(end[1] - prev[1], end[0] - prev[0]);
+      line(
+        [
+          [end[0] - 8 * Math.cos(a - 0.52), end[1] - 8 * Math.sin(a - 0.52)],
+          end,
+          [end[0] - 8 * Math.cos(a + 0.52), end[1] - 8 * Math.sin(a + 0.52)],
+        ],
+        color,
+        2.4,
+      );
+    };
+    const polygon = (points, fill, stroke) => {
+      c.beginPath();
+      c.moveTo(...points[0]);
+      points.slice(1).forEach((p) => c.lineTo(...p));
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+      c.strokeStyle = stroke;
+      c.lineWidth = 1.7;
+      c.stroke();
+    };
+    const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    const phase = Math.min(1, Math.floor(progress)),
+      t = Math.min(1, progress - phase);
+    const mirror = stance === 'southpaw';
+    c.save();
+    if (mirror) {
+      c.translate(W, 0);
+      c.scale(-1, 1);
+    }
+    // A quiet reference grid and floor provide a stable orientation.
+    for (let x = 20; x < W; x += 20)
+      line(
+        [
+          [x, 14],
+          [x, 242],
+        ],
+        '#ffffff08',
+        1,
+      );
+    for (let y = 22; y < H; y += 20)
+      line(
+        [
+          [12, y],
+          [308, y],
+        ],
+        '#ffffff08',
+        1,
+      );
+    if (['step-in', 'step-out', 'pivot'].includes(move)) {
+      const initial = [
+        [136, 92],
+        [190, 181],
+      ];
+      const poses =
+        move === 'step-in'
+          ? [
+              initial,
+              [
+                [136, 48],
+                [190, 181],
+              ],
+              [
+                [136, 48],
+                [190, 137],
+              ],
+            ]
+          : move === 'step-out'
+            ? [
+                initial,
+                [
+                  [136, 92],
+                  [190, 223],
+                ],
+                [
+                  [136, 134],
+                  [190, 223],
+                ],
+              ]
+            : [
+                initial,
+                [
+                  [136, 92],
+                  [235, 138],
+                ],
+                [
+                  [136, 92],
+                  [235, 138],
+                ],
+              ];
+      const foot = (p, color, angle, ghost = false) => {
+        c.save();
+        c.globalAlpha = ghost ? 0.22 : 1;
+        ellipse(p[0], p[1], 12, 24, color, angle, ink);
+        ellipse(p[0], p[1] - 7, 7, 9, '#15223570', angle);
+        c.restore();
+      };
+      line(
+        [
+          [160, 22],
+          [160, 237],
+        ],
+        '#8493a855',
+        1.5,
+        [5, 6],
+      );
+      arrow(
+        [
+          [160, 45],
+          [160, 18],
+        ],
+        muted,
+      );
+      for (let i = 0; i < 2; i++) {
+        const a = poses[phase][i],
+          b = poses[phase + 1][i],
+          p = mix(a, b, t),
+          color = i === 0 ? lead : rear;
+        const angle = (i ? 0.35 : 0) + (move === 'pivot' ? -Math.min(progress, 1) * 0.8 : 0);
+        foot(initial[i], color, i ? 0.35 : 0, true);
+        if (progress > 0.1 && Math.hypot(p[0] - initial[i][0], p[1] - initial[i][1]) > 5)
+          arrow([initial[i], p], color);
+        foot(p, color, angle);
+      }
+      c.restore();
+      return;
+    }
+    const a = techniquePose(move, phase),
+      b = techniquePose(move, phase + 1);
+    const p = Object.fromEntries(Object.keys(a).map((k) => [k, mix(a[k], b[k], t)]));
+    const front = /hook|elbow|slip|roll/.test(move);
+    line(
+      [
+        [32, 244],
+        [288, 244],
+      ],
+      '#92a5b455',
+      1.5,
+    );
+    ellipse(133, 242, 83, 7, '#00000067');
+    if (front)
+      line(
+        [
+          [160, 15],
+          [160, 240],
+        ],
+        '#dbe7f14a',
+        1.5,
+        [5, 6],
+      );
+    else
+      line(
+        [
+          [265, 25],
+          [265, 209],
+        ],
+        '#dbe7f14a',
+        1.5,
+        [5, 6],
+      );
+    const limb = (points, color, width) => {
+      line(points, '#101923', width + 6);
+      line(points, color, width);
+      line(points.slice(0, 2), '#ffffff20', width * 0.32);
+    };
+    for (const s of ['R', 'L']) {
+      const color = s === 'L' ? lead : rear;
+      limb([p['hip' + s], p['knee' + s], p['foot' + s]], color, 13);
+      const foot = p['foot' + s],
+        raised = foot[1] < 215;
+      ellipse(
+        foot[0] + (front ? 0 : 4),
+        foot[1] + 3,
+        raised ? 10 : 15,
+        6,
+        color,
+        raised ? -0.2 : 0,
+        '#101923',
+      );
+    }
+    const arm = (s) => {
+      const color = s === 'L' ? lead : rear,
+        hand = p['hand' + s],
+        elbow = p['elbow' + s];
+      limb([p['shoulder' + s], elbow, hand], color, 13);
+      const ang = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
+      ellipse(hand[0], hand[1], 13, 10, color, ang, '#111b25');
+      ellipse(hand[0] - 3 * Math.cos(ang), hand[1] - 3 * Math.sin(ang), 7, 6, '#ffffff28', ang);
+    };
+    polygon([p.shoulderR, p.shoulderL, p.hipL, p.hipR], '#566979', '#a6b6c6');
+    line([mix(p.shoulderL, p.shoulderR, 0.5), mix(p.hipL, p.hipR, 0.5)], '#a3b5c34a', 1.4);
+    line([p.hipR, p.hipL], '#15202d', 5);
+    const h = p.head;
+    line([mix(p.shoulderL, p.shoulderR, 0.5), [h[0], h[1] + 16]], '#b5c1cc', 11);
+    ellipse(h[0], h[1], 17, 21, '#c7d2db', front ? 0 : -0.14, '#172331');
+    if (front) {
+      line(
+        [
+          [h[0] - 9, h[1] - 4],
+          [h[0] - 3, h[1] - 4],
+        ],
+        '#354657',
+        2,
+      );
+      line(
+        [
+          [h[0] + 3, h[1] - 4],
+          [h[0] + 9, h[1] - 4],
+        ],
+        '#354657',
+        2,
+      );
+    } else {
+      polygon(
+        [
+          [h[0] + 14, h[1] - 6],
+          [h[0] + 21, h[1] + 1],
+          [h[0] + 14, h[1] + 5],
+        ],
+        '#c7d2db',
+        '#a9bbca',
+      );
+      line(
+        [
+          [h[0] + 5, h[1] - 5],
+          [h[0] + 12, h[1] - 5],
+        ],
+        '#354657',
+        2,
+      );
+    }
+    arm('R');
+    arm('L');
+    if (progress > 0.1 && move !== 'stance') {
+      const initial = techniquePose(move, 0),
+        action = techniquePose(move, 1),
+        side = /rear|cross/.test(move) ? 'R' : 'L',
+        key = /slip|roll|pull/.test(move)
+          ? 'head'
+          : /kick|knee/.test(move)
+            ? 'knee' + side
+            : /elbow/.test(move)
+              ? 'elbow' + side
+              : 'hand' + side;
+      const start = initial[key],
+        end = action[key],
+        point = p[key];
+      if (move === 'roll') {
+        arrow([
+          [start[0] - 23, start[1]],
+          [start[0] - 15, start[1] + 38],
+          [end[0] + 10, end[1] + 16],
+          [start[0] + 47, start[1] + 4],
+        ]);
+      } else if (/uppercut/.test(move)) {
+        arrow([
+          [start[0] + 20, start[1] + 40],
+          [end[0] + 23, end[1] + 40],
+          [end[0] + 20, end[1] + 5],
+        ]);
+      } else if (/hook|elbow/.test(move)) {
+        const dir = side === 'L' ? 1 : -1;
+        arrow([
+          [start[0] - dir * 25, start[1] - 17],
+          [start[0] + dir * 4, start[1] - 30],
+          [end[0] + dir * 13, end[1] - 17],
+        ]);
+      } else if (/kick|knee/.test(move)) {
+        arrow([
+          [start[0] + 15, start[1] + 8],
+          [end[0] + 22, end[1] + 25],
+          [end[0] + 20, end[1] - 5],
+        ]);
+      } else if (Math.hypot(point[0] - start[0], point[1] - start[1]) > 4) {
+        arrow([
+          [start[0], start[1] - 22],
+          [point[0], point[1] - 22],
+        ]);
+      }
+    }
+    c.restore();
+  }
+
   function buildTechniques() {
     const el = modal(
       'techniqueDialog',
       'Technique Catalogue',
-      '<input class="history-search" id="techniqueSearch" placeholder="Search techniques"><div class="technique-grid" id="techniqueGrid">' +
-        techniques
-          .map(
-            (t) =>
-              '<article class="technique-card"><strong>' +
-              t[0] +
-              '</strong><span>' +
-              t[1] +
-              '</span><em>' +
-              t[2] +
-              '</em></article>',
-          )
-          .join('') +
-        '</div>',
+      `
+      <section id="techniqueBrowse">
+        <p class="technique-intro">Learn the moves your coach calls out. Tap any technique for a step-by-step visual guide.</p>
+        <div class="technique-controls">
+          <label class="technique-search-wrap"><span class="technique-search-icon" aria-hidden="true"></span>
+            <input class="history-search" type="search" id="techniqueSearch" aria-label="Search techniques" placeholder="Search moves or numbers…"></label>
+          <div class="technique-filters" role="group" aria-label="Filter by technique">
+            ${['All', ...techniqueGroups].map((group) => `<button type="button" data-technique-group="${safe(group)}" aria-pressed="${group === 'All'}">${safe(group)}</button>`).join('')}
+          </div>
+          <div class="technique-results"><span id="techniqueCount" role="status"></span><span>Tap to learn</span></div>
+        </div>
+        <div class="technique-grid" id="techniqueGrid"></div>
+        <p id="techniqueEmpty" class="technique-empty" hidden>No matching moves. Try another search or category.</p>
+      </section>
+      <section id="techniqueDetail" class="technique-detail" hidden>
+        <div class="technique-detail-nav">
+          <button type="button" id="techniqueBack" class="feature-secondary">Back to catalogue</button>
+          <div class="technique-stance" role="group" aria-label="Demonstration stance">
+            <button type="button" data-technique-stance="orthodox">Orthodox</button>
+            <button type="button" data-technique-stance="southpaw">Southpaw</button>
+          </div>
+        </div>
+        <div class="technique-detail-title"><div><span id="techniqueCategory"></span><h3 id="techniqueTitle" tabindex="-1"></h3><p id="techniqueSummary"></p></div><span class="technique-call" id="techniqueCall"></span></div>
+        <div class="technique-lesson-layout">
+          <div class="technique-player">
+            <div class="technique-stage">
+              <canvas id="techniqueCanvas" width="640" height="512" role="img"></canvas>
+              <span class="technique-view" id="techniqueView"></span>
+            </div>
+            <div class="technique-legend"><span><i></i> Lead side</span><span><i></i> Rear side</span><span><i></i> Movement</span></div>
+            <div class="technique-player-bar"><button type="button" id="techniquePlay" class="feature-primary">Play demo</button><span id="techniqueStageLabel">Step 1 of 3</span></div>
+            <p class="technique-stance-note" id="techniqueStanceNote"></p>
+          </div>
+          <div class="technique-instructions">
+            <h4>How to do it</h4>
+            <div class="technique-steps" id="techniqueSteps"></div>
+            <div class="technique-tip"><strong>Remember</strong><p id="techniqueTip"></p></div>
+            <div class="technique-mistake"><strong>Common mistake</strong><p id="techniqueMistake"></p></div>
+          </div>
+        </div>
+        <p class="technique-disclaimer">Simplified movement guide. Practice slowly, use space around you, and ask a qualified coach to check your form.</p>
+      </section>`,
+      'technique-catalogue',
     );
-    el.querySelector('#techniqueSearch').oninput = (e) => {
-      const q = e.target.value.toLowerCase();
-      el.querySelectorAll('.technique-card').forEach((card, i) =>
-        card.classList.toggle('hidden-feature', !techniques[i].join(' ').toLowerCase().includes(q)),
+    el.setAttribute('aria-label', 'Technique Catalogue');
+    const find = (s) => el.querySelector(s),
+      grid = find('#techniqueGrid'),
+      search = find('#techniqueSearch'),
+      browse = find('#techniqueBrowse'),
+      detail = find('#techniqueDetail'),
+      canvas = find('#techniqueCanvas'),
+      steps = find('#techniqueSteps'),
+      play = find('#techniquePlay'),
+      shell = find('.feature-shell');
+    let category = 'All',
+      stance = 'orthodox',
+      selected = null,
+      frame = 0,
+      progress = 0,
+      activeStep = 0,
+      browseScroll = 0,
+      lastCard = null;
+    const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stop = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      play.textContent = reducedMotion() ? 'Next step' : 'Play demo';
+    };
+    function renderList() {
+      const words = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const matches = techniques.filter(
+        (t) =>
+          (category === 'All' || t.group === category) &&
+          words.every((q) =>
+            [t.title, t.call, t.group, t.summary, ...t.steps].join(' ').toLowerCase().includes(q),
+          ),
       );
+      grid.innerHTML = matches
+        .map(
+          (t) => `<button type="button" class="technique-card" data-technique="${t.id}">
+        <div class="technique-card-visual"><canvas width="320" height="256" aria-hidden="true"></canvas><span class="technique-call">${safe(t.call)}</span></div>
+        <div class="technique-card-info"><span class="technique-card-group">${safe(t.group)}</span><strong>${safe(t.title)}</strong><span>${safe(t.summary)}</span><span class="technique-card-link">View technique <b aria-hidden="true">›</b></span></div></button>`,
+        )
+        .join('');
+      grid.querySelectorAll('[data-technique]').forEach((card, index) => {
+        drawTechnique(
+          card.querySelector('canvas'),
+          matches[index].pose,
+          stance,
+          ['step-in', 'step-out', 'pivot'].includes(matches[index].pose) ? 2 : 1,
+        );
+        card.onclick = () => {
+          lastCard = card.dataset.technique;
+          showDetail(matches[index]);
+        };
+      });
+      find('#techniqueCount').textContent =
+        matches.length + (matches.length === 1 ? ' technique' : ' techniques');
+      find('#techniqueEmpty').hidden = !!matches.length;
+      el.querySelectorAll('[data-technique-group]').forEach((btn) =>
+        btn.setAttribute('aria-pressed', String(btn.dataset.techniqueGroup === category)),
+      );
+    }
+    function setProgress(value) {
+      if (!selected) return;
+      progress = value;
+      drawTechnique(canvas, selected.pose, stance, progress);
+      const step = Math.min(2, Math.round(progress));
+      if (step !== activeStep || !steps.querySelector('[aria-current="step"]')) {
+        activeStep = step;
+        steps.querySelectorAll('button').forEach((button, index) => {
+          if (index === step) button.setAttribute('aria-current', 'step');
+          else button.removeAttribute('aria-current');
+        });
+        find('#techniqueStageLabel').textContent = 'Step ' + (step + 1) + ' of 3';
+        canvas.setAttribute(
+          'aria-label',
+          selected.title + ', ' + stance + ': ' + selected.steps[step],
+        );
+      }
+    }
+    function updateStance() {
+      el.querySelectorAll('[data-technique-stance]').forEach((btn) =>
+        btn.setAttribute('aria-pressed', String(btn.dataset.techniqueStance === stance)),
+      );
+      find('#techniqueStanceNote').textContent =
+        stance === 'southpaw'
+          ? 'Right side leads · left side is rear.'
+          : 'Left side leads · right side is rear.';
+      if (selected) {
+        canvas.setAttribute(
+          'aria-label',
+          selected.title + ', ' + stance + ': ' + selected.steps[activeStep],
+        );
+        setProgress(progress);
+      }
+    }
+    function showDetail(technique) {
+      stop();
+      selected = technique;
+      browseScroll = shell.scrollTop;
+      browse.hidden = true;
+      detail.hidden = false;
+      find('#techniqueCategory').textContent = technique.group;
+      find('#techniqueTitle').textContent = technique.title;
+      find('#techniqueSummary').textContent = technique.summary;
+      find('#techniqueCall').textContent = 'Call: ' + technique.call;
+      find('#techniqueTip').textContent = technique.tip;
+      find('#techniqueMistake').textContent = technique.mistake;
+      find('#techniqueView').textContent =
+        technique.group === 'Footwork'
+          ? 'Overhead view'
+          : /hook|elbow|slip|roll/.test(technique.pose)
+            ? 'Front view'
+            : 'Side view';
+      steps.innerHTML = technique.steps
+        .map(
+          (step, index) =>
+            `<button type="button" data-technique-step="${index}"><span class="technique-step-number">${index + 1}</span><span><strong>${['Set up', 'Movement', 'Recover'][index]}</strong>${safe(step)}</span></button>`,
+        )
+        .join('');
+      steps.querySelectorAll('button').forEach(
+        (btn) =>
+          (btn.onclick = () => {
+            stop();
+            setProgress(+btn.dataset.techniqueStep);
+          }),
+      );
+      activeStep = -1;
+      setProgress(0);
+      updateStance();
+      shell.scrollTop = 0;
+      find('#techniqueTitle').focus({ preventScroll: true });
+    }
+    find('#techniqueBack').onclick = () => {
+      stop();
+      selected = null;
+      detail.hidden = true;
+      browse.hidden = false;
+      renderList();
+      shell.scrollTop = browseScroll;
+      grid.querySelector('[data-technique="' + lastCard + '"]')?.focus({ preventScroll: true });
+    };
+    search.oninput = renderList;
+    el.querySelectorAll('[data-technique-group]').forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          category = btn.dataset.techniqueGroup;
+          renderList();
+        }),
+    );
+    el.querySelectorAll('[data-technique-stance]').forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          stance = btn.dataset.techniqueStance;
+          updateStance();
+        }),
+    );
+    play.onclick = () => {
+      if (frame) {
+        stop();
+        return;
+      }
+      if (!selected) return;
+      if (reducedMotion()) {
+        setProgress((activeStep + 1) % 3);
+        return;
+      }
+      const startTime = performance.now();
+      play.textContent = 'Stop demo';
+      setProgress(0);
+      const animate = (now) => {
+        const elapsed = now - startTime;
+        if (!el.open || detail.hidden) {
+          stop();
+          return;
+        }
+        // Hold each key pose to make it easy to follow, then interpolate slowly.
+        const value =
+          elapsed < 800
+            ? 0
+            : elapsed < 1800
+              ? (elapsed - 800) / 1000
+              : elapsed < 2800
+                ? 1
+                : elapsed < 3800
+                  ? 1 + (elapsed - 2800) / 1000
+                  : 2;
+        setProgress(value);
+        if (elapsed < 4500) frame = requestAnimationFrame(animate);
+        else stop();
+      };
+      frame = requestAnimationFrame(animate);
+    };
+    el.addEventListener('close', stop);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+    });
+    el.openCatalogue = () => {
+      stop();
+      selected = null;
+      stance = api.settings.stance === 'southpaw' ? 'southpaw' : 'orthodox';
+      detail.hidden = true;
+      browse.hidden = false;
+      renderList();
+      open(el);
+      shell.scrollTop = 0;
     };
     return el;
   }
@@ -3100,7 +4051,7 @@
     keyboard.before(technique);
     technique.onclick = () => {
       $('#closePreferences').click();
-      open(techniquesEl);
+      techniquesEl.openCatalogue();
     };
     const utilities = document.createElement('div');
     utilities.className = 'settings-utilities';
