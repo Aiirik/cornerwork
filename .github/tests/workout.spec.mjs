@@ -1354,8 +1354,30 @@ test.describe('phone controls', () => {
           spent: bar.querySelector('.round-fire').getBoundingClientRect().width,
         };
       };
-      return { early: measure(600), late: measure(3600) };
+      const flows = bar
+        .getAnimations({ subtree: true })
+        .filter((a) => a.animationName === 'cw-fuse-frames');
+      const frameAt = (at) => {
+        flows.forEach((a) => {
+          a.pause();
+          a.currentTime = at;
+        });
+        return [
+          getComputedStyle(bar.querySelector('.burn-front'), '::before').backgroundPositionY,
+          getComputedStyle(bar.querySelector('.round-fire'), '::before').backgroundPositionY,
+        ];
+      };
+      return {
+        early: measure(600),
+        late: measure(3600),
+        first: frameAt(0),
+        later: frameAt(650),
+        flows: flows.length,
+      };
     });
+    expect(preview.flows).toBe(2);
+    expect(preview.first[0]).not.toBe(preview.later[0]);
+    expect(preview.first[1]).not.toBe(preview.later[1]);
     expect(preview.late.remaining).toBeLessThan(preview.early.remaining);
     expect(preview.late.front).toBeLessThan(preview.early.front);
     expect(preview.late.spent).toBeGreaterThan(preview.early.spent);
@@ -1390,6 +1412,9 @@ test.describe('phone controls', () => {
           wakeRepeat: getComputedStyle(el, '::before').backgroundRepeat,
           headImage: getComputedStyle(el.nextElementSibling, '::before').backgroundImage,
           headRepeat: getComputedStyle(el.nextElementSibling, '::before').backgroundRepeat,
+          coalsPosition: getComputedStyle(el, '::after').backgroundPosition,
+          coalsAnimation: getComputedStyle(el, '::after').animationName,
+          coalsTransform: getComputedStyle(el, '::after').transform,
           moltenGradient: getComputedStyle(el.parentElement, '::before').backgroundImage,
           glowMask: getComputedStyle(el.parentElement, '::after').maskImage,
         };
@@ -1412,19 +1437,23 @@ test.describe('phone controls', () => {
     expect(late.height).toBe(early.height);
     // The flame stays localized. Only the dark spent track grows across the bar,
     // while smoke and glowing embers fade within a limited, non-repeating wake.
-    expect(late.wakeWidth).toBeLessThanOrEqual(176);
+    expect(late.wakeWidth).toBeLessThanOrEqual(204);
     expect(late.wakeWidth).toBeLessThan(
       late.spent * (await fire.evaluate((el) => el.parentElement.clientWidth)),
     );
-    expect(late.wakeImage).toContain('fuse-wake.svg');
+    expect(late.wakeImage).toContain('fuse-smoke-flow.webp');
     expect(late.wakeRepeat).toBe('no-repeat');
-    expect(late.headImage).toContain('fuse-flame.svg');
+    expect(late.headImage).toContain('fuse-flame-flow.webp');
     expect(late.headRepeat).toBe('no-repeat');
+    expect(late.coalsPosition).toBe(early.coalsPosition);
+    expect(late.coalsPosition).toContain('100%');
+    expect(late.coalsAnimation).toBe('none');
+    expect(late.coalsTransform).toBe('none');
     expect(late.moltenGradient).toContain('95px');
     expect(late.glowMask).toContain('linear-gradient');
     expect(late.frontPosition).toBeLessThan(early.frontPosition);
     expect(late.overlap).toBeGreaterThan(4);
-    expect(late.tail).toBeGreaterThan(4);
+    expect(late.tail).toBeGreaterThan(65);
     expect(late.frontWithinTrack).toBe(true);
     const playState = () =>
       fire.evaluate((el) => getComputedStyle(el, '::before').animationPlayState);

@@ -551,8 +551,8 @@ body {
   }
 }
 
-/* A fuse, not a line of fire: the only active flame follows the exact
-   remaining-time boundary, with molten colour ahead and cooling ash behind. */
+/* A fuse: a living head and short trailing tongues follow the exact time
+   boundary. The burned track leaves stationary coals and rising smoke. */
 .burn-front {
   display: none;
 }
@@ -560,7 +560,7 @@ body {
 body.fx-flames:not(.high-contrast) #stage .round-track,
 #effectDemo[data-demo='flames'] .demo-bar {
   --burn-overlap: min(20px, calc(var(--progress) * 100%));
-  --burn-tail: min(44px, calc((1 - var(--progress)) * 100%));
+  --burn-tail: min(80px, calc((1 - var(--progress)) * 100%));
   --ignition: clamp(0, min(calc((1 - var(--progress)) * 38), calc(var(--progress) * 50)), 1);
   --bar-ink: var(--phase-color, var(--sample-ink));
   --heat: calc(var(--ignition) * 100%);
@@ -622,17 +622,17 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
     position: absolute;
     pointer-events: none;
     inset: auto 0 0 calc(var(--progress) * 100%);
-    height: clamp(16px, 2.6dvh, 25px);
+    height: clamp(17px, 2.8dvh, 27px);
     opacity: clamp(0, calc((1 - var(--progress)) * 38), 1);
     overflow: hidden;
     /* A thin, mostly blackened fuse. The glow dies with distance from the flame. */
     background: linear-gradient(
         to right,
         #ffb43b 0,
-        #b94b20 8px,
-        #613622 24px,
-        #322922 65px,
-        #292523 125px,
+        #d25d24 10px,
+        #863d1c 32px,
+        #4e2c20 68px,
+        #292523 135px,
         #242323 100%
       )
       0 bottom / 100% 1.5px no-repeat;
@@ -640,22 +640,34 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
       content: '';
       position: absolute;
       inset: 0 auto 0 0;
-      width: min(100%, 176px);
-      background: url('../fuse-wake.svg') left bottom / 176px 100% no-repeat;
-      transform-origin: left bottom;
+      width: min(100%, 204px);
+      background: url('../fuse-smoke-flow.webp') left top / 204px 6400% no-repeat;
+      /* The smoke advances through 64 distinct rising/dissipating frames. */
     }
     &::after {
       content: '';
       position: absolute;
       inset: auto 0 0 0;
-      height: 4px;
+      height: 5px;
+      /* Anchor the ember textures at the fixed right end, not the moving seam.
+         As the spent region expands, fresh dots are revealed at its left edge
+         and fade with distance. No positional animation: coals stay put. */
       background:
-        radial-gradient(ellipse at 27% 60%, #ffb761 0 1%, #97401e99 5%, transparent 13%) 0 bottom /
-          23px 4px repeat-x,
-        radial-gradient(ellipse at 69% 65%, #f37a26 0 1%, #742b1a90 4%, transparent 11%) 0 bottom /
-          39px 4px repeat-x;
-      mask-image: linear-gradient(to right, #000, #0007 42px, #0003 86px, transparent 185px);
-      opacity: 0.65;
+        radial-gradient(ellipse at 26% 68%, #fff1b2 0 1%, #ff9838 3%, #a63c1e70 7%, transparent 13%)
+          right bottom / 19px 4px repeat-x,
+        radial-gradient(ellipse at 71% 82%, #ffb158 0 1%, #e46026 4%, #8a321c66 8%, transparent 14%)
+          right bottom / 31px 5px repeat-x,
+        radial-gradient(ellipse at 48% 72%, #ffe49a 0 1%, #b95c29b3 5%, transparent 10%) right
+          bottom / 47px 4px repeat-x;
+      mask-image: linear-gradient(
+        to right,
+        #000,
+        #000c 42px,
+        #0006 100px,
+        #0002 165px,
+        transparent 235px
+      );
+      opacity: 0.92;
     }
   }
   & .burn-front {
@@ -670,7 +682,7 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
     overflow: hidden;
     mask-image: linear-gradient(to right, transparent, #000 18%, #000 77%, transparent);
     background: radial-gradient(
-      ellipse at 32% 98%,
+      ellipse 36px 17px at 20px 98%,
       #fff3abac 0,
       #ffb94480 14%,
       #ff6d2348 32%,
@@ -681,8 +693,7 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
       content: '';
       position: absolute;
       inset: 0;
-      background: url('../fuse-flame.svg') 3px bottom / 53px 100% no-repeat;
-      transform-origin: 31% 98%;
+      background: url('../fuse-flame-flow.webp') left top / 100px 6400% no-repeat;
     }
     &::after {
       content: '';
@@ -690,13 +701,13 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
       inset: auto 0 0 0;
       height: 5px;
       background: radial-gradient(
-        ellipse at 32% 80%,
+        ellipse 18px 5px at 20px 80%,
         #fffde5 0,
         #ffe17bbd 12%,
         #ff922946 32%,
         transparent 61%
       );
-      transform-origin: 31% 100%;
+      transform-origin: 20px 100%;
     }
   }
 }
@@ -717,13 +728,10 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
   }
   :is(body.fx-flames:not(.high-contrast), #effectDemo[data-demo='flames']) {
     & .round-fire::before {
-      animation: cw-fuse-smoke 2.1s ease-in-out infinite alternate paused;
-    }
-    & .round-fire::after {
-      animation: cw-fuse-drift 1.3s ease-in-out infinite alternate paused;
+      animation: cw-fuse-frames 2.8s steps(64, jump-none) infinite paused;
     }
     & .burn-front::before {
-      animation: cw-fuse-flame 0.87s ease-in-out infinite alternate paused;
+      animation: cw-fuse-frames 2s steps(64, jump-none) infinite paused;
     }
     & .burn-front::after {
       animation: cw-fuse-ember 0.65s ease-in-out infinite alternate paused;
@@ -742,46 +750,14 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
     --fire-demo-progress: 0.12;
   }
 }
-@keyframes cw-fuse-flame {
-  0% {
-    transform: skewX(-7deg) scale(0.94, 0.88);
-    opacity: 0.92;
-  }
-  23% {
-    transform: skewX(4deg) scale(1.02, 1.04);
-    opacity: 1;
-  }
-  45% {
-    transform: skewX(-3deg) scale(0.97, 0.94);
-    opacity: 0.91;
-  }
-  66% {
-    transform: skewX(7deg) scale(1, 1.03);
-    opacity: 1;
-  }
-  100% {
-    transform: skewX(-2deg) scale(0.95, 0.9);
-    opacity: 0.94;
-  }
-}
-@keyframes cw-fuse-smoke {
+/* A frame atlas, not a transform of a single still. The frames loop in
+   one direction, while multiple tongues grow, curl, and fade independently. */
+@keyframes cw-fuse-frames {
   from {
-    transform: scale(0.98, 0.94);
-    opacity: 0.76;
+    background-position-y: 0%;
   }
   to {
-    transform: scale(1.02, 1.04) skewX(5deg);
-    opacity: 1;
-  }
-}
-@keyframes cw-fuse-drift {
-  from {
-    transform: translate(0, 0);
-    opacity: 0.62;
-  }
-  to {
-    transform: translate(3px, -2px);
-    opacity: 0.3;
+    background-position-y: 100%;
   }
 }
 @keyframes cw-fuse-ember {
