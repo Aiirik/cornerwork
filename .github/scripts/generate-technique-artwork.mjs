@@ -45,7 +45,7 @@ try {
       });
       return atlas.toDataURL('image/webp', 0.9);
     });
-    await save('technique-atlas-v3.webp', preview);
+    await save('technique-atlas-v4.webp', preview);
   }
   for (let group = 0; group < Math.ceil(moves.length / 6); group++) {
     const legacyName =

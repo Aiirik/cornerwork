@@ -56,11 +56,11 @@ for (const mode of ['desktop', 'touch phone']) {
             reducedMotion: 'reduce',
           },
     );
-    test('fighting stance and jab visibly animate in real time, return to guard and replay', async ({
+    test('fighting stance, jab, hook and uppercut visibly animate in real time, return to guard and replay', async ({
       page,
       baseURL,
     }) => {
-      test.setTimeout(60000);
+      test.setTimeout(90000);
       const catalogue = await openCatalogue(page, baseURL);
       const canvas = catalogue.locator('#techniqueCanvas');
       const sprite = catalogue.locator('#techniqueSprite');
@@ -69,7 +69,7 @@ for (const mode of ['desktop', 'touch phone']) {
       const stop = catalogue.getByRole('button', { name: 'Stop demo', exact: true });
       const stage = catalogue.locator('#techniqueStageLabel');
       const click = (locator) => (mode === 'touch phone' ? locator.tap() : locator.click());
-      for (const move of ['stance', 'jab']) {
+      for (const move of ['stance', 'jab', 'lead-hook', 'rear-uppercut']) {
         await click(catalogue.locator('[data-technique="' + move + '"]'));
         await click(play);
         await expect(stop).toBeVisible();
@@ -171,4 +171,65 @@ test('stance raises both gloves, flexes knees, and ends in the same guard as oth
   }
   expect(poses.setup.pelvis[1] - poses.action.pelvis[1]).toBeGreaterThan(0.04);
   expect(poses.ready.head).toEqual(poses.guard.head);
+});
+
+test('hooks and uppercuts have distinct loaded, driven and recovered 3D poses', async ({
+  page,
+  baseURL,
+}) => {
+  await openCatalogue(page, baseURL);
+  const moves = await page.evaluate(() => {
+    const rig = window.CornerworkTechniqueAthlete;
+    return [
+      'lead-hook',
+      'rear-hook',
+      'body-lead-hook',
+      'body-rear-hook',
+      'lead-uppercut',
+      'rear-uppercut',
+    ].map((move) => {
+      const side = /rear/.test(move) ? 'R' : 'L';
+      const other = side === 'L' ? 'R' : 'L';
+      const load = rig.pose(move, /uppercut/.test(move) ? 0.34 : 0.26);
+      const start = rig.pose(move, 0),
+        hit = rig.pose(move, 1),
+        finish = rig.pose(move, 2);
+      const j = hit.joints[side];
+      const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+      const fist = (p) => p.joints[side].wrist.map((v, i) => v + p.joints[side].long[i] * 0.105);
+      const angle = Math.acos(
+        j.long.reduce((sum, v, i) => sum + (v * (j.elbow[i] - j.shoulder[i])) / 0.292, 0),
+      );
+      return {
+        move,
+        lateral: (fist(load)[2] - fist(hit)[2]) * j.s,
+        rise: fist(hit)[1] - fist(load)[1],
+        dip: start.pelvis[1] - load.pelvis[1],
+        palm: j.palm[0],
+        thumb: j.thumb[1],
+        forearm: j.long[1],
+        elbowAngle: angle,
+        elbowHeight: Math.abs(j.elbow[1] - j.shoulder[1]),
+        guard: dist(hit.joints[other].wrist, hit.head),
+        rotation: dist(load.hipAxes.front, hit.hipAxes.front),
+        recovery: dist(finish.joints[side].wrist, start.joints[side].wrist),
+      };
+    });
+  });
+  for (const move of moves) {
+    expect(move.rotation, move.move).toBeGreaterThan(0.38);
+    expect(move.guard, move.move).toBeLessThan(0.32);
+    expect(move.recovery, move.move).toBeLessThan(0.000001);
+    if (move.move.includes('hook')) {
+      expect(move.lateral, move.move).toBeGreaterThan(0.32);
+      expect(move.thumb, move.move).toBeGreaterThan(0.85);
+      expect(move.elbowAngle, move.move).toBeGreaterThan(1.05);
+      expect(move.elbowHeight, move.move).toBeLessThan(0.16);
+    } else {
+      expect(move.dip, move.move).toBeGreaterThan(0.065);
+      expect(move.rise, move.move).toBeGreaterThan(0.24);
+      expect(move.forearm, move.move).toBeGreaterThan(0.85);
+      expect(move.palm, move.move).toBeLessThan(-0.8);
+    }
+  }
 });

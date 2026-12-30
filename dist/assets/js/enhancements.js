@@ -2499,12 +2499,31 @@
       '#92979d',
     );
     for (let i = 0; i < 2; i++) {
-      const p = artMix(poses[phase][i], poses[phase + 1][i], t),
-        color = i === 0 ? techniqueColors.lead : techniqueColors.rear;
-      const angle = (i ? 0.35 : 0) + (move === 'pivot' ? -Math.min(progress, 1) * 0.8 : 0);
+      const f = t * t * (3 - 2 * t);
+      const turn = move === 'pivot' ? Math.min(progress, 1) : 0;
+      const theta = -0.8 * turn * turn * (3 - 2 * turn);
+      const pivotPoint = (angle) => {
+        const dx = initial[1][0] - initial[0][0],
+          dy = initial[1][1] - initial[0][1];
+        return [
+          initial[0][0] + dx * Math.cos(angle) - dy * Math.sin(angle),
+          initial[0][1] + dx * Math.sin(angle) + dy * Math.cos(angle),
+        ];
+      };
+      const p =
+        move === 'pivot' && i === 1
+          ? pivotPoint(theta)
+          : artMix(poses[phase][i], poses[phase + 1][i], f);
+      const color = i === 0 ? techniqueColors.lead : techniqueColors.rear;
+      const angle = (i ? 0.35 : 0) + theta;
       shoe(initial[i], color, i ? 0.35 : 0, true);
       if (progress > 0.1 && Math.hypot(p[0] - initial[i][0], p[1] - initial[i][1]) > 5) {
-        if (move === 'pivot' && i === 1) artArrow(c, [initial[i], [229, 187], p], color, true);
+        if (move === 'pivot' && i === 1)
+          artArrow(
+            c,
+            Array.from({ length: 9 }, (_, j) => pivotPoint((theta * j) / 8)),
+            color,
+          );
         else artArrow(c, [initial[i], p], color);
       }
       shoe(p, color, angle);
@@ -2556,8 +2575,7 @@
         0.8,
         [4, 6],
       );
-    const punch = /jab|cross|hook/.test(move);
-    const bodyShot = move.startsWith('body-');
+    const punch = /jab|cross|hook|uppercut/.test(move);
     const attackSide = /rear|cross/.test(move) ? 'R' : 'L';
     const targetY = punch ? athlete.points(move, 1)['hand' + attackSide][1] : 0;
     if (punch) {
@@ -2578,78 +2596,46 @@
       );
     }
     canvas.dataset.renderer = athlete.draw(c, move, progress);
-    if (progress > 0.08 && move !== 'stance') {
-      const initial = athlete.points(move, 0),
-        action = athlete.points(move, 1);
+    if (progress > 0.08 && progress < 1.98 && move !== 'stance') {
+      // Sample the real 3D trajectory rather than drawing generic arrows
+      // which can disagree with the actual hand / head / shin position.
       const s = /rear|cross/.test(move) ? 'R' : 'L';
       const key = /slip|roll|pull/.test(move)
         ? 'head'
-        : /kick|knee/.test(move)
-          ? 'knee' + s
-          : /elbow/.test(move)
-            ? 'elbow' + s
-            : 'hand' + s;
-      const start = initial[key],
-        end = action[key],
-        point = p[key];
-      if (move === 'roll')
-        artArrow(
-          c,
-          [
-            [start[0] - 27, start[1] - 7],
-            [start[0] - 15, start[1] + 38],
-            [end[0] + 12, end[1] + 38],
-            [start[0] + 37, start[1] - 4],
-          ],
-          techniqueColors.motion,
-          true,
-        );
-      else if (/uppercut/.test(move))
-        artArrow(
-          c,
-          [
-            [start[0] + 31, start[1] + 41],
-            [end[0] + 39, end[1] + 37],
-            [end[0] + 27, end[1] - 3],
-          ],
-          techniqueColors.motion,
-          true,
-        );
-      else if (/hook|elbow/.test(move)) {
-        const dir = s === 'L' ? 1 : -1;
-        const y = bodyShot ? end[1] - 12 : Math.min(start[1], end[1]) - 27;
-        artArrow(
-          c,
-          [
-            [start[0] - dir * 22, y + 7],
-            [start[0] + dir * 12, y - 21],
-            [end[0] + dir * 23, y + 6],
-          ],
-          techniqueColors.motion,
-          true,
-        );
-      } else if (/kick|knee/.test(move)) {
-        artArrow(
-          c,
-          [
-            [start[0] + 22, start[1] + 5],
-            [end[0] + 29, end[1] + 28],
-            [end[0] + 24, end[1] - 5],
-          ],
-          techniqueColors.motion,
-          true,
-        );
-      } else if (Math.hypot(point[0] - start[0], point[1] - start[1]) > 4) {
-        const lift = /slip|pull/.test(move) ? 27 : 23;
-        artArrow(
-          c,
-          [
-            [start[0], start[1] - lift],
-            [point[0], point[1] - lift],
-          ],
-          techniqueColors.motion,
-        );
-      }
+        : /kick/.test(move)
+          ? 'ankle' + s
+          : /knee/.test(move)
+            ? 'knee' + s
+            : /elbow/.test(move)
+              ? 'elbow' + s
+              : 'hand' + s;
+      const curved = /hook|uppercut|elbow|kick|knee|roll/.test(move);
+      const begin = /hook|elbow/.test(move)
+        ? 0.24
+        : /uppercut|kick/.test(move)
+          ? 0.34
+          : /^body-/.test(move)
+            ? 0.48
+            : 0;
+      const finish = move === 'roll' ? 1.63 : 1;
+      const offset = /hook|elbow/.test(move)
+        ? [0, -25]
+        : /uppercut/.test(move)
+          ? [29, 0]
+          : /kick|knee/.test(move)
+            ? [23, 8]
+            : move === 'roll'
+              ? [0, -32]
+              : [0, -24];
+      const samples = Array.from({ length: curved ? 17 : 2 }, (_, i) => {
+        const t = begin + ((finish - begin) * i) / (curved ? 16 : 1);
+        return athlete.points(move, t)[key].map((v, axis) => v + offset[axis]);
+      });
+      if (
+        Math.hypot(samples.at(-1)[0] - samples[0][0], samples.at(-1)[1] - samples[0][1]) > 6 ||
+        curved
+      )
+        artArrow(c, samples, techniqueColors.motion);
     }
     c.restore();
   }
@@ -2688,7 +2674,7 @@
   // repeatedly copying a large atlas into the canvas.
   const demoFrameCount = 21,
     demoColumns = 5;
-  const demoImageUrl = (move) => 'assets/technique-motion/' + move + '-v1.webp';
+  const demoImageUrl = (move) => 'assets/technique-motion/' + move + '-v2.webp';
   window.CornerworkTechniqueArtwork = {
     draw: drawTechnique,
     moves: techniquePreviewOrder.slice(),
@@ -2696,7 +2682,7 @@
   };
 
   const techniqueAtlas = new Image();
-  techniqueAtlas.src = 'assets/technique-atlas-v3.webp';
+  techniqueAtlas.src = 'assets/technique-atlas-v4.webp';
   const techniquePreviewCache = new Map();
   function drawTechniquePreview(canvas, move, stance) {
     const index = techniquePreviewOrder.indexOf(move);
@@ -3035,16 +3021,13 @@
       // use the artwork's 320x256 stage and its y=233 floor reference. Straight
       // and body punches share a single target surface in world/screen space.
       const near = /uppercut|knee/.test(move);
-      const contact = /uppercut|knee|kick/.test(move)
-        ? {
-            'lead-uppercut': 122,
-            'rear-uppercut': 112,
-            'lead-knee': 163,
-            'rear-knee': 80,
-            'lead-kick': 116,
-            'rear-kick': 56,
-          }[move]
-        : 69;
+      const side = /rear|cross/.test(move) ? 'R' : 'L';
+      const hit = /uppercut|knee|kick/.test(move)
+        ? window.CornerworkTechniqueAthlete.points(move, 1)[
+            (/kick/.test(move) ? 'ankle' : /knee/.test(move) ? 'knee' : 'hand') + side
+          ]
+        : null;
+      const contact = hit ? 320 - hit[0] : 73;
       targetLayer.dataset.target = target;
       targetLayer.dataset.view = overhead ? 'overhead' : front ? 'front' : 'side';
       targetLayer.classList.toggle('is-mirrored', stance === 'southpaw' && !overhead);

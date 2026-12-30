@@ -55,15 +55,17 @@
     return [joint, add(root, mul(dir, len))];
   }
 
-  // All movement is built from the same balanced orthodox stance. Rotate the
-  // pelvis/chest independently, then solve elbows/knees from wrists/ankles.
+  const ease = (t) => {
+    t = clamp(t, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  // Distinct preparation, delivery and recovery. The impact pose remains at
+  // progress=1 for the step selector; progress=2 always recovers to guard.
+  // Recovery does not simply rewind the wind-up.
   function pose(move, progress) {
-    const t = clamp(progress <= 1 ? progress : 2 - progress, 0, 1);
-    const a = t * t * (3 - 2 * t);
-    // Unlike punches, the stance lesson ends in guard rather than returning
-    // to its initial relaxed setup. Blend into guard across the first half.
-    const setupT = clamp(progress, 0, 1);
-    const stanceSetup = move === 'stance' ? 1 - setupT * setupT * (3 - 2 * setupT) : 0;
+    progress = clamp(progress, 0, 2);
+    const delivering = progress <= 1;
+    const a = ease(delivering ? progress : 2 - progress);
     const body = move.startsWith('body-');
     const side = /rear|cross/.test(move) ? -1 : 1;
     const straight = /jab|cross/.test(move),
@@ -76,6 +78,23 @@
       slip = move === 'slip',
       roll = move === 'roll',
       pull = move === 'pull';
+    const stanceSetup = move === 'stance' ? 1 - ease(progress) : 0;
+    const bent = hook || upper || elbow;
+    const swinging = kick || knee;
+    // Small knee/hip load precedes the shoulder and wrist. Keep a short
+    // preparation rather than drawing the fist back behind the body.
+    const loadTime = upper ? 0.34 : swinging ? 0.42 : 0.26;
+    const load = delivering
+      ? ease(progress / loadTime) * (1 - ease((progress - loadTime) / (1 - loadTime)))
+      : 0;
+    const driveStart = body ? 0.24 : 0.12;
+    const drive = delivering
+      ? ease((progress - driveStart) / (1 - driveStart))
+      : ease(2 - progress);
+    const hips = delivering ? ease((progress - 0.04) / 0.83) : ease(2 - progress);
+    const chamber = delivering ? ease(progress / loadTime) : 1;
+    const release = delivering ? ease((progress - loadTime) / (1 - loadTime)) : 1;
+    const recovery = delivering ? 0 : ease(progress - 1);
     let yaw = 38,
       hipYaw = 27;
     const pelvis = [-0.045, 0.875, 0],
@@ -98,80 +117,110 @@
       }
     };
     if (move === 'stance') {
-      // First establish the feet with gloves near the chest, then visibly
-      // soften the knees, tuck the chin and raise the gloves. End in the
-      // exact same balanced guard used to begin every other lesson.
       down(0.005 * stanceSetup + 0.05 * a);
       chest[0] -= 0.025 * stanceSetup;
       head[0] -= 0.055 * stanceSetup;
     }
-    if (body) {
-      // Level change occurs through the legs, not bending at the waist.
-      down(0.23 * a);
-    }
-    if (straight || upper || hook || elbow || feint) {
-      const endYaw = straight
-        ? side === 1
-          ? 55
-          : -36
-        : hook
+    if (body) down(0.2 * (delivering ? ease(progress / 0.55) : 1 - recovery) + 0.025 * load);
+    if (straight || bent || feint) {
+      const endYaw = feint
+        ? 48
+        : straight
           ? side === 1
-            ? -5
-            : -55
-          : elbow
+            ? 60
+            : -38
+          : hook
             ? side === 1
-              ? -12
-              : -50
-            : upper
+              ? 76
+              : -55
+            : elbow
               ? side === 1
-                ? 36
-                : -22
-              : 42;
-      yaw += (endYaw - yaw) * a;
-      hipYaw += ((side === 1 ? (hook || elbow ? 3 : 36) : -30) - hipYaw) * a;
-      shift([side === -1 ? 0.105 : 0.05, upper ? 0.025 : 0, 0], a);
-      if (side === -1) rearHeel += 0.34 * a;
-      else if (hook || elbow) leadHeel += 0.21 * a;
+                ? 69
+                : -48
+              : side === 1
+                ? 61
+                : -36;
+      const endHip = feint
+        ? 32
+        : straight
+          ? side === 1
+            ? 39
+            : -32
+          : side === 1
+            ? hook || elbow
+              ? 58
+              : 48
+            : -39;
+      yaw += (endYaw - yaw) * drive - (bent ? side * 12 * load : 0);
+      hipYaw += (endHip - hipYaw) * hips - (bent ? side * 9 * load : 0);
+      // Lead hooks transfer toward the rear foot; rear punches transfer toward
+      // the front. Both feet stay beneath the boxer throughout.
+      const weight = hook || elbow ? (side === 1 ? -0.075 : 0.105) : side === 1 ? 0.04 : 0.11;
+      shift([weight, 0, side * -0.025], drive);
+      if (bent) shift([side === 1 ? 0.04 : -0.045, 0, side * 0.035], load);
+      if (upper) {
+        down(0.09 * load);
+        down(-0.027 * drive);
+      } else if (bent && !body) down(0.035 * load);
+      if (side === -1) rearHeel += 0.32 * hips;
+      else if (bent) leadHeel += 0.25 * hips;
     }
     if (slip) {
-      shift([0.02, -0.04, 0.19], a);
+      down(0.05 * a);
+      shift([0.015, 0, 0.19], a);
       head[2] += 0.035 * a;
-      yaw += 10 * a;
+      yaw += 18 * a;
+      hipYaw += 10 * a;
     }
     if (roll) {
-      down(0.23 * a);
-      const lateral = 0.19 * Math.sin((Math.PI * progress) / 2);
-      pelvis[2] += lateral * 0.45;
-      chest[2] += lateral;
-      head[2] += lateral;
-      yaw -= 16 * a;
+      // Travel under the punch, not just straight down and up. Finish on the
+      // opposite side before re-centering into the reusable neutral guard.
+      const dip = Math.sin((Math.PI * progress) / 2) ** 2;
+      const lateral = delivering
+        ? 0.13 * Math.sin(Math.PI * progress) - 0.075 * ease(progress)
+        : -0.075 * (1 - recovery) - 0.13 * Math.sin(Math.PI * (progress - 1));
+      down(0.25 * dip);
+      shift([0.01, 0, lateral], 1);
+      yaw += 100 * lateral;
+      hipYaw += 50 * lateral;
     }
     if (pull) {
-      shift([-0.17, 0, 0], a);
-      pelvis[0] -= 0.025 * a;
+      shift([-0.19, 0, -0.015], a);
+      pelvis[0] -= 0.035 * a;
+      down(0.035 * a);
+      yaw -= 8 * a;
     }
-    if (kick || knee) {
-      // Round kick/Knee: the support foot pivots, hip drives, guard remains.
+    if (swinging) {
+      // Shift onto the support leg first; lift the bent knee, rotate the
+      // pelvis and support foot, extend only in a round kick, then rechamber.
       const support = side === 1 ? rightAnkle : leftAnkle;
       const attack = side === 1 ? leftAnkle : rightAnkle;
-      const to = [support[0] + 0.03, pelvis[1], support[2] + 0.006];
-      const delta = mul(sub(to, pelvis), a * 0.9);
+      const grounded = delivering ? ease(progress / 0.34) : 1 - ease((progress - 1.66) / 0.34);
+      const delta = mul(sub([support[0] + 0.035, pelvis[1], support[2]], pelvis), grounded * 0.9);
       for (let j = 0; j < 3; j++) {
         pelvis[j] += delta[j];
         chest[j] += delta[j];
         head[j] += delta[j];
       }
-      chest[0] -= 0.11 * a;
-      head[0] -= 0.12 * a;
-      yaw += ((side === 1 ? -8 : -60) - yaw) * a;
-      hipYaw += ((side === 1 ? -34 : -75) - hipYaw) * a;
+      chest[0] -= 0.09 * grounded;
+      head[0] -= 0.07 * grounded;
+      const turn = kick ? (side === 1 ? 78 : -75) : side === 1 ? 49 : -32;
+      yaw += (turn - yaw) * drive;
+      hipYaw += (turn - hipYaw) * hips;
       const lifted = kick
-        ? [pelvis[0] + 0.78, pelvis[1] + 0.13, pelvis[2] + side * 0.07]
-        : [pelvis[0] + 0.24, pelvis[1] - 0.34, pelvis[2] + side * 0.11];
-      const target = lerp(attack, lifted, a);
+        ? [pelvis[0] + 0.74, pelvis[1] + 0.2, pelvis[2] - side * 0.23]
+        : [pelvis[0] + 0.21, pelvis[1] - 0.22, pelvis[2] + side * 0.08];
+      const chambered = [
+        pelvis[0] + 0.08,
+        pelvis[1] - 0.32,
+        pelvis[2] + side * (kick ? 0.3 : 0.18),
+      ];
+      const rise = delivering ? chamber : 1 - ease((progress - 1.58) / 0.42);
+      const extend = delivering ? release : 1 - ease((progress - 1) / 0.58);
+      const target = lerp(attack, lerp(chambered, lifted, extend), rise);
       attack.splice(0, 3, ...target);
-      if (side === 1) rearHeel += 0.25 * a;
-      else leadHeel += 0.28 * a;
+      if (side === 1) rearHeel += 0.25 * grounded;
+      else leadHeel += 0.28 * grounded;
     }
     const chestAxes = yawAxes(rad(yaw)),
       hipAxes = yawAxes(rad(hipYaw));
@@ -183,36 +232,70 @@
       const hip = add(pelvis, mul(hipAxes.left, 0.115 * s));
       let ankle = s === 1 ? leftAnkle : rightAnkle;
       let pole = [1, 0.02, s * 0.15];
-      if ((kick || knee) && s === side) pole = kick ? [0, 0.35, s * 0.7] : [1, 0.9, s * 0.22];
+      if (swinging && s === side)
+        pole = lerp(
+          pole,
+          kick ? [0.35, 0.88, s * 0.6] : [1, 0.9, s * 0.12],
+          delivering ? chamber : 1 - ease((progress - 1.58) / 0.42),
+        );
       const [k, f] = limbIK(hip, ankle, 0.416, 0.414, pole);
       ankle = f;
       const guardWrist = add(head, s === 1 ? [0.194, -0.183, 0.158] : [0.08, -0.153, -0.151]);
       let wrist = add(guardWrist, [0.025 * stanceSetup, -0.22 * stanceSetup, 0]),
         elbowPole = [0.16, -1, s * 0.04];
-      // Palms face toward one another in a normal closed guard. This keeps
-      // the attached thumbs tucked back toward the face, not on outside edges.
       const guardPalm = [-0.26, -0.03, -s * 0.96];
       let palm = guardPalm;
-      if (s === side && (straight || feint || hook || upper || elbow)) {
+      if (s === side && (straight || feint || bent)) {
         let target, targetPalm;
         if (straight || feint) {
-          target = add(shoulder, [feint ? 0.28 : 0.548, body ? -0.1 : 0.055, -shoulder[2] * 0.65]);
+          target = add(shoulder, [
+            feint ? 0.27 : 0.548,
+            body ? -0.105 : 0.075,
+            -shoulder[2] * 0.65,
+          ]);
           targetPalm = feint ? guardPalm : [0, -1, 0];
-          elbowPole = lerp(elbowPole, [0, -1, s * 0.07], a);
+          wrist = lerp(guardWrist, target, drive);
+          palm = unit(lerp(guardPalm, targetPalm, drive));
         } else if (hook) {
-          target = add(chest, [0.334, body ? -0.12 : 0.035, -s * 0.05]);
+          // Outside elbow, compact bent arm; rotation carries the fist around
+          // toward the centerline, rather than sliding directly from guard.
+          const ready = add(chest, [0.23, body ? -0.15 : 0.09, s * 0.32]);
+          target = add(chest, [0.39, body ? -0.14 : 0.1, -s * 0.1]);
           targetPalm = [-1, 0, 0];
-          elbowPole = lerp(elbowPole, [0.05, 0.06, s * 1], a);
+          wrist = delivering
+            ? lerp(lerp(guardWrist, ready, chamber), target, release)
+            : lerp(target, guardWrist, recovery);
+          elbowPole = lerp(
+            elbowPole,
+            [0.32, body ? -0.28 : 0.04, s],
+            delivering ? chamber : 1 - recovery,
+          );
+          palm = unit(
+            lerp(guardPalm, targetPalm, delivering ? ease(progress / 0.68) : 1 - recovery),
+          );
         } else if (upper) {
-          target = add(head, [0.255, -0.083, s * 0.065]);
+          // The hand drops only to the upper torso; the fist then travels up
+          // in front of the shoulder, palm in and elbow directly underneath.
+          const ready = add(chest, [0.19, -0.16, s * 0.13]);
+          target = add(head, [0.32, -0.135, s * 0.055]);
           targetPalm = [-1, 0, 0];
+          wrist = delivering
+            ? lerp(lerp(guardWrist, ready, chamber), target, release)
+            : lerp(target, guardWrist, recovery);
+          elbowPole = lerp(elbowPole, [0.05, -1, s * 0.06], drive);
+          palm = unit(lerp(guardPalm, targetPalm, delivering ? chamber : 1 - recovery));
         } else {
-          target = add(head, [0.09, -0.095, -s * 0.11]);
+          // Fold the forearm across the chest and carry the elbow horizontally
+          // through the target with the rotating hips and shoulder.
+          const ready = add(head, [0.11, -0.16, s * 0.22]);
+          target = add(head, [0.12, -0.12, -s * 0.075]);
           targetPalm = [-0.8, -0.1, -s * 0.6];
-          elbowPole = lerp(elbowPole, [0.95, 0.3, s * 0.3], a);
+          wrist = delivering
+            ? lerp(lerp(guardWrist, ready, chamber), target, release)
+            : lerp(target, guardWrist, recovery);
+          elbowPole = lerp(elbowPole, [0.95, 0.3, s * 0.3], drive);
+          palm = unit(lerp(guardPalm, targetPalm, drive));
         }
-        wrist = lerp(guardWrist, target, a);
-        palm = unit(lerp(guardPalm, targetPalm, a));
       }
       const [e, w] = limbIK(shoulder, wrist, 0.292, 0.264, elbowPole);
       const long = unit(sub(w, e));
@@ -234,11 +317,11 @@
         thumb,
         heel: s === 1 ? leadHeel : rearHeel,
         footYaw: rad(
-          (s === 1
-            ? 10 + (hook || elbow ? 27 * a : 0)
-            : 38 + (side === -1 && (straight || hook || elbow || kick || knee) ? -28 * a : 0)) *
-            (s !== side && kick ? 1 - a : 1) +
-            (s !== side && kick ? 119 * a : 0),
+          s === 1
+            ? 10 + (side === 1 && bent ? -58 * hips : 0) + (s !== side && kick ? 112 * drive : 0)
+            : 38 +
+                (side === -1 && (straight || bent || swinging) ? -32 * hips : 0) +
+                (s !== side && kick ? 92 * drive : 0),
         ),
       };
     }
@@ -758,8 +841,16 @@
     mesh.ellipsoid(center(-0.061, 0.075), left, up, front, 0.022, 0.004, 0.005, skinDark, 18, 8);
   }
 
-  function camera(front) {
-    const view = unit(front ? [0.985, 0.15, -0.07] : [0.12, 0.1, 0.988]);
+  function camera(front, oblique = false) {
+    const view = unit(
+      front
+        ? oblique
+          ? [0.96, 0.16, -0.24]
+          : [0.985, 0.15, -0.07]
+        : oblique
+          ? [0.2, 0.12, 0.97]
+          : [0.12, 0.1, 0.988],
+    );
     const right = unit(cross(UP, view)),
       up = unit(cross(view, right));
     return { view, right, up, origin: front ? [160, 233] : [136, 233], scale: 122 };
@@ -900,7 +991,7 @@
   const isFront = (move) => /hook|elbow|slip|roll/.test(move);
   function draw(ctx, move, progress) {
     const p = pose(move, progress),
-      cam = camera(isFront(move)),
+      cam = camera(isFront(move), /hook|elbow|kick/.test(move)),
       model = new Model(Number.isInteger(progress) ? 1 : 0.64);
     torso(model, p);
     head(model, p);
@@ -925,12 +1016,13 @@
   }
   function points(move, progress) {
     const p = pose(move, progress),
-      cam = camera(isFront(move)),
+      cam = camera(isFront(move), /hook|elbow|kick/.test(move)),
       map = { head: project(p.head, cam) };
     for (const [s, j] of Object.entries(p.joints)) {
       map['hand' + s] = project(add(j.wrist, mul(j.long, 0.105)), cam);
       map['elbow' + s] = project(j.elbow, cam);
       map['knee' + s] = project(j.knee, cam);
+      map['ankle' + s] = project(j.ankle, cam);
     }
     return map;
   }
