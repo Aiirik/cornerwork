@@ -573,7 +573,8 @@ body.fx-flames:not(.high-contrast) #stage .round-track,
     width: calc(var(--progress) * 100%);
     transform: none;
     border-radius: 99px var(--cool-tip) var(--cool-tip) 99px;
-    background: linear-gradient(
+    background-color: var(--bar-ink);
+    background-image: linear-gradient(
       to left,
       color-mix(in srgb, var(--bar-ink), #ffc081 var(--heat)) 0,
       color-mix(in srgb, var(--bar-ink), #ff7d38 var(--heat)) 5px,
