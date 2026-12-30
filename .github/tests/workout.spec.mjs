@@ -854,3 +854,46 @@ test('technique catalogue fits a narrow viewport and supports single-step reduce
       .evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
   ).toBe(true);
 });
+
+test('punch lessons show distinct grip close-ups and preserve demonstration state', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.locator('#preferences').click();
+  await page.getByRole('button', { name: 'Open Technique Catalogue' }).click();
+  const catalogue = page.locator('#techniqueDialog');
+  const canvas = catalogue.locator('#techniqueCanvas');
+  const image = () => canvas.evaluate((node) => node.toDataURL());
+  const zoom = catalogue.locator('#techniqueGripToggle');
+  await catalogue.locator('[data-technique="lead-hook"]').click();
+  await expect(catalogue.locator('#techniqueGripTitle')).toHaveText('Thumb up · Palm toward you');
+  await expect(catalogue.locator('#techniqueGripNote')).toContainText('palm-down hook');
+  await catalogue.locator('[data-technique-step="1"]').click();
+  const full = await image();
+  await zoom.click();
+  await expect(zoom).toHaveAttribute('aria-pressed', 'true');
+  await expect(canvas).toHaveAttribute('aria-label', /Thumb up · Palm toward you/);
+  expect(await image()).not.toBe(full);
+  const hook = await image();
+  await catalogue.getByRole('button', { name: 'Southpaw', exact: true }).click();
+  expect(await image()).not.toBe(hook);
+  await zoom.click();
+  await expect(zoom).toHaveAttribute('aria-pressed', 'false');
+  await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
+  await zoom.click();
+  await catalogue.locator('[data-technique-step="2"]').click();
+  await expect(zoom).toHaveAttribute('aria-pressed', 'false');
+  await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
+  await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
+  await catalogue.locator('[data-technique="jab"]').click();
+  await expect(catalogue.locator('#techniqueGripTitle')).toHaveText('Palm down · Knuckles forward');
+  await zoom.click();
+  expect(await image()).not.toBe(hook);
+  await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
+  await catalogue.locator('[data-technique="lead-uppercut"]').click();
+  await expect(catalogue.locator('#techniqueGripTitle')).toHaveText('Palm toward you');
+  await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
+  await catalogue.locator('[data-technique="pivot"]').click();
+  await expect(zoom).toBeHidden();
+  await expect(catalogue.locator('#techniqueGripInfo')).toBeHidden();
+});

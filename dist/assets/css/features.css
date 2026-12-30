@@ -3353,3 +3353,68 @@ select {
     top: -13px;
   }
 }
+
+/* The same demonstration can zoom in on the fist without opening a second dialog. */
+#techniqueGripToggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid #d6a56f8c;
+  border-radius: 7px;
+  background: #182331;
+  color: #f7ddb6;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+#techniqueGripToggle[aria-pressed='true'] {
+  border-color: #ffcf8d;
+  background: #2e3034;
+}
+.technique-grip-info {
+  border: 1px solid var(--line);
+  border-left: 3px solid #ffcb86;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--panel);
+}
+.technique-grip-info > strong {
+  display: block;
+  color: #ffcb86;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.technique-grip-info h5 {
+  margin: 4px 0;
+  font-size: 15px;
+  color: var(--text);
+}
+.technique-grip-info p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--soft-text);
+  margin: 4px 0 0;
+}
+.technique-grip-info .technique-grip-note {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 7px;
+  color: var(--muted);
+}
+
+.technique-grip-caption {
+  padding: 10px 10px 9px;
+  text-align: center;
+  color: #ffcb86;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+@media (max-width: 740px) {
+  .technique-stage.is-grip-closeup canvas {
+    max-height: clamp(180px, 38dvh, 275px);
+  }
+}

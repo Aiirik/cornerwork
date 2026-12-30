@@ -137,7 +137,7 @@ Use these labels consistently in the interface and documentation:
 
 ### Additional tools
 
-- Technique catalogue with searchable, categorized move cards, stance-aware schematic demonstrations, and selectable practice steps. Demonstration stance follows the workout on open but can be mirrored without changing workout settings.
+- Technique catalogue with searchable, categorized move cards, stance-aware schematic demonstrations, selectable practice steps, detailed boxing gloves and punch-grip close-ups. Hook illustrations teach the compact palm-in grip while noting that palm-down hooks are also used. Demonstration stance follows the workout on open but can be mirrored without changing workout settings.
 - Workout history and streak statistics
 - PWA installation and offline support
 - Appearance, accessibility, audio, and display preferences

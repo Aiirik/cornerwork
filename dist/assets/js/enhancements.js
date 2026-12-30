@@ -763,8 +763,8 @@
         'Turn your lead hip and shoulder, bringing the bent arm across in a short arc.',
         'Unwind smoothly and return both hands to guard.',
       ],
-      'Keep the wrist straight and the elbow near fist height.',
-      'Winding up with a wide swing.',
+      'For this compact hook, keep your thumb up, fingers curled toward you and wrist aligned.',
+      'Winding up, bending the wrist or slapping with the inside of the glove.',
     ),
     lesson(
       'rear-hook',
@@ -777,8 +777,8 @@
         'Rotate your rear hip and shoulder, bringing the rear glove across in a short arc.',
         'Return your rear glove directly to your cheek.',
       ],
-      'Stay compact and balanced.',
-      'Swinging the arm far behind your body.',
+      'Keep the palm toward you, thumb up and elbow near the glove’s height.',
+      'Swinging the arm far behind your body or bending the wrist.',
     ),
     lesson(
       'lead-uppercut',
@@ -791,8 +791,8 @@
         'Drive upward gently with your legs and hips as the bent lead arm rises.',
         'Bring the lead glove back to your cheek without dropping your guard.',
       ],
-      'Keep the fist close to your body.',
-      'Dropping your hand low before the punch.',
+      'Keep the fist close to your body, palm turned toward you and wrist aligned.',
+      'Dropping your hand low before the punch or bending the wrist.',
     ),
     lesson(
       'rear-uppercut',
@@ -805,7 +805,7 @@
         'Turn the rear hip and raise the rear fist in a compact upward path.',
         'Retract the fist and recover your balanced stance.',
       ],
-      'Use your legs and hip rotation, not a big arm swing.',
+      'Turn your palm toward you as the fist rises; use your legs and hips.',
       'Leaning backward or launching the hand too far forward.',
     ),
     lesson(
@@ -861,8 +861,8 @@
         'Rotate the lead hip and bring your bent lead arm across at body height.',
         'Bring your glove back and rise to guard.',
       ],
-      'Keep your opposite hand up.',
-      'Dropping both hands or making a wide swing.',
+      'Keep your thumb up, palm turned toward you and opposite glove high.',
+      'Dropping both hands, bending the wrist or making a wide swing.',
     ),
     lesson(
       'body-rear-hook',
@@ -875,8 +875,8 @@
         'Turn your rear hip and guide the bent rear arm through a compact arc.',
         'Retract and recover your stance.',
       ],
-      'Keep the movement short and controlled.',
-      'Twisting so far that you lose balance.',
+      'Show the same thumb-up, palm-in position as a compact head hook.',
+      'Twisting so far that you lose balance or turning the wrist sideways.',
     ),
     lesson(
       'slip',
@@ -2202,6 +2202,300 @@
   // Schematic, deliberately simplified poses: each colored limb stays on the same side.
   // Canvas keeps the demonstrations local, lightweight, and available offline.
   const techniqueColors = { lead: '#ff9670', rear: '#79c8fa', ink: '#e2e7ee', muted: '#8493a8' };
+  // The full-body poses and the magnified grip use the same glove geometry. The
+  // cuff follows the forearm, while the attached thumb and palm panel show roll.
+  const boxingGlovePalette = {
+    L: { light: '#ffc2a9', main: '#ee906d', mid: '#c96144', shade: '#873d31', seam: '#6f2d28' },
+    R: { light: '#b8e6ff', main: '#74bce7', mid: '#3d86b8', shade: '#23577c', seam: '#1c486a' },
+  };
+  const techniqueGrip = (move) => {
+    if (/hook/.test(move))
+      return {
+        type: 'hook',
+        title: 'Thumb up · Palm toward you',
+        detail:
+          'Turn your closed fist so the curled fingers (palm side) face your body and your thumb points up. Keep your wrist in line with the forearm; use the padded knuckle surface, not the inside of the glove.',
+        note: 'Shown: the compact palm-in hook. A palm-down hook is also taught, especially at longer range.',
+      };
+    if (/uppercut/.test(move))
+      return {
+        type: 'uppercut',
+        title: 'Palm toward you',
+        detail:
+          'As the glove rises, turn the palm toward your face. Keep the fist closed and the wrist aligned with your forearm.',
+      };
+    if (/jab|cross/.test(move))
+      return {
+        type: 'straight',
+        title: 'Palm down · Knuckles forward',
+        detail:
+          'Turn the fist so your palm faces the floor as you extend. Keep the wrist in line with your forearm and the padded knuckles pointing forward.',
+      };
+    if (move === 'feint')
+      return {
+        type: 'guard',
+        title: 'Relaxed guard',
+        detail:
+          'Make only a small movement; keep your wrist aligned and your rear glove close to your cheek.',
+      };
+    return null;
+  };
+  function drawBoxingGlove(c, x, y, angle, side, face = 'back', thumbSide = 1, size = 1) {
+    const palette = boxingGlovePalette[side];
+    const { light, main, mid, shade, seam } = palette;
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.scale(size, size * thumbSide);
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    const leather = (x1, y1, x2, y2, colors) => {
+      const gradient = c.createLinearGradient(x1, y1, x2, y2);
+      colors.forEach(([stop, color]) => gradient.addColorStop(stop, color));
+      return gradient;
+    };
+    const fill = (color, stroke = '#101923', width = 1.2) => {
+      c.fillStyle = color;
+      c.fill();
+      if (stroke) {
+        c.strokeStyle = stroke;
+        c.lineWidth = width;
+        c.stroke();
+      }
+    };
+    // Wide, padded knuckle shell tapering into the attached wrist cuff.
+    c.beginPath();
+    c.moveTo(-11, -8);
+    c.bezierCurveTo(-9, -13, -2, -16, 6, -15);
+    c.bezierCurveTo(14, -15, 19, -11, 20, -4);
+    c.bezierCurveTo(22, 3, 19, 10, 13, 13);
+    c.bezierCurveTo(7, 16, -2, 13, -7, 11);
+    c.quadraticCurveTo(-12, 9, -13, 6);
+    c.closePath();
+    fill(
+      leather(-5, -16, 6, 15, [
+        [0, light],
+        [0.35, main],
+        [0.68, mid],
+        [1, shade],
+      ]),
+    );
+    // Cuff and overlapping, wrap-around hook-and-loop strap.
+    c.beginPath();
+    if (c.roundRect) c.roundRect(-20, -8.5, 12, 17, 2.7);
+    else c.rect(-20, -8.5, 12, 17);
+    fill(
+      leather(-20, -8, -8, 8, [
+        [0, main],
+        [0.5, shade],
+        [1, mid],
+      ]),
+    );
+    c.beginPath();
+    if (c.roundRect) c.roundRect(-19, -6.4, 7.5, 12.8, 1.4);
+    else c.rect(-19, -6.4, 7.5, 12.8);
+    fill('#1b2935', '#111a23', 0.7);
+    c.beginPath();
+    c.moveTo(-11, -8);
+    c.lineTo(-11, 8);
+    c.strokeStyle = light;
+    c.lineWidth = 0.8;
+    c.stroke();
+    // A leather thumb stitched onto the glove, visible on the chosen side.
+    c.beginPath();
+    c.moveTo(-6, 7);
+    c.bezierCurveTo(-7, 11, -4, 16, 1, 18);
+    c.bezierCurveTo(6, 20, 12, 17, 12.5, 13);
+    c.bezierCurveTo(12.5, 10, 9, 8, 6.5, 8.5);
+    c.quadraticCurveTo(1, 9.5, -6, 7);
+    c.closePath();
+    fill(
+      leather(-5, 7, 10, 19, [
+        [0, light],
+        [0.5, main],
+        [1, shade],
+      ]),
+    );
+    c.beginPath();
+    c.moveTo(-4, 10);
+    c.quadraticCurveTo(1, 15, 8, 13);
+    c.strokeStyle = seam;
+    c.lineWidth = 0.85;
+    c.stroke();
+    if (face === 'palm') {
+      // Contrasting palm insert and curved finger pocket seam distinguish
+      // the palm side from the smooth outer knuckle padding.
+      c.beginPath();
+      c.moveTo(-7.5, -6);
+      c.quadraticCurveTo(2, -9, 10, -6.5);
+      c.quadraticCurveTo(14, -3, 10, 3.5);
+      c.quadraticCurveTo(6, 9, -5, 6.5);
+      c.quadraticCurveTo(-9, 4, -7.5, -6);
+      c.closePath();
+      fill(
+        leather(-5, -6, 10, 8, [
+          [0, shade],
+          [0.6, '#273846'],
+          [1, seam],
+        ]),
+        seam,
+        0.7,
+      );
+      c.beginPath();
+      c.moveTo(9, -6);
+      c.quadraticCurveTo(14, 0, 9, 6);
+      c.strokeStyle = light;
+      c.lineWidth = 0.85;
+      c.stroke();
+      for (let i = 0; i < 3; i++) {
+        c.beginPath();
+        c.arc(-3 + i * 3, -0.5, 0.65, 0, Math.PI * 2);
+        c.fillStyle = '#a3b0ba';
+        c.fill();
+      }
+    } else {
+      // Smooth padded back with a curved stitched boundary and soft highlight.
+      c.beginPath();
+      c.moveTo(-5, -9);
+      c.bezierCurveTo(4, -13, 14, -11, 16, -5);
+      c.strokeStyle = light;
+      c.lineWidth = 1.5;
+      c.globalAlpha = 0.75;
+      c.stroke();
+      c.globalAlpha = 1;
+      c.beginPath();
+      c.moveTo(-5, -7);
+      c.quadraticCurveTo(2, -4, 0, 8);
+      c.strokeStyle = seam;
+      c.lineWidth = 0.8;
+      c.stroke();
+    }
+    // Fine seam across the main pad, visible at lesson/close-up scale.
+    c.beginPath();
+    c.moveTo(16, -7);
+    c.quadraticCurveTo(19, 0, 15, 7);
+    c.strokeStyle = '#faf0e455';
+    c.lineWidth = 0.7;
+    c.stroke();
+    c.restore();
+  }
+
+  function drawGripCloseup(canvas, move, stance) {
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    const grip = techniqueGrip(move);
+    if (!grip) return;
+    const W = 320,
+      H = 256;
+    c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    const bg = c.createRadialGradient(160, 128, 20, 160, 128, 188);
+    bg.addColorStop(0, '#344454');
+    bg.addColorStop(1, '#0b111a');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+    const side = /rear|cross/.test(move) ? 'R' : 'L';
+    const upper = grip.type === 'uppercut',
+      hook = grip.type === 'hook',
+      guard = grip.type === 'guard';
+    const mirror = (stance === 'southpaw') !== (hook && side === 'R');
+    const x = 165,
+      y = 128,
+      scale = 3.2,
+      angle = upper || guard ? -Math.PI / 2 : 0;
+    const thumbSide = hook ? -1 : upper || guard ? (side === 'L' ? -1 : 1) : 1;
+    const point = (px, py) => {
+      const a = px * scale,
+        b = py * scale * thumbSide;
+      const xx = x + a * Math.cos(angle) - b * Math.sin(angle);
+      return [mirror ? W - xx : xx, y + a * Math.sin(angle) + b * Math.cos(angle)];
+    };
+    // Reference grid and forearm emphasize that the wrist is not bent.
+    c.lineWidth = 1;
+    c.strokeStyle = '#ffffff0b';
+    for (let n = 16; n < W; n += 24) {
+      c.beginPath();
+      c.moveTo(n, 24);
+      c.lineTo(n, 232);
+      c.stroke();
+    }
+    for (let n = 16; n < H; n += 24) {
+      c.beginPath();
+      c.moveTo(12, n);
+      c.lineTo(308, n);
+      c.stroke();
+    }
+    c.save();
+    if (mirror) {
+      c.translate(W, 0);
+      c.scale(-1, 1);
+    }
+    c.translate(x, y);
+    c.rotate(angle);
+    c.beginPath();
+    c.moveTo(-110, 0);
+    c.lineTo(-40, 0);
+    c.lineCap = 'round';
+    c.strokeStyle = '#101923';
+    c.lineWidth = 53;
+    c.stroke();
+    c.strokeStyle = side === 'L' ? techniqueColors.lead : techniqueColors.rear;
+    c.lineWidth = 44;
+    c.stroke();
+    c.restore();
+    c.save();
+    if (mirror) {
+      c.translate(W, 0);
+      c.scale(-1, 1);
+    }
+    drawBoxingGlove(c, x, y, angle, side, hook || upper ? 'palm' : 'back', thumbSide, scale);
+    c.restore();
+    function label(text, target, tx, ty, align = 'left') {
+      const [px, py] = target;
+      c.font = '700 12px system-ui, sans-serif';
+      c.textAlign = align;
+      c.textBaseline = 'middle';
+      const width = c.measureText(text).width;
+      const edge = align === 'left' ? tx + width + 5 : tx - width - 5;
+      const elbow = Math.abs(px - tx) > Math.abs(px - edge) ? edge : tx;
+      c.strokeStyle = '#ffdaa0';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(px, py);
+      c.lineTo(px, ty);
+      c.lineTo(elbow, ty);
+      c.stroke();
+      c.beginPath();
+      c.arc(px, py, 2.8, 0, Math.PI * 2);
+      c.fillStyle = '#ffdaa0';
+      c.fill();
+      c.fillStyle = '#f1f5f9';
+      c.fillText(text, tx, ty);
+    }
+    const onRight = (text, target, ty) =>
+      label(text, target, mirror ? 13 : 307, ty, mirror ? 'left' : 'right');
+    const onLeft = (text, target, ty) =>
+      label(text, target, mirror ? 307 : 13, ty, mirror ? 'right' : 'left');
+    if (upper || guard) {
+      const thumb = point(4, 17);
+      label('Thumb', thumb, thumb[0] < W / 2 ? 13 : 307, 113, thumb[0] < W / 2 ? 'left' : 'right');
+      onRight('Knuckle pad', point(18, 0), 45);
+      onLeft('Wrist aligned', point(-19, 0), 208);
+      if (upper)
+        label(
+          'Palm side',
+          point(3, 0),
+          thumb[0] < W / 2 ? 307 : 13,
+          151,
+          thumb[0] < W / 2 ? 'right' : 'left',
+        );
+    } else {
+      onLeft(hook ? 'Thumb up' : 'Thumb', point(4, 17), hook ? 50 : 214);
+      onRight('Knuckle pad', point(18, -3), hook ? 76 : 51);
+      onLeft('Wrist aligned', point(-18, 0), hook ? 215 : 78);
+      if (hook) onRight('Palm side', point(3, 1), 182);
+      else onRight('Palm down', point(15, 11), 190);
+    }
+  }
   function techniquePose(move, step) {
     const front = /hook|elbow|slip|roll/.test(move);
     const pose = front
@@ -2528,14 +2822,29 @@
         '#101923',
       );
     }
+    const punchSide = /rear|cross/.test(move) ? 'R' : 'L';
+    const striking = Math.abs(progress - 1) < 0.65;
+    const grip = techniqueGrip(move);
     const arm = (s) => {
       const color = s === 'L' ? lead : rear,
         hand = p['hand' + s],
-        elbow = p['elbow' + s];
-      limb([p['shoulder' + s], elbow, hand], color, 13);
-      const ang = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
-      ellipse(hand[0], hand[1], 13, 10, color, ang, '#111b25');
-      ellipse(hand[0] - 3 * Math.cos(ang), hand[1] - 3 * Math.sin(ang), 7, 6, '#ffffff28', ang);
+        elbow = p['elbow' + s],
+        ang = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
+      const wrist = [hand[0] - 12 * Math.cos(ang), hand[1] - 12 * Math.sin(ang)];
+      limb([p['shoulder' + s], elbow, wrist], color, 13);
+      const active = striking && s === punchSide && grip;
+      // In the front view a palm-in hook's palm faces the boxer, not the viewer.
+      // The close-up is the boxer's view and reveals that hidden palm panel.
+      const face = active && grip.type === 'uppercut' ? 'palm' : 'back';
+      const thumbSide =
+        active && grip.type === 'hook'
+          ? Math.cos(ang) >= 0
+            ? -1
+            : 1
+          : active && grip.type === 'uppercut'
+            ? -1
+            : 1;
+      drawBoxingGlove(c, hand[0], hand[1], ang, s, face, thumbSide, 0.92);
     };
     polygon([p.shoulderR, p.shoulderL, p.hipL, p.hipR], '#566979', '#a6b6c6');
     line([mix(p.shoulderL, p.shoulderR, 0.5), mix(p.hipL, p.hipR, 0.5)], '#a3b5c34a', 1.4);
@@ -2579,8 +2888,9 @@
         2,
       );
     }
-    arm('R');
-    arm('L');
+    const topArm = striking && punchSide === 'R' ? 'R' : 'L';
+    arm(topArm === 'R' ? 'L' : 'R');
+    arm(topArm);
     if (progress > 0.1 && move !== 'stance') {
       const initial = techniquePose(move, 0),
         action = techniquePose(move, 1),
@@ -2663,14 +2973,22 @@
             <div class="technique-stage">
               <canvas id="techniqueCanvas" width="640" height="512" role="img"></canvas>
               <span class="technique-view" id="techniqueView"></span>
+              <button type="button" id="techniqueGripToggle" aria-pressed="false" hidden>Glove close-up</button>
             </div>
-            <div class="technique-legend"><span><i></i> Lead side</span><span><i></i> Rear side</span><span><i></i> Movement</span></div>
+            <div class="technique-legend" id="techniqueLegend"><span><i></i> Lead side</span><span><i></i> Rear side</span><span><i></i> Movement</span></div>
+            <div class="technique-grip-caption" id="techniqueGripCaption" hidden></div>
             <div class="technique-player-bar"><button type="button" id="techniquePlay" class="feature-primary">Play demo</button><span id="techniqueStageLabel">Step 1 of 3</span></div>
             <p class="technique-stance-note" id="techniqueStanceNote"></p>
           </div>
           <div class="technique-instructions">
             <h4>How to do it</h4>
             <div class="technique-steps" id="techniqueSteps"></div>
+            <div class="technique-grip-info" id="techniqueGripInfo" hidden>
+              <strong>Hand position</strong>
+              <h5 id="techniqueGripTitle"></h5>
+              <p id="techniqueGripDetail"></p>
+              <p id="techniqueGripNote" class="technique-grip-note" hidden></p>
+            </div>
             <div class="technique-tip"><strong>Remember</strong><p id="techniqueTip"></p></div>
             <div class="technique-mistake"><strong>Common mistake</strong><p id="techniqueMistake"></p></div>
           </div>
@@ -2688,12 +3006,14 @@
       canvas = find('#techniqueCanvas'),
       steps = find('#techniqueSteps'),
       play = find('#techniquePlay'),
+      gripToggle = find('#techniqueGripToggle'),
       shell = find('.feature-shell');
     let category = 'All',
       stance = 'orthodox',
       selected = null,
       frame = 0,
       progress = 0,
+      closeup = false,
       activeStep = 0,
       browseScroll = 0,
       lastCard = null;
@@ -2738,10 +3058,52 @@
         btn.setAttribute('aria-pressed', String(btn.dataset.techniqueGroup === category)),
       );
     }
+    const getView = (technique) =>
+      technique.group === 'Footwork'
+        ? 'Overhead view'
+        : /hook|elbow|slip|roll/.test(technique.pose)
+          ? 'Mirror view'
+          : 'Side view';
+    function drawSelected() {
+      if (!selected) return;
+      if (closeup) drawGripCloseup(canvas, selected.pose, stance);
+      else drawTechnique(canvas, selected.pose, stance, progress);
+    }
+    function updateView() {
+      if (!selected) return;
+      const grip = techniqueGrip(selected.pose);
+      const label =
+        closeup && grip
+          ? ['hook', 'uppercut'].includes(grip.type)
+            ? 'Boxer’s view'
+            : 'Glove side view'
+          : getView(selected);
+      find('#techniqueView').textContent = label;
+      find('.technique-stage').classList.toggle('is-grip-closeup', closeup);
+      find('#techniqueLegend').hidden = closeup;
+      find('#techniqueGripCaption').hidden = !closeup;
+      find('#techniqueGripCaption').textContent = grip?.title || '';
+      find('#techniqueStageLabel').textContent = closeup
+        ? 'Grip reference'
+        : 'Step ' + (activeStep + 1) + ' of 3';
+      gripToggle.hidden = !grip;
+      gripToggle.setAttribute('aria-pressed', String(closeup));
+      gripToggle.textContent = closeup ? 'Full move' : 'Glove close-up';
+      canvas.setAttribute(
+        'aria-label',
+        closeup && grip
+          ? selected.title + ', ' + stance + ' hand position: ' + grip.title + '. ' + grip.detail
+          : selected.title + ', ' + stance + ': ' + selected.steps[activeStep],
+      );
+      drawSelected();
+    }
+    function setCloseup(value) {
+      closeup = !!(value && selected && techniqueGrip(selected.pose));
+      updateView();
+    }
     function setProgress(value) {
       if (!selected) return;
       progress = value;
-      drawTechnique(canvas, selected.pose, stance, progress);
       const step = Math.min(2, Math.round(progress));
       if (step !== activeStep || !steps.querySelector('[aria-current="step"]')) {
         activeStep = step;
@@ -2750,11 +3112,13 @@
           else button.removeAttribute('aria-current');
         });
         find('#techniqueStageLabel').textContent = 'Step ' + (step + 1) + ' of 3';
-        canvas.setAttribute(
-          'aria-label',
-          selected.title + ', ' + stance + ': ' + selected.steps[step],
-        );
+        if (!closeup)
+          canvas.setAttribute(
+            'aria-label',
+            selected.title + ', ' + stance + ': ' + selected.steps[step],
+          );
       }
+      drawSelected();
     }
     function updateStance() {
       el.querySelectorAll('[data-technique-stance]').forEach((btn) =>
@@ -2764,17 +3128,12 @@
         stance === 'southpaw'
           ? 'Right side leads · left side is rear.'
           : 'Left side leads · right side is rear.';
-      if (selected) {
-        canvas.setAttribute(
-          'aria-label',
-          selected.title + ', ' + stance + ': ' + selected.steps[activeStep],
-        );
-        setProgress(progress);
-      }
+      updateView();
     }
     function showDetail(technique) {
       stop();
       selected = technique;
+      closeup = false;
       browseScroll = shell.scrollTop;
       browse.hidden = true;
       detail.hidden = false;
@@ -2784,12 +3143,12 @@
       find('#techniqueCall').textContent = 'Call: ' + technique.call;
       find('#techniqueTip').textContent = technique.tip;
       find('#techniqueMistake').textContent = technique.mistake;
-      find('#techniqueView').textContent =
-        technique.group === 'Footwork'
-          ? 'Overhead view'
-          : /hook|elbow|slip|roll/.test(technique.pose)
-            ? 'Front view'
-            : 'Side view';
+      const grip = techniqueGrip(technique.pose);
+      find('#techniqueGripInfo').hidden = !grip;
+      find('#techniqueGripTitle').textContent = grip?.title || '';
+      find('#techniqueGripDetail').textContent = grip?.detail || '';
+      find('#techniqueGripNote').textContent = grip?.note || '';
+      find('#techniqueGripNote').hidden = !grip?.note;
       steps.innerHTML = technique.steps
         .map(
           (step, index) =>
@@ -2800,6 +3159,7 @@
         (btn) =>
           (btn.onclick = () => {
             stop();
+            if (closeup) setCloseup(false);
             setProgress(+btn.dataset.techniqueStep);
           }),
       );
@@ -2833,12 +3193,17 @@
           updateStance();
         }),
     );
+    gripToggle.onclick = () => {
+      stop();
+      setCloseup(!closeup);
+    };
     play.onclick = () => {
       if (frame) {
         stop();
         return;
       }
       if (!selected) return;
+      if (closeup) setCloseup(false);
       if (reducedMotion()) {
         setProgress((activeStep + 1) % 3);
         return;
