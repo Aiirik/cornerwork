@@ -117,7 +117,12 @@ const engine = createVoiceEngine({
   createMediaElement: () => new FakeMedia(),
 });
 
+if (engine.duration('1') !== null) throw new Error('Unloaded manifest has no known duration');
 await engine.prepare();
+if (Math.abs(engine.duration('1') - 0.02) > 0.0001)
+  throw new Error('Recorded reminder length must match the actual clip');
+if (engine.duration('unknown line') !== null)
+  throw new Error('Unknown lines require an estimated device voice duration');
 await engine.speak('1 2', {
   rate: 1.485,
   onend: () => (cancelledCallbackRan = true),

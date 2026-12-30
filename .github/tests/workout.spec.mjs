@@ -82,29 +82,124 @@ test('saving a preset preserves its timing across reload and later edits', async
   expect(await page.evaluate(() => window.CornerworkApp.settings.workout)).toMatchObject(original);
 });
 
-test('Glove mode blocks shortcuts during work and navigation stays paused', async ({ page }) => {
+test('desktop hides Glove mode and never locks navigation from a stored touch preference', async ({
+  page,
+}) => {
   await configure(page, { warmupTime: 0, rounds: 3, restTime: 25 });
-  await page.locator('#readyGloves').click();
+  await page.evaluate(() => {
+    window.CornerworkApp.settings.gloveMode = true;
+    window.CornerworkApp.resetWorkout();
+  });
+  await expect(page.locator('#readyGloves')).toBeHidden();
+  await expect(page.locator('#gloveModeRow')).toBeHidden();
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect(page.locator('#readyGloves')).toBeHidden();
   await page.locator('#start').click();
   await page.clock.fastForward(1500);
-  await expect(page.locator('#skip')).toBeDisabled();
+  await expect(page.locator('#timer')).not.toHaveAttribute('role', 'button');
+  await expect(page.locator('#skip')).toBeEnabled();
   await page.keyboard.press('n');
-  expect(await state(page)).toMatchObject({ phase: 'work', running: true, round: 1 });
-  await page.keyboard.press('r');
-  expect(await state(page)).toMatchObject({ phase: 'work', running: true, round: 1 });
+  expect(await state(page)).toMatchObject({ phase: 'rest', running: true });
+  expect(await page.evaluate(() => window.CornerworkApp.settings.gloveMode)).toBe(true);
+});
+
+async function setupReminderWorkout(page, pace, advancedCoach = false) {
+  await page.evaluate(
+    ({ pace, advancedCoach }) => {
+      const api = window.CornerworkApp;
+      api.applyConfig(
+        {
+          workout: { warmupTime: 0, roundTime: 60, pace, rounds: 1 },
+          allowedCombos: ['jab'],
+          includeTypes: ['punch'],
+          format: 'numbers',
+          trainingMode: 'bag',
+          focusEnabled: 'no',
+          movementBetween: 'off',
+          adaptivePace: false,
+          coachCues: true,
+          cueFrequency: 2,
+        },
+        { reload: false },
+      );
+      api.settings.voiceSource = 'device';
+      api.settings.advancedCoach = advancedCoach;
+      api.settings.coachLevel = 2;
+      api.settings.coachTone = 0;
+      window.reminderSpeech = [];
+      speechSynthesis.speak = (utterance) => {
+        const record = {
+          text: utterance.text,
+          at: performance.now(),
+          count: api.workoutState.comboCount,
+          combo: document.querySelector('#combo').textContent,
+          secondary: document.querySelector('#comboNumbers').textContent,
+          secondaryDisplay: document.querySelector('#comboNumbers').style.display,
+        };
+        window.reminderSpeech.push(record);
+        setTimeout(() => utterance.onend?.(), 250);
+      };
+      api.resetWorkout();
+    },
+    { pace, advancedCoach },
+  );
+  await page.keyboard.press('m');
+}
+
+test('coach reminders play in the gap without replacing combos or delaying the next call', async ({
+  page,
+}) => {
+  await setupReminderWorkout(page, 6);
   await page.locator('#start').click();
-  await page.locator('#skip').click();
-  expect(await state(page)).toMatchObject({ phase: 'rest', running: false });
-  await page.locator('#restart').click();
-  expect(await state(page)).toMatchObject({ phase: 'work', running: false, round: 1 });
-  await page.keyboard.press('n');
-  await page.locator('#pausedExtra').click();
-  expect(await state(page)).toMatchObject({ seconds: 40, running: false });
-  await page.reload();
-  await page.locator('#resumeRecovery').click();
-  expect(await state(page)).toMatchObject({ countingIn: true, seconds: 40 });
-  await page.clock.fastForward(3000);
-  expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 40, running: true });
+  await page.clock.runFor(27000);
+  const speech = await page.evaluate(() => window.reminderSpeech);
+  const combos = speech.filter(({ text }) => text === '1');
+  const reminders = speech.filter(({ text, count }) => count > 0 && text !== '1');
+  expect(combos.length).toBeGreaterThanOrEqual(4);
+  expect(reminders.length).toBeGreaterThanOrEqual(1);
+  for (const reminder of reminders) {
+    const previous = combos.find(({ count }) => count === reminder.count);
+    const next = combos.find(({ count }) => count === reminder.count + 1);
+    expect(previous).toBeDefined();
+    expect(reminder.at - previous.at).toBeGreaterThan(1000);
+    expect(reminder.combo).toBe(previous.combo);
+    expect(reminder.secondary).toBe(previous.secondary);
+    expect(reminder.secondaryDisplay).toBe(previous.secondaryDisplay);
+    if (next) expect(next.at - reminder.at).toBeGreaterThan(450);
+  }
+  // The 6s cadence starts at the end of each mocked 250ms combo announcement.
+  for (let i = 1; i < combos.length; i++)
+    expect(combos[i].at - combos[i - 1].at).toBeCloseTo(6251, -1);
+});
+
+test('reminders defer in short gaps and do not leak through a pause', async ({ page }) => {
+  await setupReminderWorkout(page, 2, true);
+  await page.locator('#start').click();
+  await page.clock.runFor(15000);
+  const speech = await page.evaluate(() => window.reminderSpeech);
+  expect(speech.filter(({ text }) => text === '1').length).toBeGreaterThan(4);
+  expect(speech.filter(({ text, count }) => count > 0 && text !== '1')).toEqual([]);
+  await page.evaluate(() => {
+    window.CornerworkApp.resetWorkout();
+    window.reminderSpeech.length = 0;
+  });
+  await setupReminderWorkout(page, 6);
+  // setup toggles voice; ensure it is enabled for this second run.
+  if (!(await page.evaluate(() => window.CornerworkApp.settings.voice)))
+    await page.keyboard.press('m');
+  await page.locator('#start').click();
+  await page.clock.runFor(2000);
+  // Wait for the second combo, then pause before any reminder is due.
+  await page.clock.runFor(6200);
+  expect((await state(page)).comboCount).toBe(2);
+  await page.locator('#start').click();
+  await page.clock.runFor(8000);
+  expect((await state(page)).running).toBe(false);
+  expect(
+    await page.evaluate(() =>
+      window.reminderSpeech.filter(({ text, count }) => count > 0 && text !== '1'),
+    ),
+  ).toEqual([]);
 });
 
 test('the extra-rest shortcut is optional and works with the paired rest controls', async ({
@@ -217,6 +312,33 @@ test('arena effects keep cycling on the ready screen and during a round', async 
 
 test.describe('phone controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('Glove mode blocks shortcuts during work and navigation stays paused', async ({ page }) => {
+    await configure(page, { warmupTime: 0, rounds: 3, restTime: 25 });
+    await expect(page.locator('#readyGloves')).toBeVisible();
+    await page.locator('#readyGloves').tap();
+    await page.locator('#start').click();
+    await page.clock.fastForward(1500);
+    await expect(page.locator('#skip')).toBeDisabled();
+    await page.keyboard.press('n');
+    expect(await state(page)).toMatchObject({ phase: 'work', running: true, round: 1 });
+    await page.keyboard.press('r');
+    expect(await state(page)).toMatchObject({ phase: 'work', running: true, round: 1 });
+    await expect(page.locator('#timer')).toHaveAttribute('role', 'button');
+    await page.locator('#timer').tap();
+    await page.locator('#skip').tap();
+    expect(await state(page)).toMatchObject({ phase: 'rest', running: false });
+    await page.locator('#restart').click();
+    expect(await state(page)).toMatchObject({ phase: 'work', running: false, round: 1 });
+    await page.keyboard.press('n');
+    await page.locator('#extraRest').tap();
+    expect(await state(page)).toMatchObject({ seconds: 40, running: false });
+    await page.reload();
+    await page.locator('#resumeRecovery').click();
+    expect(await state(page)).toMatchObject({ countingIn: true, seconds: 40 });
+    await page.clock.fastForward(3000);
+    expect(await state(page)).toMatchObject({ phase: 'rest', seconds: 40, running: true });
+  });
 
   const openDisplay = async (page) => {
     await page.locator('#preferences').tap();
@@ -350,7 +472,7 @@ test.describe('phone controls', () => {
   test('advanced coach confirms Hardline and uses the selected level during a round', async ({
     page,
   }) => {
-    await configure(page, { warmupTime: 0, roundTime: 45, pace: 3, rounds: 2 });
+    await configure(page, { warmupTime: 0, roundTime: 65, pace: 8, rounds: 2 });
     await page.keyboard.press('m');
     await page.evaluate(() => {
       window.coachSpeech = [];
@@ -388,7 +510,7 @@ test.describe('phone controls', () => {
     if (await page.locator('#setup.drawer').isVisible()) await page.locator('#openSettings').tap();
     await page.evaluate(() => (window.coachSpeech.length = 0));
     await page.locator('#start').tap();
-    await page.clock.runFor(22000);
+    await page.clock.runFor(50000);
     const spoken = await page.evaluate(() => window.coachSpeech.join(' '));
     expect(spoken).toMatch(/damn rhythm|damn punch|ass off the line/);
   });

@@ -7,7 +7,7 @@ import {
   loadIconThemes,
   renderIconThemeOptions,
 } from './icon-themes.js?v=186';
-import { createVoiceEngine } from './voice-engine.js?v=234';
+import { createVoiceEngine } from './voice-engine.js?v=235';
 (() => {
   // Core combo library and workout defaults.
   const $ = (s) => document.querySelector(s),
@@ -537,6 +537,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     /iP(hone|ad|od)/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (navigator.standalone === true) document.documentElement.classList.add('ios-standalone');
+  const touchGloves = matchMedia('(pointer: coarse)');
+  const gloveModeActive = () => touchGloves.matches && settings.gloveMode;
   let running = false,
     phase = 'ready',
     round = 1,
@@ -547,6 +549,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     resumeTimer = null,
     addedRest = 0,
     comboTick = null,
+    coachReminderTimer = null,
+    coachReminderSpeaking = false,
     primaryHoldTimer = null,
     primaryHoldTriggered = false,
     primaryTouchTap = false,
@@ -2563,7 +2567,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     ];
   // Spoken coaching, cadence, and workout audio.
   // Keep consecutive reminders distinct, including when the selected pool changes.
-  function reminderFor(combo, fallback) {
+  function reminderFor(combo, fallback, budget, delivery) {
     const focus = activeFocuses();
     let cues = settings.advancedCoach === true ? coachCuePool(settings) : fallback;
     if (settings.advancedCoach !== true && !settings.endlessMode) {
@@ -2580,9 +2584,11 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       else if (focus.includes('hooks') || focus.includes('first-hook'))
         cues = [standardCues[0], beginnerCues[2], standardCues[3]];
     }
-    const available = cues.filter((cue) => cue !== lastReminder);
-    lastReminder = available[Math.floor(sessionRandom() * available.length)];
-    return lastReminder;
+    const available = cues
+      .filter((cue) => cue !== lastReminder)
+      .map((text) => ({ text, duration: reminderDuration(text, delivery) }))
+      .filter(({ duration }) => duration <= budget);
+    return available.length ? available[Math.floor(sessionRandom() * available.length)] : null;
   }
   function deliverCombo(combo, options = {}) {
     combosSinceCue++;
@@ -2612,24 +2618,22 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         canSpeak &&
         time > 5 &&
         !punchOutActive,
-      post = movement ? movement[0] : cueDue ? reminderFor(combo, cuePool) : '';
+      post = movement ? movement[0] : '';
     if (movement) pendingMovement = movement[1];
-    if (cueDue) combosSinceCue = 0;
     callCombo(combo, {
       ...options,
       onend: () => {
         options.onend?.();
         const finish = () => {
-          if (options.schedule !== false && running && phase === 'work') beginComboCadence();
+          if (options.schedule !== false && running && phase === 'work')
+            beginComboCadence(cueDue ? { combo, cuePool } : null);
         };
-        if (post && running && phase === 'work' && (!cueDue || time > 3)) {
+        // Movement directions intentionally use the movement callout. Coach
+        // reminders are separate spoken feedback inside the normal combo gap.
+        if (post && running && phase === 'work') {
           betweenCue = post;
           renderCombo();
-          const delivery =
-            cueDue && settings.advancedCoach === true
-              ? coachDelivery[coachIndex(settings.coachTone)]
-              : undefined;
-          say(post, finish, delivery);
+          say(post, finish);
         } else finish();
       },
     });
@@ -3077,6 +3081,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     fallback: speakDeviceUtterance,
   });
   function cancelSpeech() {
+    clearTimeout(coachReminderTimer);
+    coachReminderTimer = null;
+    coachReminderSpeaking = false;
     speechSequence++;
     speechTimers.forEach(clearTimeout);
     speechTimers = [];
@@ -3172,11 +3179,65 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     };
     speakNext(0);
   }
-  function beginComboCadence() {
+  // The bundled voice knows the exact length of its recorded clips. For
+  // device voices, leave a conservative allowance for different speaking rates.
+  function reminderDuration(text, delivery) {
+    const bundled = settings.voiceSource === 'bundled';
+    const recorded = bundled ? bundledSpeech.duration(text) : null;
+    if (recorded !== null) return recorded * 1000 + 200;
+    const rate = (bundled ? 0.95 : delivery?.rate || 0.95) * (appleMobile ? 0.82 : 1);
+    const words = text.trim().split(/\s+/).length;
+    return (Math.max(words / 2.5, text.length / 15) / rate + 0.3) * 1000;
+  }
+  function beginComboCadence(reminder = null) {
     clearTimeout(comboTick);
-    comboTick = setTimeout(
-      () => newCombo(true),
-      (activeFocusedDrill() ? focusedDelay() : cadence()) * 1000,
+    clearTimeout(coachReminderTimer);
+    coachReminderTimer = null;
+    const gap = (activeFocusedDrill() ? focusedDelay() : cadence()) * 1000;
+    const deadline = performance.now() + gap;
+    // The next combo is always due at the normal deadline, whether coaching
+    // is enabled or not. A reminder can never extend this timer.
+    comboTick = setTimeout(() => newCombo(true), gap);
+    if (!reminder || punchOutActive || !speechAvailable() || !settings.coachCues) return;
+    const delivery =
+      settings.advancedCoach === true ? coachDelivery[coachIndex(settings.coachTone)] : undefined;
+    const workWindow = Math.min(2300, Math.max(850, reminder.combo.length * 650));
+    const buffer = 450;
+    const availableGap = Math.min(gap, Math.max(0, (time - 1) * 1000));
+    const cue = reminderFor(
+      reminder.combo,
+      reminder.cuePool,
+      availableGap - workWindow - buffer,
+      delivery,
+    );
+    if (!cue) return; // Leave the reminder due until a later suitable gap.
+    coachReminderTimer = setTimeout(
+      () => {
+        coachReminderTimer = null;
+        if (
+          !running ||
+          phase !== 'work' ||
+          punchOutActive ||
+          !settings.coachCues ||
+          !speechAvailable() ||
+          time <= 2 ||
+          deadline - performance.now() < cue.duration ||
+          (time - 0.5) * 1000 < cue.duration
+        )
+          return;
+        lastReminder = cue.text;
+        combosSinceCue = 0;
+        // Do not change betweenCue, renderCombo, or the combination count.
+        cancelSpeech();
+        coachReminderSpeaking = true;
+        const finish = () => {
+          coachReminderSpeaking = false;
+        };
+        if (delivery && settings.voiceSource !== 'bundled')
+          speakDeviceUtterance(cue.text, finish, delivery.rate, delivery.pitch);
+        else speakUtterance(cue.text, finish);
+      },
+      availableGap - cue.duration - buffer,
     );
   }
   function resumeWorkoutAfterSpeechSettingChange() {
@@ -3545,7 +3606,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
         if (slot.textContent !== characters[index]) slot.textContent = characters[index];
       });
     }
-    const gloveControl = settings.gloveMode && !['ready', 'complete'].includes(phase);
+    const gloveControl = gloveModeActive() && !['ready', 'complete'].includes(phase);
     if (gloveControl) {
       timer.setAttribute('role', 'button');
       timer.tabIndex = 0;
@@ -3656,7 +3717,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
     $('#restart').disabled = lockNavigation || phase === 'ready';
     $('#skip').disabled = lockNavigation || phase === 'ready' || phase === 'complete';
     $('#audioCheck').hidden = phase !== 'ready';
-    $('#readyGloves').setAttribute('aria-pressed', String(settings.gloveMode));
+    $('#readyGloves').hidden = $('#gloveModeRow').hidden = !touchGloves.matches;
+    $('#readyGloves').setAttribute('aria-pressed', String(gloveModeActive()));
     renderReadyHint();
     const paused = workoutLocked && !running && time > 0 && resumeTimer === null;
     renderPausedPanel(paused);
@@ -4013,6 +4075,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   function clear() {
     cancelCountdown();
+    clearTimeout(coachReminderTimer);
+    coachReminderTimer = null;
+    if (coachReminderSpeaking) cancelSpeech();
     clearTimeout(tick);
     pausedDelay = 1000;
     clearInterval(comboTick);
@@ -4132,6 +4197,8 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       endlessRepeatCombo,
       sessionRandomState,
     } = saved);
+    // Older checkpoints may have stored coach text in the movement slot.
+    if (!pendingMovement) betweenCue = '';
     roundUsed = new Set(saved.used);
     log = createTrainingLog(saved.log);
     running = roundAnnouncementActive = completionReported = false;
@@ -4188,7 +4255,7 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
   }
   window.addEventListener('pagehide', saveInterruption);
   function navigationLocked() {
-    return settings.endlessMode || resumeTimer !== null || (settings.gloveMode && running);
+    return settings.endlessMode || resumeTimer !== null || (gloveModeActive() && running);
   }
   function cancelCountdown() {
     if (resumeTimer === null) return;
@@ -5454,17 +5521,23 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       phase === 'ready'
         ? $('#audioCheck').classList.contains('playing')
           ? 'No sound? Check volume and Silent Mode.'
-          : settings.gloveMode
+          : gloveModeActive()
             ? 'Gloves on · Tap the clock to pause or resume'
             : ''
-        : settings.gloveMode && phase !== 'complete'
+        : gloveModeActive() && phase !== 'complete'
           ? running
             ? 'Tap the clock to pause'
             : 'Tap the clock to resume'
           : '';
     if (hint.textContent !== message) hint.textContent = message;
   }
-  $('#readyGloves').onclick = () => $('#gloveMode').click();
+  $('#readyGloves').onclick = () => {
+    if (touchGloves.matches) $('#gloveMode').click();
+  };
+  touchGloves.addEventListener('change', () => {
+    render();
+    fitWorkoutToViewport();
+  });
   $('#readyAudio').onclick = (event) => {
     event.stopPropagation();
     if (!settings.volume) {

@@ -19,6 +19,7 @@ export function createVoiceEngine({
   createMediaElement = () => (typeof Audio === 'function' ? new Audio() : null),
 }) {
   let manifestPromise,
+    loadedManifest,
     generation = 0,
     media = null,
     mediaUrl = '',
@@ -31,6 +32,10 @@ export function createVoiceEngine({
       .then((response) => {
         if (!response.ok) throw new Error(`Voice manifest failed: ${response.status}`);
         return response.json();
+      })
+      .then((data) => {
+        loadedManifest = data;
+        return data;
       })
       .catch((error) => {
         manifestPromise = null;
@@ -244,6 +249,18 @@ export function createVoiceEngine({
     }
   }
 
+  function duration(text) {
+    if (!loadedManifest) return null;
+    const voice =
+      loadedManifest.voices.find(({ id }) => id === getVoiceId()) || loadedManifest.voices[0];
+    const clips = resolveText(loadedManifest, text);
+    if (!voice || !clips || clips.some(({ line }) => !voice.clips[line.id])) return null;
+    return clips.reduce(
+      (seconds, { line, gap }) => seconds + voice.clips[line.id].duration + gap,
+      0,
+    );
+  }
+
   async function speak(text, { rate, onend } = {}) {
     const requestGeneration = generation;
     try {
@@ -324,5 +341,5 @@ export function createVoiceEngine({
     activeSources.clear();
   }
 
-  return { cancel, prepare, speak, unlock };
+  return { cancel, duration, prepare, speak, unlock };
 }

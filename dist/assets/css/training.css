@@ -2073,7 +2073,12 @@ body[data-phase='ready'] #volumeControl .volume-panel {
   background: var(--panel2);
 }
 
-/* Before the bell, use the two free phase-control slots for preflight checks. */
+/* Desktop mouse/keyboard controls do not need the tap-clock aid. */
+#readyGloves[hidden],
+#gloveModeRow[hidden] {
+  display: none !important;
+}
+/* Before the bell, use the free phase-control slots for preflight checks. */
 body[data-phase='ready'] .controls :is(#restart, #skip),
 body:not([data-phase='ready']) .controls .circle.ready-tool,
 .workout-footer :is(#breakTools, #finishEarly, #summary)[hidden] {
