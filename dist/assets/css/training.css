@@ -1058,7 +1058,7 @@ body:not(.mobile-workout) .workout .controls :disabled {
   opacity: 0.68;
 }
 body:not(.compact-workout, .landscape-workout)[data-phase='work'] .workout > .center .combo-wrap {
-  min-height: 0;
+  min-height: clamp(64px, 12dvh, 116px);
   margin-block: min(1dvh, 8px);
 }
 #combo.lesson-call {
@@ -1067,7 +1067,7 @@ body:not(.compact-workout, .landscape-workout)[data-phase='work'] .workout > .ce
 }
 #combo.lesson-call + .combo-numbers {
   margin-top: min(1dvh, 10px);
-  font-size: max(16px, calc(24px * var(--callout-scale) * var(--callout-fit, 1)));
+  font-size: calc(max(16px, 24px * var(--callout-scale)) * var(--callout-fit, 1));
   color: var(--soft-text);
 }
 body:not(.compact-workout, .landscape-workout)[data-phase='work'] .combo {

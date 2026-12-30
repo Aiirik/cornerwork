@@ -423,14 +423,14 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
   const soundDefaults = {
     warning: {
       warningSound: 'wood',
-      warningVolume: 150,
+      warningVolume: 75,
       warningHits: 2,
       warningSpacing: 200,
       warningPitch: 75,
     },
     start: {
       roundStartSound: 'classic',
-      roundStartVolume: 100,
+      roundStartVolume: 75,
       roundStartHits: 1,
       roundStartSpacing: 300,
       roundStartPitch: 100,
@@ -438,7 +438,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     },
     end: {
       roundEndSound: 'boxing',
-      roundEndVolume: 100,
+      roundEndVolume: 75,
       roundEndHits: 2,
       roundEndSpacing: 300,
       roundEndPitch: 100,
@@ -448,6 +448,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
   let settings = {
     comboCatalogVersion: 3,
     roundStartDefaultV2: true,
+    effectVolumeCurveV2: true,
     brandLayoutHeaderV3: true,
     wordSpeechRateScaleV2: true,
     speechGapControlsV2: true,
@@ -740,6 +741,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     'calloutSize',
     'clapperEnabled',
     'clapperTime',
+    'effectVolumeCurveV2',
     'warningSound',
     'warningVolume',
     'warningHits',
@@ -849,6 +851,21 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     ];
     return Object.fromEntries(keys.map((key) => [key, config[key]]));
   }
+  function applyEffectVolumes(source) {
+    for (const key of ['warningVolume', 'roundStartVolume', 'roundEndVolume']) {
+      if (!(key in source)) continue;
+      let value = Number(source[key]);
+      if (!Number.isFinite(value)) value = 75;
+      if (!source.effectVolumeCurveV2) {
+        // The old 100% reference becomes 75%, including the previous default
+        // warning. Keep explicit higher boosts so their new range is available.
+        if (key === 'warningVolume' && value === 150) value = 75;
+        else if (value <= 100) value = 75 * Math.pow(Math.max(0, value) / 100, 1.25 / 1.8);
+      }
+      settings[key] = Math.max(0, Math.min(250, Math.round(value / 5) * 5));
+    }
+    settings.effectVolumeCurveV2 = true;
+  }
   function applyWorkout(config) {
     if (!config || typeof config !== 'object') return false;
     if (!('focusedDrill' in config)) settings.focusedDrill = null;
@@ -858,6 +875,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     presetFields.forEach((k) => {
       if (k in config) settings[k] = config[k];
     });
+    applyEffectVolumes(config);
     if (Array.isArray(config.focuses)) settings.focuses = [...config.focuses];
     if (config.roundFocusPlan === null || Array.isArray(config.roundFocusPlan))
       settings.roundFocusPlan = Array.isArray(config.roundFocusPlan)
@@ -3455,7 +3473,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       const o = a.createOscillator(),
         g = a.createGain();
       o.connect(g);
-      g.connect(a.destination);
+      g.connect(effectDestination(a));
       o.frequency.value = freq;
       g.gain.setValueAtTime(level * (settings.volume / 100), a.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
@@ -3463,24 +3481,50 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       o.stop(a.currentTime + dur);
     } catch (e) {}
   }
-  function soundLevel(relative, maximum) {
-    const fraction = Math.max(0, Math.min(1, Number(relative) / maximum || 0));
-    return (settings.volume / 100) * Math.pow(fraction, 1.25);
+  // All sound effects share a soft peak ceiling, including overlapping bell
+  // strikes. Keep the device/bundled voice paths independent of this bus.
+  let effectsContext = null,
+    effectsInput = null;
+  function effectDestination(context) {
+    if (effectsContext === context && effectsInput) return effectsInput;
+    const input = context.createGain(),
+      limiter = context.createWaveShaper(),
+      curve = new Float32Array(16385);
+    // Reserve input range for hot transients, leaving ordinary levels linear.
+    // The upper knee approaches 0.96 rather than hard-clipping at full scale.
+    input.gain.value = 0.25;
+    for (let i = 0; i < curve.length; i++) {
+      const sample = ((2 * i) / (curve.length - 1) - 1) * 4,
+        magnitude = Math.abs(sample);
+      curve[i] =
+        Math.sign(sample) *
+        (magnitude <= 0.68 ? magnitude : 0.68 + 0.28 * Math.tanh((magnitude - 0.68) / 0.28));
+    }
+    limiter.curve = curve;
+    input.connect(limiter);
+    limiter.connect(context.destination);
+    effectsContext = context;
+    effectsInput = input;
+    return input;
   }
-  // Shape the individual sound at a fixed level, then apply the user's gain.
-  // Putting the slider before a compressor makes higher settings sound alike.
-  function soundOutput(context, master, relative, maximum) {
-    const compressor = context.createDynamicsCompressor(),
+  function soundOutput(context, master, relative, oldMaximum) {
+    const value = Math.max(0, Math.min(250, Number(relative) || 0)),
+      boost = Math.max(0, (value - 75) / 175),
+      compressor = context.createDynamicsCompressor(),
       output = context.createGain();
-    compressor.threshold.value = -12;
+    // At 75% keep the same gain and dynamics as the old 100%. Increase
+    // density as well as gain at high settings so brief strikes stay audible.
+    master.gain.value *= 1 + 2 * boost;
+    compressor.threshold.value = -12 - 6 * boost;
     compressor.knee.value = 6;
     compressor.ratio.value = 12;
     compressor.attack.value = 0.001;
     compressor.release.value = 0.07;
-    output.gain.value = soundLevel(relative, maximum) * 0.96;
+    output.gain.value =
+      (settings.volume / 100) * 0.96 * Math.pow(100 / oldMaximum, 1.25) * Math.pow(value / 75, 1.8);
     master.connect(compressor);
     compressor.connect(output);
-    output.connect(context.destination);
+    output.connect(effectDestination(context));
   }
   // Three equally spaced takes of a wooden slapstick. Decode once on the
   // unlocked audio context, without holding up the timer or the coach.
@@ -3529,7 +3573,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     return buffer;
   }
   function playWarning() {
-    if (settings.volume <= 0) return false;
+    if (settings.volume <= 0 || settings.warningVolume <= 0) return true;
     const a = audioEngine();
     if (!a) return false;
     try {
@@ -3542,7 +3586,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
         spacing = Math.max(80, Math.min(500, Number(settings.warningSpacing) || 200)),
         start = a.currentTime + 0.015;
       master.gain.value = 2.5;
-      soundOutput(a, master, settings.warningVolume || soundDefaults.warning.warningVolume, 250);
+      soundOutput(a, master, settings.warningVolume, 250);
       for (let i = 0; i < count; i++) {
         const source = a.createBufferSource();
         source.buffer = hits[i % hits.length];
@@ -4759,6 +4803,8 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
         shortcuts: { ...settings.shortcuts, ...(saved.shortcuts || {}) },
         workout: { ...settings.workout, ...(saved.workout || {}) },
       };
+      applyEffectVolumes(saved);
+      if (!saved.effectVolumeCurveV2) saveSettings();
       if ('mobileViewLocked' in settings || 'mobileLockedLayout' in settings) {
         delete settings.mobileViewLocked;
         delete settings.mobileLockedLayout;
@@ -5111,25 +5157,36 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       secondary = $('#comboNumbers');
     if (!wrap || !primary || !secondary) return;
     wrap.style.removeProperty('--callout-fit');
-    const area = wrap.getBoundingClientRect();
-    if (!area.width || !area.height) return;
-    const fits = () => {
-      const main = primary.getBoundingClientRect(),
-        detailVisible = getComputedStyle(secondary).display !== 'none',
-        detail = detailVisible ? secondary.getBoundingClientRect() : null;
+    if (!wrap.clientWidth || !wrap.clientHeight) return;
+    const textFits = (element, area) => {
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || !element.textContent.trim())
+        return true;
+      const box = element.getBoundingClientRect(),
+        range = document.createRange();
+      range.selectNodeContents(element);
+      const text = range.getBoundingClientRect();
+      // A line box can be shorter than its ink (notably y, g, p and j).
+      // Check both layout overflow and the full font metrics of the text.
       return (
-        main.top >= area.top + 4 &&
-        (detail || main).bottom <= area.bottom - 4 &&
-        primary.scrollWidth <= primary.clientWidth + 1 &&
-        (!detailVisible || secondary.scrollWidth <= secondary.clientWidth + 1)
+        Math.min(box.top, text.top) >= area.top + 3 &&
+        Math.max(box.bottom, text.bottom) <= area.bottom - 3 &&
+        text.left >= area.left + 2 &&
+        text.right <= area.right - 2 &&
+        element.scrollWidth <= element.clientWidth + 1 &&
+        element.scrollHeight <= element.clientHeight + 1
       );
     };
+    const fits = () => {
+      const area = wrap.getBoundingClientRect();
+      return textFits(primary, area) && textFits(secondary, area);
+    };
     if (fits()) return;
-    let low = 0.08,
+    let low = 0.01,
       high = 1;
-    // The slider is the preferred maximum. Shrink both formats together only
-    // when this callout would leave its reserved area or overlap the footer.
-    for (let attempt = 0; attempt < 11; attempt++) {
+    // The slider is the preferred maximum. Shrink both text lines together
+    // only when their complete bounds would leave the dedicated callout area.
+    for (let attempt = 0; attempt < 12; attempt++) {
       const middle = (low + high) / 2;
       wrap.style.setProperty('--callout-fit', middle.toFixed(4));
       if (fits()) low = middle;
@@ -5179,6 +5236,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
           bottom = rect.bottom;
         content.querySelectorAll('*').forEach((element) => {
           if (!element.getClientRects().length) return;
+          if (element.closest('#combo, #comboNumbers')) return;
           const childRect = element.getBoundingClientRect(),
             isTimerGlyph = element !== timer && timer?.contains(element);
           // Equal-width clock slots may extend beyond the visible numbers on phones.
@@ -5224,6 +5282,9 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
         } else timer.style.removeProperty('--clock-fit-cap');
         bounds = measureContent();
       }
+      // Capping the clock changes the reserved callout height. Fit against the
+      // settled geometry, not the space available with its requested font size.
+      fitCalloutToSpace();
       const { rect: contentRect } = bounds;
       // Only the clock is allowed to grow. Fit the rest of the workout from
       // its small-clock baseline, not the enlarged timer's final bounds. Keep

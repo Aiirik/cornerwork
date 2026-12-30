@@ -355,41 +355,191 @@ test('a round as short as its warning threshold plays the warning even if the sa
   expect(await page.evaluate(() => window.warningHits)).toHaveLength(2);
 });
 
-test('warning and bell volume sliders scale output after compression', async ({ page }) => {
+test('all effect sliders default to 75% and older saved volumes migrate only once', async ({
+  page,
+}) => {
+  const read = () =>
+    page.evaluate(() => {
+      const api = window.CornerworkApp;
+      return ['warning', 'roundStart', 'roundEnd'].map((prefix) => {
+        const key = prefix + 'Volume',
+          input = document.querySelector('#' + key);
+        return [api.settings[key], input.value, input.min, input.max, input.step];
+      });
+    });
+  expect(await read()).toEqual(Array.from({ length: 3 }, () => [75, '75', '0', '250', '5']));
   await page.evaluate(() => {
-    const api = window.CornerworkApp,
-      connect = AudioNode.prototype.connect;
-    window.soundGains = [];
-    AudioNode.prototype.connect = function (destination, ...args) {
-      if (this instanceof GainNode && destination instanceof AudioDestinationNode)
-        window.soundGains.push(this.gain.value);
-      return connect.call(this, destination, ...args);
+    const saved = JSON.parse(localStorage.getItem('cornerwork-settings'));
+    delete saved.effectVolumeCurveV2;
+    Object.assign(saved, { warningVolume: 220, roundStartVolume: 100, roundEndVolume: 100 });
+    localStorage.setItem('cornerwork-settings', JSON.stringify(saved));
+  });
+  await page.reload();
+  await expect(page.locator('#endlessMode')).toBeAttached();
+  expect((await read()).map(([value]) => value)).toEqual([220, 75, 75]);
+  await page.evaluate(() => {
+    const api = window.CornerworkApp;
+    api.applyConfig(
+      { warningVolume: 150, roundStartVolume: 100, roundEndVolume: 200 },
+      { reload: false },
+    );
+  });
+  expect((await read()).map(([value]) => value)).toEqual([75, 75, 200]);
+  await page.evaluate(() => {
+    const api = window.CornerworkApp;
+    api.applyConfig(
+      { ...api.snapshot(), warningVolume: 150, roundStartVolume: 100, roundEndVolume: 0 },
+      { reload: false },
+    );
+  });
+  await page.reload();
+  await expect(page.locator('#endlessMode')).toBeAttached();
+  expect((await read()).map(([value]) => value)).toEqual([150, 100, 0]);
+  await page.evaluate(() => {
+    for (const prefix of ['Warning', 'RoundStart', 'RoundEnd'])
+      document.querySelector('#reset' + prefix + 'Sound').click();
+  });
+  expect((await read()).map(([value]) => value)).toEqual([75, 75, 75]);
+});
+
+test('actual rendered effect audio has a calibrated baseline, stronger boosts and a soft peak ceiling', async ({
+  page,
+}) => {
+  // Render the app's real sound previews into offline audio buffers, rather
+  // than assuming a higher intermediate GainNode makes the sound louder.
+  const measurements = await page.evaluate(async () => {
+    const api = window.CornerworkApp;
+    let context;
+    window.AudioContext = function () {
+      context = new OfflineAudioContext(1, 44100 * 2, 44100);
+      context.resume = () => Promise.resolve();
+      return context;
     };
     api.settings.volume = 100;
-    api.settings.warningVolume = 100;
-    document.querySelector('#testWarning').click();
+    api.settings.warningHits = 2;
+    api.settings.warningPitch = 75;
+    api.settings.warningSpacing = 200;
+    api.settings.roundStartHits = api.settings.roundEndHits = 1;
+    const results = {};
+    for (const [prefix, style] of [
+      ['warning', 'wood'],
+      ['roundStart', 'classic'],
+      ['roundEnd', 'boxing'],
+      ['roundEnd', 'buzzer'],
+    ]) {
+      api.settings[prefix + 'Sound'] = style;
+      const button = document.querySelector('#test' + prefix[0].toUpperCase() + prefix.slice(1));
+      results[style] = [];
+      for (const volume of [75, 100, 220, 250, 0]) {
+        api.settings[prefix + 'Volume'] = volume;
+        await button.onclick();
+        const audio = await context.startRendering();
+        const samples = audio.getChannelData(0);
+        let squares = 0,
+          peak = 0;
+        for (const sample of samples) {
+          squares += sample * sample;
+          peak = Math.max(peak, Math.abs(sample));
+        }
+        results[style].push({ rms: Math.sqrt(squares / samples.length), peak });
+      }
+    }
+    return results;
   });
-  await page.clock.runFor(500);
-  const warning100 = await page.evaluate(() => window.soundGains.at(-1));
+  const previous100 = { wood: 0.0237, classic: 0.0381, boxing: 0.0401, buzzer: 0.0495 };
+  const previousMaximum = { wood: 0.0636, classic: 0.0906, boxing: 0.0954, buzzer: 0.1178 };
+  for (const [style, [baseline, normal, high, max, muted]] of Object.entries(measurements)) {
+    expect(baseline.rms, style).toBeGreaterThan(previous100[style] * 0.8);
+    expect(baseline.rms, style).toBeLessThan(previous100[style] * 1.2);
+    expect(high.rms / normal.rms, style).toBeGreaterThan(3.5);
+    expect(high.rms / previousMaximum[style], style).toBeGreaterThan(2);
+    expect(max.rms, style).toBeGreaterThan(high.rms);
+    expect(max.peak, style).toBeLessThanOrEqual(0.961);
+    expect(muted.rms, style).toBe(0);
+  }
+});
+
+async function testCalloutBounds(page, layout) {
+  await page.evaluate((layout) => {
+    const api = window.CornerworkApp;
+    api.settings.displayMode = layout;
+    api.settings.autoLayout = false;
+    window.dispatchEvent(new Event('resize'));
+  }, layout);
+  await page.clock.runFor(400);
+  for (const [primary, secondary] of [
+    ['4 Body · 3', ''],
+    [
+      'Jab feint · Lead uppercut · Slip outside · Body cross · Pivot right',
+      '1 Feint · 5 · Slip · Body 2 · Pivot',
+    ],
+  ]) {
+    await page.evaluate(
+      ({ primary, secondary }) => {
+        document.querySelector('#combo').textContent = primary;
+        const detail = document.querySelector('#comboNumbers');
+        detail.textContent = secondary;
+        detail.style.display = secondary ? 'block' : 'none';
+      },
+      { primary, secondary },
+    );
+    await page.clock.runFor(400);
+    const bounds = await page.evaluate(() => {
+      const wrap = document.querySelector('.combo-wrap'),
+        area = wrap.getBoundingClientRect();
+      const textBounds = [...wrap.querySelectorAll('#combo, #comboNumbers')]
+        .filter((el) => getComputedStyle(el).display !== 'none' && el.textContent.trim())
+        .map((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const text = range.getBoundingClientRect();
+          return {
+            left: text.left - area.left,
+            right: area.right - text.right,
+            top: text.top - area.top,
+            bottom: area.bottom - text.bottom,
+            overflowHeight: el.scrollHeight - el.clientHeight,
+            overflowWidth: el.scrollWidth - el.clientWidth,
+          };
+        });
+      return { height: area.height, textBounds };
+    });
+    expect(bounds.height, layout).toBeGreaterThan(20);
+    for (const text of bounds.textBounds) {
+      for (const side of ['left', 'right', 'top', 'bottom'])
+        expect(text[side], layout + ': ' + primary + ' ' + side).toBeGreaterThanOrEqual(0);
+      expect(text.overflowHeight, layout).toBeLessThanOrEqual(1);
+      expect(text.overflowWidth, layout).toBeLessThanOrEqual(1);
+    }
+  }
+}
+
+async function startLargeCalloutWorkout(page) {
   await page.evaluate(() => {
-    window.CornerworkApp.settings.warningVolume = 220;
-    document.querySelector('#testWarning').click();
+    window.CornerworkApp.applyConfig(
+      {
+        workout: { warmupTime: 0, roundTime: 90, rounds: 6 },
+        autoLayout: false,
+        clockSize: 200,
+        calloutSize: 200,
+        displayMode: 'standard',
+      },
+      { reload: false },
+    );
   });
-  await page.clock.runFor(500);
-  const gain = await page.evaluate((warning100) => {
-    const api = window.CornerworkApp,
-      warning220 = window.soundGains.at(-1);
-    api.settings.roundStartVolume = 100;
-    document.querySelector('#testRoundStart').click();
-    const bell100 = window.soundGains.at(-1);
-    api.settings.roundStartVolume = 200;
-    document.querySelector('#testRoundStart').click();
-    return { warning100, warning220, bell100, bell200: window.soundGains.at(-1) };
-  }, warning100);
-  expect(gain.warning220 / gain.warning100).toBeGreaterThan(2.5);
-  expect(gain.bell200 / gain.bell100).toBeGreaterThan(2.2);
-  expect(gain.warning220).toBeLessThan(1);
-  expect(gain.bell200).toBeLessThan(1);
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  await page.clock.runFor(400);
+  expect(await state(page)).toMatchObject({ phase: 'work', comboVisible: true });
+}
+
+test('large callouts keep all glyphs in their reserved space in every desktop layout', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1070, height: 880 });
+  await startLargeCalloutWorkout(page);
+  for (const layout of ['standard', 'circle', 'compact', 'landscape'])
+    await testCalloutBounds(page, layout);
 });
 
 test('saving a preset preserves its timing across reload and later edits', async ({ page }) => {
@@ -674,6 +824,14 @@ test('arena effects keep cycling on the ready screen and during a round', async 
 
 test.describe('phone controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('large callouts fit on phones, including rotated layouts', async ({ page }) => {
+    await startLargeCalloutWorkout(page);
+    await testCalloutBounds(page, 'standard');
+    await testCalloutBounds(page, 'circle');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await testCalloutBounds(page, 'landscape');
+  });
 
   test('a touch-phone drill briefs during warmup and plays the final warning', async ({ page }) => {
     await setupDrillBriefing(page, 60);

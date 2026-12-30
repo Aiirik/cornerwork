@@ -366,9 +366,17 @@ button {
   margin: 15px 0;
   overflow: hidden;
 }
+/* Keep the text at its real content height so the fitter can measure it. */
+.combo-wrap > :is(.combo, .combo-numbers) {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding-block: 0.055em;
+  padding-inline: 0.035em;
+  line-height: 1.16;
+}
 .combo {
   font-size: calc(clamp(34px, 5.5vw, 76px) * var(--callout-scale) * var(--callout-fit, 1));
-  line-height: 1.08;
+  line-height: 1.16;
   font-weight: 900;
   letter-spacing: -0.045em;
   text-wrap: balance;
