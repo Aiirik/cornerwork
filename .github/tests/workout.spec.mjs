@@ -897,3 +897,51 @@ test('punch lessons show distinct grip close-ups and preserve demonstration stat
   await expect(zoom).toBeHidden();
   await expect(catalogue.locator('#techniqueGripInfo')).toBeHidden();
 });
+
+test('straight-punch and uppercut close-ups place the thumb on the anatomical side in each stance', async ({
+  page,
+}) => {
+  await page.locator('#preferences').click();
+  await page.getByRole('button', { name: 'Open Technique Catalogue' }).click();
+  const catalogue = page.locator('#techniqueDialog');
+  // Count glove-colored pixels in symmetric edge strips outside the main
+  // knuckle pad: only the attached thumb should extend this far.
+  const thumbPixels = (rear) =>
+    catalogue.locator('#techniqueCanvas').evaluate((canvas, rear) => {
+      const ctx = canvas.getContext('2d');
+      const count = (x1, x2) => {
+        const x = Math.round((x1 * canvas.width) / 320);
+        const y = Math.round((92 * canvas.height) / 256);
+        const width = Math.round(((x2 - x1) * canvas.width) / 320);
+        const height = Math.round((40 * canvas.height) / 256);
+        const pixels = ctx.getImageData(x, y, width, height).data;
+        let n = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const [r, g, b] = pixels.subarray(i, i + 3);
+          if (rear ? b > r + 20 && b > g + 7 : r > g + 20 && r > b + 20) n++;
+        }
+        return n;
+      };
+      return { left: count(105, 114), right: count(206, 215) };
+    }, rear);
+
+  for (const [id, rear, orthodoxThumb] of [
+    ['jab', false, 'right'],
+    ['cross', true, 'left'],
+    ['body-jab', false, 'right'],
+    ['body-cross', true, 'left'],
+    ['lead-uppercut', false, 'left'],
+    ['rear-uppercut', true, 'right'],
+  ]) {
+    await catalogue.locator(`[data-technique="${id}"]`).click();
+    await catalogue.getByRole('button', { name: 'Orthodox', exact: true }).click();
+    await catalogue.locator('#techniqueGripToggle').click();
+    const opposite = orthodoxThumb === 'left' ? 'right' : 'left';
+    const orthodox = await thumbPixels(rear);
+    expect(orthodox[orthodoxThumb], id).toBeGreaterThan(orthodox[opposite] + 50);
+    await catalogue.getByRole('button', { name: 'Southpaw', exact: true }).click();
+    const southpaw = await thumbPixels(rear);
+    expect(southpaw[opposite], id).toBeGreaterThan(southpaw[orthodoxThumb] + 50);
+    await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
+  }
+});
