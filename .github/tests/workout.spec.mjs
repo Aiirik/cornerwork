@@ -812,15 +812,20 @@ test('technique catalogue filters moves and previews lessons without changing st
   const before = await image();
   await catalogue.locator('[data-technique-step="1"]').click();
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
+  expect(await image()).not.toBe(before);
   await catalogue.locator('[data-technique-step="2"]').click();
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
   await expect(catalogue.locator('#techniqueCanvas')).toBeInViewport();
-  expect(await image()).not.toBe(before);
   const action = await image();
   await catalogue.getByRole('button', { name: 'Southpaw', exact: true }).click();
   expect(await image()).not.toBe(action);
   expect(await page.evaluate(() => window.CornerworkApp.settings.stance)).toBe(initial);
   await catalogue.getByRole('button', { name: 'Play demo' }).click();
+  await expect(catalogue.getByRole('button', { name: 'Stop demo' })).toBeVisible();
+  await expect(catalogue.locator('#techniqueCanvas')).toHaveAttribute(
+    'data-renderer',
+    'demo-frames',
+  );
   await page.clock.runFor(4600);
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
   await catalogue.getByRole('button', { name: 'Back to catalogue' }).click();
@@ -830,9 +835,10 @@ test('technique catalogue filters moves and previews lessons without changing st
   await expect(catalogue.locator('#techniqueEmpty')).toBeVisible();
   await catalogue.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(catalogue).not.toBeVisible();
+  await expect(page.locator('#settingsPage')).toHaveClass(/open/);
 });
 
-test('technique catalogue fits a narrow viewport and supports single-step reduced motion', async ({
+test('technique catalogue fits a narrow viewport and supports explicit demos with reduced motion', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -843,7 +849,7 @@ test('technique catalogue fits a narrow viewport and supports single-step reduce
   await catalogue.getByRole('button', { name: 'Footwork', exact: true }).click();
   await catalogue.locator('[data-technique="pivot"]').click();
   await expect(catalogue.locator('#techniqueTitle')).toHaveText('Pivot');
-  await catalogue.getByRole('button', { name: 'Next step' }).click();
+  await catalogue.locator('[data-technique-step="1"]').click();
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
   await catalogue.locator('[data-technique-step="2"]').click();
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
@@ -1023,4 +1029,74 @@ test('3D technique rig keeps joints connected and anatomically handed through ev
     'data-renderer',
     /webgl|canvas/,
   );
+});
+
+test.describe('touch technique catalogue', () => {
+  test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
+  test('phone demo plays visible frames with reduced motion and Back returns to catalogue and settings', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('#preferences').tap();
+    await page.getByRole('button', { name: 'Open Technique Catalogue' }).tap();
+    const catalogue = page.locator('#techniqueDialog');
+    const canvas = catalogue.locator('#techniqueCanvas');
+    const header = catalogue.locator('[data-feature-close]');
+    await catalogue.locator('[data-technique="body-jab"]').tap();
+    await expect(header).toHaveAccessibleName('Back to catalogue');
+    // Once the lesson's initial pose has drawn, playback must NOT need WebGL
+    // or the procedural renderer to produce its moving frames.
+    await page.evaluate(() => {
+      window.CornerworkTechniqueAthlete.draw = () => {
+        throw new Error('Playback called the live renderer');
+      };
+    });
+    const play = catalogue.getByRole('button', { name: 'Play demo' });
+    await play.tap();
+    await expect(catalogue.getByRole('button', { name: 'Stop demo' })).toBeVisible();
+    await expect(canvas).toHaveAttribute('data-renderer', 'demo-frames');
+    const first = await canvas.evaluate((node) => node.toDataURL());
+    await page.clock.runFor(1800);
+    await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
+    expect(await canvas.evaluate((node) => node.toDataURL())).not.toBe(first);
+    await page.clock.runFor(2800);
+    await expect(play).toBeVisible();
+    await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
+    await header.tap();
+    await expect(catalogue.locator('#techniqueBrowse')).toBeVisible();
+    await expect(header).toHaveAccessibleName('Close');
+    await header.tap();
+    await expect(catalogue).not.toBeVisible();
+    await expect(page.locator('#settingsPage')).toHaveClass(/open/);
+  });
+});
+
+test('body punches target torso height rather than head height and reset to guard', async ({
+  page,
+}) => {
+  const data = await page.evaluate(() => {
+    const rig = window.CornerworkTechniqueAthlete;
+    return ['jab', 'cross', 'lead-hook', 'rear-hook'].map((move) => {
+      const side = /rear|cross/.test(move) ? 'R' : 'L';
+      const y = (p) => p.joints[side].wrist[1] + p.joints[side].long[1] * 0.105;
+      const regular = rig.pose(move, 1);
+      const body = rig.pose('body-' + move, 1);
+      const initial = rig.pose('body-' + move, 0);
+      const recovery = rig.pose('body-' + move, 2);
+      return {
+        move,
+        regular: y(regular),
+        body: y(body),
+        pelvisDrop: initial.pelvis[1] - body.pelvis[1],
+        recover: JSON.stringify(initial.joints) === JSON.stringify(recovery.joints),
+      };
+    });
+  });
+  for (const shot of data) {
+    expect(shot.regular - shot.body, shot.move).toBeGreaterThan(0.3);
+    expect(shot.body, shot.move).toBeGreaterThan(0.95);
+    expect(shot.body, shot.move).toBeLessThan(1.18);
+    expect(shot.pelvisDrop, shot.move).toBeGreaterThan(0.18);
+    expect(shot.recover, shot.move).toBe(true);
+  }
 });

@@ -3450,3 +3450,21 @@ select {
     max-height: clamp(158px, 31dvh, 238px);
   }
 }
+
+/* The primary top-right navigation changes from Close to Back in a lesson.
+   Keep one obvious return control instead of an X above a second Back button. */
+#techniqueDialog .feature-close.technique-return {
+  width: auto;
+  min-width: 64px;
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+#techniqueDialog .feature-close.technique-return::before,
+#techniqueDialog .feature-close.technique-return::after {
+  display: none;
+}
+#techniqueDialog .technique-detail-nav {
+  justify-content: flex-end;
+}

@@ -95,7 +95,7 @@
     };
     if (body) {
       // Level change occurs through the legs, not bending at the waist.
-      down(0.12 * (0.65 + a * 0.35) * (progress > 1 ? 2 - progress : 1));
+      down(0.23 * a);
     }
     if (straight || upper || hook || elbow || feint) {
       const endYaw = straight
@@ -184,15 +184,11 @@
       if (s === side && (straight || feint || hook || upper || elbow)) {
         let target, targetPalm;
         if (straight || feint) {
-          target = add(shoulder, [
-            feint ? 0.28 : 0.548,
-            body ? -0.015 : 0.055,
-            -shoulder[2] * 0.65,
-          ]);
+          target = add(shoulder, [feint ? 0.28 : 0.548, body ? -0.1 : 0.055, -shoulder[2] * 0.65]);
           targetPalm = feint ? guardPalm : [0, -1, 0];
           elbowPole = lerp(elbowPole, [0, -1, s * 0.07], a);
         } else if (hook) {
-          target = add(chest, [0.334, body ? -0.11 : 0.035, -s * 0.05]);
+          target = add(chest, [0.334, body ? -0.12 : 0.035, -s * 0.05]);
           targetPalm = [-1, 0, 0];
           elbowPole = lerp(elbowPole, [0.05, 0.06, s * 1], a);
         } else if (upper) {

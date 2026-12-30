@@ -2556,6 +2556,27 @@
         0.8,
         [4, 6],
       );
+    const punch = /jab|cross|hook/.test(move);
+    const bodyShot = move.startsWith('body-');
+    const attackSide = /rear|cross/.test(move) ? 'R' : 'L';
+    const targetY = punch ? athlete.points(move, 1)['hand' + attackSide][1] : 0;
+    if (punch) {
+      artLine(
+        c,
+        front
+          ? [
+              [35, targetY],
+              [285, targetY],
+            ]
+          : [
+              [222, targetY],
+              [288, targetY],
+            ],
+        '#f3b98170',
+        0.8,
+        [3, 4],
+      );
+    }
     canvas.dataset.renderer = athlete.draw(c, move, progress);
     if (progress > 0.08 && move !== 'stance') {
       const initial = athlete.points(move, 0),
@@ -2596,7 +2617,7 @@
         );
       else if (/hook|elbow/.test(move)) {
         const dir = s === 'L' ? 1 : -1;
-        const y = Math.min(start[1], end[1]) - 27;
+        const y = bodyShot ? end[1] - 12 : Math.min(start[1], end[1]) - 27;
         artArrow(
           c,
           [
@@ -2662,8 +2683,66 @@
     'lead-elbow',
     'rear-elbow',
   ];
+  // 21 evenly spaced poses per move (0..2), grouped into four WebP sheets.
+  // Every frame is rendered from drawTechnique at build time; playback only
+  // composites pixels, even on iOS devices with no usable WebGL context.
+  const framesPerMove = 21,
+    movesPerSheet = 6,
+    frameColumns = 10,
+    frameWidth = 320,
+    frameHeight = 256;
+  const techniqueDemoSheets = new Map();
+  window.CornerworkTechniqueArtwork = { draw: drawTechnique, moves: techniquePreviewOrder.slice() };
+  function demoSheet(move) {
+    const index = techniquePreviewOrder.indexOf(move);
+    if (index < 0) return null;
+    const group = Math.floor(index / movesPerSheet);
+    if (!techniqueDemoSheets.has(group)) {
+      // A decoded atlas occupies ~40 MB; hold only the current group on phones.
+      techniqueDemoSheets.clear();
+      const image = new Image();
+      const ready = new Promise((resolve) => {
+        image.onload = () => resolve(image);
+        image.onerror = () => resolve(null);
+      });
+      image.src = 'assets/technique-demo-' + (group + 1) + '.webp?v=1';
+      techniqueDemoSheets.set(group, { image, ready });
+    }
+    return techniqueDemoSheets.get(group);
+  }
+  function drawDemoFrame(canvas, move, stance, progress) {
+    const index = techniquePreviewOrder.indexOf(move);
+    const sheet = demoSheet(move);
+    if (!sheet || !sheet.image.complete || sheet.image.naturalWidth !== frameWidth * frameColumns)
+      return false;
+    const frame =
+      (index % movesPerSheet) * framesPerMove +
+      Math.max(0, Math.min(framesPerMove - 1, Math.round(progress * 10)));
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (stance === 'southpaw') {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(
+      sheet.image,
+      (frame % frameColumns) * frameWidth,
+      Math.floor(frame / frameColumns) * frameHeight,
+      frameWidth,
+      frameHeight,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+    ctx.restore();
+    canvas.dataset.renderer = 'demo-frames';
+    return true;
+  }
+
   const techniqueAtlas = new Image();
-  techniqueAtlas.src = 'assets/technique-atlas.webp?v=1';
+  techniqueAtlas.src = 'assets/technique-atlas.webp?v=2';
   const techniquePreviewCache = new Map();
   function drawTechniquePreview(canvas, move, stance) {
     const index = techniquePreviewOrder.indexOf(move);
@@ -2725,7 +2804,6 @@
       </section>
       <section id="techniqueDetail" class="technique-detail" hidden>
         <div class="technique-detail-nav">
-          <button type="button" id="techniqueBack" class="feature-secondary">Back to catalogue</button>
           <div class="technique-stance" role="group" aria-label="Demonstration stance">
             <button type="button" data-technique-stance="orthodox">Orthodox</button>
             <button type="button" data-technique-stance="southpaw">Southpaw</button>
@@ -2771,22 +2849,34 @@
       steps = find('#techniqueSteps'),
       play = find('#techniquePlay'),
       gripToggle = find('#techniqueGripToggle'),
+      headerAction = find('[data-feature-close]'),
       shell = find('.feature-shell');
     let category = 'All',
       stance = 'orthodox',
       selected = null,
-      frame = 0,
+      demoTimer = 0,
+      demoToken = 0,
+      playing = false,
       progress = 0,
       closeup = false,
       activeStep = 0,
       browseScroll = 0,
       lastCard = null;
-    const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const stop = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
-      play.textContent = reducedMotion() ? 'Next step' : 'Play demo';
+      clearTimeout(demoTimer);
+      demoTimer = 0;
+      demoToken++;
+      playing = false;
+      play.textContent = 'Play demo';
+      play.setAttribute('aria-pressed', 'false');
     };
+    function updateHeader() {
+      const back = !!selected;
+      headerAction.classList.toggle('technique-return', back);
+      headerAction.textContent = back ? '‹ Back' : '';
+      headerAction.setAttribute('aria-label', back ? 'Back to catalogue' : 'Close');
+      headerAction.title = back ? 'Back to catalogue' : 'Close catalogue';
+    }
     function renderList() {
       const words = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
       const matches = techniques.filter(
@@ -2823,10 +2913,11 @@
         : /hook|elbow|slip|roll/.test(technique.pose)
           ? 'Front three-quarter view'
           : 'Lead-side view';
-    function drawSelected() {
+    function drawSelected(useFrames = playing) {
       if (!selected) return;
       if (closeup) drawGripCloseup(canvas, selected.pose, stance);
-      else drawTechnique(canvas, selected.pose, stance, progress);
+      else if (!useFrames || !drawDemoFrame(canvas, selected.pose, stance, progress))
+        drawTechnique(canvas, selected.pose, stance, progress);
     }
     function updateView() {
       if (!selected) return;
@@ -2836,7 +2927,12 @@
           ? grip.type === 'straight'
             ? 'Top view · palm down'
             : 'Boxer’s view'
-          : getView(selected);
+          : getView(selected) +
+            (/jab|cross|hook/.test(selected.pose)
+              ? selected.pose.startsWith('body-')
+                ? ' · Body level'
+                : ' · Head level'
+              : '');
       find('#techniqueView').textContent = label;
       find('.technique-stage').classList.toggle('is-grip-closeup', closeup);
       find('#techniqueLegend').hidden = closeup;
@@ -2860,7 +2956,7 @@
       closeup = !!(value && selected && techniqueGrip(selected.pose));
       updateView();
     }
-    function setProgress(value) {
+    function setProgress(value, useFrames = playing) {
       if (!selected) return;
       progress = value;
       const step = Math.min(2, Math.round(progress));
@@ -2877,7 +2973,7 @@
             selected.title + ', ' + stance + ': ' + selected.steps[step],
           );
       }
-      drawSelected();
+      drawSelected(useFrames);
     }
     function updateStance() {
       el.querySelectorAll('[data-technique-stance]').forEach((btn) =>
@@ -2892,6 +2988,8 @@
     function showDetail(technique) {
       stop();
       selected = technique;
+      updateHeader();
+      demoSheet(technique.pose);
       closeup = false;
       browseScroll = shell.scrollTop;
       browse.hidden = true;
@@ -2928,15 +3026,29 @@
       shell.scrollTop = 0;
       find('#techniqueTitle').focus({ preventScroll: true });
     }
-    find('#techniqueBack').onclick = () => {
+    function backToCatalogue() {
       stop();
       selected = null;
+      updateHeader();
       detail.hidden = true;
       browse.hidden = false;
       renderList();
       shell.scrollTop = browseScroll;
       grid.querySelector('[data-technique="' + lastCard + '"]')?.focus({ preventScroll: true });
+    }
+    headerAction.onclick = () => (selected ? backToCatalogue() : el.close());
+    el.onclick = (event) => {
+      if (event.target === el) {
+        if (selected) backToCatalogue();
+        else el.close();
+      }
     };
+    el.addEventListener('cancel', (event) => {
+      if (selected) {
+        event.preventDefault();
+        backToCatalogue();
+      }
+    });
     search.oninput = renderList;
     el.querySelectorAll('[data-technique-group]').forEach(
       (btn) =>
@@ -2956,45 +3068,49 @@
       stop();
       setCloseup(!closeup);
     };
+    // Explicitly requested animation works even with Reduce Motion enabled:
+    // there is no autoplay, and the existing selectable steps remain available.
+    // Advance frames sequentially rather than jumping ahead by wall-clock time.
+    // Loading and cancellation are token-guarded across navigation and taps.
     play.onclick = () => {
-      if (frame) {
+      if (playing) {
         stop();
         return;
       }
       if (!selected) return;
+      playing = true;
+      const token = ++demoToken;
       if (closeup) setCloseup(false);
-      if (reducedMotion()) {
-        setProgress((activeStep + 1) % 3);
-        return;
-      }
-      const startTime = performance.now();
-      play.textContent = 'Stop demo';
-      setProgress(0);
-      const animate = (now) => {
-        const elapsed = now - startTime;
-        if (!el.open || detail.hidden) {
-          stop();
-          return;
-        }
-        // Hold each key pose to make it easy to follow, then interpolate slowly.
-        const value =
-          elapsed < 800
-            ? 0
-            : elapsed < 1800
-              ? (elapsed - 800) / 1000
-              : elapsed < 2800
-                ? 1
-                : elapsed < 3800
-                  ? 1 + (elapsed - 2800) / 1000
-                  : 2;
-        // Don't re-render the held poses; limit interpolated frames to ~16fps
-        // so low-power devices can animate without blocking the timer UI.
-        if (Math.abs(value - progress) >= 0.0625 || (Number.isInteger(value) && value !== progress))
-          setProgress(value);
-        if (elapsed < 4500) frame = requestAnimationFrame(animate);
-        else stop();
+      play.textContent = 'Loading demo…';
+      play.setAttribute('aria-pressed', 'true');
+      const begin = () => {
+        if (!playing || token !== demoToken || !el.open || detail.hidden) return;
+        play.textContent = 'Stop demo';
+        let index = 0;
+        const tick = () => {
+          if (!playing || token !== demoToken || !el.open || detail.hidden) return;
+          setProgress(index / 10, true);
+          const delay = index === 0 ? 800 : index === 10 ? 1000 : index === 20 ? 700 : 100;
+          if (index++ === 20) {
+            demoTimer = setTimeout(stop, delay);
+            return;
+          }
+          demoTimer = setTimeout(tick, delay);
+        };
+        tick();
       };
-      frame = requestAnimationFrame(animate);
+      const sheet = demoSheet(selected.pose);
+      if (!sheet || sheet.image.complete) begin();
+      else {
+        // Still offer playback from the live artwork if an external cache or
+        // connection prevents the lightweight sheet from loading.
+        demoTimer = setTimeout(begin, 2000);
+        sheet.ready.then(() => {
+          if (token !== demoToken || !playing || play.textContent !== 'Loading demo…') return;
+          clearTimeout(demoTimer);
+          begin();
+        });
+      }
     };
     el.addEventListener('close', stop);
     document.addEventListener('visibilitychange', () => {
@@ -3003,6 +3119,7 @@
     el.openCatalogue = () => {
       stop();
       selected = null;
+      updateHeader();
       stance = api.settings.stance === 'southpaw' ? 'southpaw' : 'orthodox';
       detail.hidden = true;
       browse.hidden = false;
@@ -4176,10 +4293,7 @@
     technique.className = 'settings-technique-button';
     technique.textContent = 'Open Technique Catalogue';
     keyboard.before(technique);
-    technique.onclick = () => {
-      $('#closePreferences').click();
-      techniquesEl.openCatalogue();
-    };
+    technique.onclick = () => techniquesEl.openCatalogue();
     const utilities = document.createElement('div');
     utilities.className = 'settings-utilities';
     utilities.innerHTML =

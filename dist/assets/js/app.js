@@ -6081,7 +6081,9 @@ import { createVoiceEngine } from './voice-engine.js?v=234';
       $('#settingsPage').classList.contains('open') &&
       !$('#settingsPage').contains(e.target) &&
       !$('#preferences').contains(e.target) &&
-      !e.target.closest('.preset-modal, #backgroundDialog, #effectOptions, #effectDemo')
+      !e.target.closest(
+        '.preset-modal, #backgroundDialog, #effectOptions, #effectDemo, #techniqueDialog',
+      )
     )
       showPreferences(false);
   });
