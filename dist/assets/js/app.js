@@ -5659,19 +5659,9 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     render();
     fitWorkoutToViewport();
   });
-  $('#readyAudio').onclick = (event) => {
-    event.stopPropagation();
-    if (!settings.volume) {
-      if (!$('#volumeControl').classList.contains('open')) $('#volumeToggle').click();
-      $('#volume').focus();
-    } else $('#audioCheck').click();
-  };
   function showAudioState(playing) {
     $('#audioCheck').classList.toggle('playing', playing);
     $('#audioCheck span').textContent = playing ? 'Stop test' : 'Test audio';
-    $('#readyAudio').classList.toggle('playing', playing);
-    $('#readyAudio span').textContent = playing ? 'Stop' : 'Test';
-    $('#readyAudio').setAttribute('aria-label', playing ? 'Stop audio test' : 'Test workout audio');
     renderReadyHint();
   }
   function stopAudioCheck() {
@@ -6316,7 +6306,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       e.altKey ||
       (e.key === ' ' &&
         document.activeElement.matches(
-          '#panelToggle, .ready-tool, #breakTools button, #pausedPanel button, #finishEarly',
+          '#panelToggle, #volumeToggle, #audioCheck, .ready-tool, #breakTools button, #pausedPanel button, #finishEarly',
         )) ||
       ['SELECT', 'INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)
     )

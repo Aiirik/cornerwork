@@ -410,6 +410,40 @@ test('saving a preset preserves its timing across reload and later edits', async
   expect(await page.evaluate(() => window.CornerworkApp.settings.workout)).toMatchObject(original);
 });
 
+test('the ready screen only offers the full audio test in the header volume panel', async ({
+  page,
+}) => {
+  await configure(page, { warmupTime: 0, roundTime: 60, rounds: 2 });
+  await expect(page.locator('#readyAudio')).toHaveCount(0);
+  await expect(page.locator('.controls button:visible')).toHaveCount(1);
+  const centered = await page.locator('.controls').evaluate((controls) => {
+    const row = controls.getBoundingClientRect(),
+      start = controls.querySelector('#start').getBoundingClientRect();
+    return Math.abs(row.left + row.width / 2 - (start.left + start.width / 2));
+  });
+  expect(centered).toBeLessThan(1);
+  const before = await state(page);
+  await page.locator('#volumeToggle').click();
+  const audio = page.locator('#audioCheck');
+  await expect(audio).toBeVisible();
+  await audio.press('Space');
+  await expect(audio).toHaveText('Stop test');
+  await audio.click();
+  await expect(audio).toHaveText('Test audio');
+  expect(await state(page)).toEqual(before);
+  await audio.click();
+  await page.clock.fastForward(1500);
+  await expect(audio).toHaveText('Test audio');
+  expect(await state(page)).toEqual(before);
+  await page.locator('#volumeToggle').click();
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  expect(await state(page)).toMatchObject({ phase: 'work', comboVisible: true, comboCount: 1 });
+  await expect(page.locator('#restart')).toBeVisible();
+  await expect(page.locator('#skip')).toBeVisible();
+  await expect(audio).toBeHidden();
+});
+
 test('desktop hides Glove mode and never locks navigation from a stored touch preference', async ({
   page,
 }) => {
@@ -662,6 +696,11 @@ test.describe('phone controls', () => {
   test('Glove mode blocks shortcuts during work and navigation stays paused', async ({ page }) => {
     await configure(page, { warmupTime: 0, rounds: 3, restTime: 25 });
     await expect(page.locator('#readyGloves')).toBeVisible();
+    await expect(page.locator('#readyAudio')).toHaveCount(0);
+    await expect(page.locator('.controls button:visible')).toHaveCount(2);
+    await page.locator('#volumeToggle').tap();
+    await expect(page.locator('#audioCheck')).toBeVisible();
+    await page.locator('#volumeToggle').tap();
     await page.locator('#readyGloves').tap();
     await page.locator('#start').click();
     await page.clock.fastForward(1500);
