@@ -2254,7 +2254,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     flames: [
       'Bar flames',
       'timer',
-      'A glowing flame front burns through the Big clock bar as time runs down, leaving embers behind.',
+      'A single flame consumes the Big clock bar like a fuse, leaving fading embers and a charred trail.',
     ],
     markerPop: [
       'Marker pulse',

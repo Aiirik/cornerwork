@@ -1331,7 +1331,7 @@ test.describe('phone controls', () => {
     expect(saved).toMatchObject({ fill: false, markerPop: false });
   });
 
-  test('Big clock flames build across the elapsed bar and follow pause and rest', async ({
+  test('Big clock burns like a fuse with a cooling trail and follows pause and rest', async ({
     page,
   }) => {
     const fire = page.locator('.dial .round-fire');
@@ -1385,6 +1385,13 @@ test.describe('phone controls', () => {
           frontHeight: front.height,
           frontWithinTrack: front.left >= track.left - 1 && front.right <= track.right + 1,
           frontPosition: front.left,
+          wakeWidth: parseFloat(getComputedStyle(el, '::before').width),
+          wakeImage: getComputedStyle(el, '::before').backgroundImage,
+          wakeRepeat: getComputedStyle(el, '::before').backgroundRepeat,
+          headImage: getComputedStyle(el.nextElementSibling, '::before').backgroundImage,
+          headRepeat: getComputedStyle(el.nextElementSibling, '::before').backgroundRepeat,
+          moltenGradient: getComputedStyle(el.parentElement, '::before').backgroundImage,
+          glowMask: getComputedStyle(el.parentElement, '::after').maskImage,
         };
       });
     await expect(fire).toBeVisible();
@@ -1402,7 +1409,19 @@ test.describe('phone controls', () => {
     expect(late.spent).toBeGreaterThan(0.69);
     expect(Math.abs(late.seam)).toBeLessThan(1);
     expect(Math.abs(late.end)).toBeLessThan(1);
-    expect(late.height).toBeGreaterThan(early.height);
+    expect(late.height).toBe(early.height);
+    // The flame stays localized. Only the dark spent track grows across the bar,
+    // while smoke and glowing embers fade within a limited, non-repeating wake.
+    expect(late.wakeWidth).toBeLessThanOrEqual(176);
+    expect(late.wakeWidth).toBeLessThan(
+      late.spent * (await fire.evaluate((el) => el.parentElement.clientWidth)),
+    );
+    expect(late.wakeImage).toContain('fuse-wake.svg');
+    expect(late.wakeRepeat).toBe('no-repeat');
+    expect(late.headImage).toContain('fuse-flame.svg');
+    expect(late.headRepeat).toBe('no-repeat');
+    expect(late.moltenGradient).toContain('95px');
+    expect(late.glowMask).toContain('linear-gradient');
     expect(late.frontPosition).toBeLessThan(early.frontPosition);
     expect(late.overlap).toBeGreaterThan(4);
     expect(late.tail).toBeGreaterThan(4);
