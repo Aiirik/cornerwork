@@ -824,7 +824,7 @@ test('technique catalogue filters moves and previews lessons without changing st
   await expect(catalogue.getByRole('button', { name: 'Stop demo' })).toBeVisible();
   await expect(catalogue.locator('#techniqueCanvas')).toHaveAttribute(
     'data-renderer',
-    'demo-frames',
+    /webgl|canvas/,
   );
   await page.clock.runFor(4600);
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
@@ -853,7 +853,7 @@ test('technique catalogue fits a narrow viewport and supports explicit demos wit
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
   await catalogue.locator('[data-technique-step="2"]').click();
   await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');
-  await expect(catalogue.locator('#techniqueCanvas')).toBeInViewport();
+  await expect(catalogue.locator('#techniqueSprite')).toBeInViewport();
   expect(
     await catalogue
       .locator('.feature-shell')
@@ -873,16 +873,19 @@ test('punch lessons show distinct grip close-ups and preserve demonstration stat
   const zoom = catalogue.locator('#techniqueGripToggle');
   await catalogue.locator('[data-technique="lead-hook"]').click();
   await expect(catalogue.locator('#techniqueGripTitle')).toHaveText('Thumb up · Palm toward you');
-  const canvasTop = await canvas.evaluate((node) => node.getBoundingClientRect().top);
+  const sprite = catalogue.locator('#techniqueSprite');
+  await expect(sprite).toHaveAttribute('data-renderer', 'native-image');
+  const canvasTop = await sprite.evaluate((node) => node.getBoundingClientRect().top);
   const gripBottom = await zoom.evaluate((node) => node.getBoundingClientRect().bottom);
   expect(gripBottom).toBeLessThanOrEqual(canvasTop);
   await expect(catalogue.locator('#techniqueGripNote')).toContainText('palm-down hook');
   await catalogue.locator('[data-technique-step="1"]').click();
-  const full = await image();
+  await expect(sprite).toHaveAttribute('data-frame', '10');
   await zoom.click();
   await expect(zoom).toHaveAttribute('aria-pressed', 'true');
   await expect(canvas).toHaveAttribute('aria-label', /Thumb up · Palm toward you/);
-  expect(await image()).not.toBe(full);
+  await expect(canvas).toBeVisible();
+  await expect(sprite).toBeHidden();
   const hook = await image();
   await catalogue.getByRole('button', { name: 'Southpaw', exact: true }).click();
   expect(await image()).not.toBe(hook);
@@ -1041,24 +1044,27 @@ test.describe('touch technique catalogue', () => {
     await page.getByRole('button', { name: 'Open Technique Catalogue' }).tap();
     const catalogue = page.locator('#techniqueDialog');
     const canvas = catalogue.locator('#techniqueCanvas');
+    const sprite = catalogue.locator('#techniqueSprite');
     const header = catalogue.locator('[data-feature-close]');
-    await catalogue.locator('[data-technique="body-jab"]').tap();
-    await expect(header).toHaveAccessibleName('Back to catalogue');
-    // Once the lesson's initial pose has drawn, playback must NOT need WebGL
-    // or the procedural renderer to produce its moving frames.
+    // Even the initial phone lesson and its playback must not invoke the
+    // live athlete renderer; all full-movement frames are normal DOM images.
     await page.evaluate(() => {
       window.CornerworkTechniqueAthlete.draw = () => {
         throw new Error('Playback called the live renderer');
       };
     });
+    await catalogue.locator('[data-technique="body-jab"]').tap();
+    await expect(header).toHaveAccessibleName('Back to catalogue');
+    await expect(sprite).toHaveAttribute('data-renderer', 'native-image');
     const play = catalogue.getByRole('button', { name: 'Play demo' });
     await play.tap();
     await expect(catalogue.getByRole('button', { name: 'Stop demo' })).toBeVisible();
-    await expect(canvas).toHaveAttribute('data-renderer', 'demo-frames');
-    const first = await canvas.evaluate((node) => node.toDataURL());
+    await expect(canvas).toBeHidden();
+    await expect(sprite).toBeVisible();
+    await expect(sprite).toHaveAttribute('data-frame', '0');
     await page.clock.runFor(1800);
     await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 2 of 3');
-    expect(await canvas.evaluate((node) => node.toDataURL())).not.toBe(first);
+    await expect(sprite).toHaveAttribute('data-frame', '10');
     await page.clock.runFor(2800);
     await expect(play).toBeVisible();
     await expect(catalogue.locator('#techniqueStageLabel')).toHaveText('Step 3 of 3');

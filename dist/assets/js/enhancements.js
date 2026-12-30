@@ -2683,66 +2683,17 @@
     'lead-elbow',
     'rear-elbow',
   ];
-  // 21 evenly spaced poses per move (0..2), grouped into four WebP sheets.
-  // Every frame is rendered from drawTechnique at build time; playback only
-  // composites pixels, even on iOS devices with no usable WebGL context.
-  const framesPerMove = 21,
-    movesPerSheet = 6,
-    frameColumns = 10,
-    frameWidth = 320,
-    frameHeight = 256;
-  const techniqueDemoSheets = new Map();
-  window.CornerworkTechniqueArtwork = { draw: drawTechnique, moves: techniquePreviewOrder.slice() };
-  function demoSheet(move) {
-    const index = techniquePreviewOrder.indexOf(move);
-    if (index < 0) return null;
-    const group = Math.floor(index / movesPerSheet);
-    if (!techniqueDemoSheets.has(group)) {
-      // A decoded atlas occupies ~40 MB; hold only the current group on phones.
-      techniqueDemoSheets.clear();
-      const image = new Image();
-      const ready = new Promise((resolve) => {
-        image.onload = () => resolve(image);
-        image.onerror = () => resolve(null);
-      });
-      image.src =
-        group === 0
-          ? 'assets/technique-demo-1-v2.webp'
-          : 'assets/technique-demo-' + (group + 1) + '.webp?v=1';
-      techniqueDemoSheets.set(group, { image, ready });
-    }
-    return techniqueDemoSheets.get(group);
-  }
-  function drawDemoFrame(canvas, move, stance, progress) {
-    const index = techniquePreviewOrder.indexOf(move);
-    const sheet = demoSheet(move);
-    if (!sheet || !sheet.image.complete || sheet.image.naturalWidth !== frameWidth * frameColumns)
-      return false;
-    const frame =
-      (index % movesPerSheet) * framesPerMove +
-      Math.max(0, Math.min(framesPerMove - 1, Math.round(progress * 10)));
-    const ctx = canvas.getContext('2d');
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (stance === 'southpaw') {
-      ctx.translate(canvas.width, 0);
-      ctx.scale(-1, 1);
-    }
-    ctx.drawImage(
-      sheet.image,
-      (frame % frameColumns) * frameWidth,
-      Math.floor(frame / frameColumns) * frameHeight,
-      frameWidth,
-      frameHeight,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
-    ctx.restore();
-    canvas.dataset.renderer = 'demo-frames';
-    return true;
-  }
+  // Mobile playback uses one small, browser-rendered image sheet per move.
+  // The visible frame is selected by moving a normal HTML image, not by
+  // repeatedly copying a large atlas into the canvas.
+  const demoFrameCount = 21,
+    demoColumns = 5;
+  const demoImageUrl = (move) => 'assets/technique-motion/' + move + '-v1.webp';
+  window.CornerworkTechniqueArtwork = {
+    draw: drawTechnique,
+    moves: techniquePreviewOrder.slice(),
+    demoImageUrl,
+  };
 
   const techniqueAtlas = new Image();
   techniqueAtlas.src = 'assets/technique-atlas-v3.webp';
@@ -2817,6 +2768,7 @@
           <div class="technique-player">
             <div class="technique-stage">
               <canvas id="techniqueCanvas" width="800" height="640" role="img"></canvas>
+              <div id="techniqueSprite" class="technique-sprite" role="img" hidden><img id="techniqueSpriteImage" alt="" draggable="false" hidden><span id="techniqueSpriteStatus" class="technique-sprite-status" role="status">Loading movement…</span></div>
               <span class="technique-view" id="techniqueView"></span>
               <button type="button" id="techniqueGripToggle" aria-pressed="false" hidden>Glove close-up</button>
             </div>
@@ -2849,6 +2801,9 @@
       browse = find('#techniqueBrowse'),
       detail = find('#techniqueDetail'),
       canvas = find('#techniqueCanvas'),
+      sprite = find('#techniqueSprite'),
+      spriteImage = find('#techniqueSpriteImage'),
+      spriteStatus = find('#techniqueSpriteStatus'),
       steps = find('#techniqueSteps'),
       play = find('#techniquePlay'),
       gripToggle = find('#techniqueGripToggle'),
@@ -2858,6 +2813,10 @@
       stance = 'orthodox',
       selected = null,
       demoTimer = 0,
+      demoFrame = 0,
+      demoMode = null,
+      spriteRequest = null,
+      spriteFailedMove = null,
       demoToken = 0,
       playing = false,
       progress = 0,
@@ -2867,7 +2826,10 @@
       lastCard = null;
     const stop = () => {
       clearTimeout(demoTimer);
+      cancelAnimationFrame(demoFrame);
       demoTimer = 0;
+      demoFrame = 0;
+      demoMode = null;
       demoToken++;
       playing = false;
       play.textContent = 'Play demo';
@@ -2916,11 +2878,104 @@
         : /hook|elbow|slip|roll/.test(technique.pose)
           ? 'Front three-quarter view'
           : 'Lead-side view';
-    function drawSelected(useFrames = playing) {
+    // Retain the proven live 3D renderer on desktop. Touch phones use a
+    // decoded DOM image, whose transform is handled by the browser compositor.
+    const prefersSprite = () => matchMedia('(pointer: coarse), (max-width: 740px)').matches;
+    function showCanvas() {
+      sprite.hidden = true;
+      canvas.hidden = false;
+    }
+    function loadSprite(move) {
+      if (spriteRequest?.move === move) return spriteRequest.ready;
+      if (spriteRequest) spriteRequest.finish(false);
+      let resolve, timer;
+      const ready = new Promise((done) => {
+        resolve = done;
+      });
+      const request = {
+        move,
+        ready,
+        finish(ok) {
+          clearTimeout(timer);
+          if (!ok && spriteRequest === request) spriteRequest = null;
+          resolve(ok);
+        },
+      };
+      spriteRequest = request;
+      const loaded = () =>
+        request.finish(
+          spriteRequest === request &&
+            spriteImage.naturalWidth === 1600 &&
+            spriteImage.naturalHeight === 1280,
+        );
+      spriteImage.onload = loaded;
+      spriteImage.onerror = () => request.finish(false);
+      timer = setTimeout(() => request.finish(false), 5000);
+      spriteImage.src = demoImageUrl(move);
+      if (spriteImage.complete) loaded();
+      return ready;
+    }
+    function drawSprite(value) {
+      if (
+        !selected ||
+        spriteRequest?.move !== selected.pose ||
+        !spriteImage.complete ||
+        spriteImage.naturalWidth !== 1600 ||
+        spriteImage.naturalHeight !== 1280
+      )
+        return false;
+      const frame = Math.max(0, Math.min(demoFrameCount - 1, Math.round(value * 10)));
+      const col = frame % demoColumns,
+        row = Math.floor(frame / demoColumns);
+      spriteImage.style.transform = 'translate(' + -col * 20 + '%, ' + -row * 20 + '%)';
+      sprite.classList.toggle('is-mirrored', stance === 'southpaw');
+      sprite.dataset.frame = String(frame);
+      sprite.dataset.renderer = 'native-image';
+      sprite.setAttribute('aria-busy', 'false');
+      spriteImage.hidden = false;
+      spriteStatus.hidden = true;
+      sprite.hidden = false;
+      canvas.hidden = true;
+      return true;
+    }
+    function drawSelected() {
       if (!selected) return;
-      if (closeup) drawGripCloseup(canvas, selected.pose, stance);
-      else if (!useFrames || !drawDemoFrame(canvas, selected.pose, stance, progress))
-        drawTechnique(canvas, selected.pose, stance, progress);
+      if (closeup) {
+        showCanvas();
+        drawGripCloseup(canvas, selected.pose, stance);
+        return;
+      }
+      if (
+        demoMode === 'sprite' ||
+        (!demoMode && prefersSprite() && spriteFailedMove !== selected.pose)
+      ) {
+        if (drawSprite(progress)) return;
+        // Do not render even one live canvas pose on phones while the image
+        // is loading. Show a visible loading state and preserve the chosen step.
+        const technique = selected;
+        spriteImage.hidden = true;
+        spriteStatus.hidden = false;
+        sprite.setAttribute('aria-busy', 'true');
+        sprite.hidden = false;
+        canvas.hidden = true;
+        loadSprite(technique.pose).then((ready) => {
+          if (selected !== technique || closeup || !el.open) return;
+          if (!ready) spriteFailedMove = technique.pose;
+          if (!playing) drawSelected();
+        });
+        return;
+      }
+      showCanvas();
+      drawTechnique(canvas, selected.pose, stance, progress);
+    }
+    function labelVisual() {
+      const grip = techniqueGrip(selected.pose);
+      const label =
+        closeup && grip
+          ? selected.title + ', ' + stance + ' hand position: ' + grip.title + '. ' + grip.detail
+          : selected.title + ', ' + stance + ': ' + selected.steps[activeStep];
+      canvas.setAttribute('aria-label', label);
+      sprite.setAttribute('aria-label', label);
     }
     function updateView() {
       if (!selected) return;
@@ -2947,21 +3002,18 @@
       gripToggle.hidden = !grip;
       gripToggle.setAttribute('aria-pressed', String(closeup));
       gripToggle.textContent = closeup ? 'Full move' : 'Glove close-up';
-      canvas.setAttribute(
-        'aria-label',
-        closeup && grip
-          ? selected.title + ', ' + stance + ' hand position: ' + grip.title + '. ' + grip.detail
-          : selected.title + ', ' + stance + ': ' + selected.steps[activeStep],
-      );
+      labelVisual();
       drawSelected();
     }
     function setCloseup(value) {
       closeup = !!(value && selected && techniqueGrip(selected.pose));
       updateView();
     }
-    function setProgress(value, useFrames = playing) {
+    function setProgress(value) {
       if (!selected) return;
       progress = value;
+      // Commit the visual before advancing the accompanying instruction.
+      drawSelected();
       const step = Math.min(2, Math.round(progress));
       if (step !== activeStep || !steps.querySelector('[aria-current="step"]')) {
         activeStep = step;
@@ -2970,13 +3022,8 @@
           else button.removeAttribute('aria-current');
         });
         find('#techniqueStageLabel').textContent = 'Step ' + (step + 1) + ' of 3';
-        if (!closeup)
-          canvas.setAttribute(
-            'aria-label',
-            selected.title + ', ' + stance + ': ' + selected.steps[step],
-          );
+        if (!closeup) labelVisual();
       }
-      drawSelected(useFrames);
     }
     function updateStance() {
       el.querySelectorAll('[data-technique-stance]').forEach((btn) =>
@@ -2992,8 +3039,8 @@
       stop();
       selected = technique;
       updateHeader();
-      demoSheet(technique.pose);
       closeup = false;
+      spriteFailedMove = null;
       browseScroll = shell.scrollTop;
       browse.hidden = true;
       detail.hidden = false;
@@ -3071,10 +3118,56 @@
       stop();
       setCloseup(!closeup);
     };
-    // Explicitly requested animation works even with Reduce Motion enabled:
-    // there is no autoplay, and the existing selectable steps remain available.
-    // Advance frames sequentially rather than jumping ahead by wall-clock time.
-    // Loading and cancellation are token-guarded across navigation and taps.
+    function activeDemo(token) {
+      return playing && token === demoToken && el.open && !detail.hidden;
+    }
+    function startSpriteDemo(token) {
+      if (!activeDemo(token)) return;
+      demoMode = 'sprite';
+      play.textContent = 'Stop demo';
+      let index = 0;
+      const tick = () => {
+        if (!activeDemo(token)) return;
+        setProgress(index / 10);
+        const delay = index === 0 ? 800 : index === 10 ? 1000 : index === 20 ? 700 : 100;
+        if (index++ === 20) {
+          demoTimer = setTimeout(stop, delay);
+          return;
+        }
+        demoTimer = setTimeout(tick, delay);
+      };
+      tick();
+    }
+    function startLiveDemo(token) {
+      if (!activeDemo(token)) return;
+      demoMode = 'live';
+      play.textContent = 'Stop demo';
+      setProgress(0);
+      // Restore the previous desktop path: generate the actual interpolated
+      // athlete pose on requestAnimationFrame, rather than painting sprites.
+      const startTime = performance.now();
+      const animate = (now) => {
+        if (!activeDemo(token)) return;
+        const elapsed = now - startTime;
+        const value =
+          elapsed < 800
+            ? 0
+            : elapsed < 1800
+              ? (elapsed - 800) / 1000
+              : elapsed < 2800
+                ? 1
+                : elapsed < 3800
+                  ? 1 + (elapsed - 2800) / 1000
+                  : 2;
+        // Skip repeated held poses and cap costly live redraws at ~16fps.
+        if (Math.abs(value - progress) >= 0.0625 || (Number.isInteger(value) && value !== progress))
+          setProgress(value);
+        if (elapsed < 4500) demoFrame = requestAnimationFrame(animate);
+        else stop();
+      };
+      demoFrame = requestAnimationFrame(animate);
+    }
+    // Explicit Play works with reduced motion enabled; there is no autoplay.
     play.onclick = () => {
       if (playing) {
         stop();
@@ -3084,36 +3177,23 @@
       playing = true;
       const token = ++demoToken;
       if (closeup) setCloseup(false);
-      play.textContent = 'Loading demo…';
       play.setAttribute('aria-pressed', 'true');
-      const begin = () => {
-        if (!playing || token !== demoToken || !el.open || detail.hidden) return;
-        play.textContent = 'Stop demo';
-        let index = 0;
-        const tick = () => {
-          if (!playing || token !== demoToken || !el.open || detail.hidden) return;
-          setProgress(index / 10, true);
-          const delay = index === 0 ? 800 : index === 10 ? 1000 : index === 20 ? 700 : 100;
-          if (index++ === 20) {
-            demoTimer = setTimeout(stop, delay);
-            return;
-          }
-          demoTimer = setTimeout(tick, delay);
-        };
-        tick();
-      };
-      const sheet = demoSheet(selected.pose);
-      if (!sheet || sheet.image.complete) begin();
-      else {
-        // Still offer playback from the live artwork if an external cache or
-        // connection prevents the lightweight sheet from loading.
-        demoTimer = setTimeout(begin, 2000);
-        sheet.ready.then(() => {
-          if (token !== demoToken || !playing || play.textContent !== 'Loading demo…') return;
-          clearTimeout(demoTimer);
-          begin();
-        });
+      if (!prefersSprite()) {
+        startLiveDemo(token);
+        return;
       }
+      play.textContent = 'Loading demo…';
+      // Only start the clock when the image actually loads. A failed fetch
+      // falls back to the same live path as desktop; no invisible timed demo.
+      const sheetMove = selected.pose;
+      loadSprite(sheetMove).then((ready) => {
+        if (!activeDemo(token) || selected.pose !== sheetMove) return;
+        if (ready) startSpriteDemo(token);
+        else {
+          spriteFailedMove = sheetMove;
+          startLiveDemo(token);
+        }
+      });
     };
     el.addEventListener('close', stop);
     document.addEventListener('visibilitychange', () => {

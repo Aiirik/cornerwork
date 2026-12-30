@@ -3468,3 +3468,44 @@ select {
 #techniqueDialog .technique-detail-nav {
   justify-content: flex-end;
 }
+
+/* Mobile demo frames are native HTML images. The clipped viewport is the
+   same size as the live desktop canvas; transform the image itself, not a
+   canvas backing store that may fail to repaint on some GPU/browser paths. */
+.technique-stage .technique-sprite {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  background: #141415;
+}
+.technique-sprite img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 500%;
+  height: 500%;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+  pointer-events: none;
+}
+.technique-sprite.is-mirrored {
+  transform: scaleX(-1);
+}
+@media (max-width: 740px) {
+  .technique-stage .technique-sprite {
+    max-height: clamp(158px, 31dvh, 238px);
+  }
+}
+
+.technique-sprite-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}

@@ -12,38 +12,36 @@ async function openCatalogue(page, baseURL) {
   return page.locator('#techniqueDialog');
 }
 
-async function rememberPixels(canvas) {
-  await canvas.evaluate((node) => {
-    const copy = document.createElement('canvas');
-    copy.width = 320;
-    copy.height = 256;
-    const context = copy.getContext('2d', { willReadFrequently: true });
-    context.drawImage(node, 0, 0, copy.width, copy.height);
-    window.techniquePixelSample = {
-      copy,
-      context,
-      pixels: context.getImageData(0, 0, 320, 256).data,
-    };
-  });
-}
-
-async function changedPixels(canvas) {
-  return canvas.evaluate((node) => {
-    const { copy, context, pixels } = window.techniquePixelSample;
-    context.drawImage(node, 0, 0, copy.width, copy.height);
-    const current = context.getImageData(0, 0, 320, 256).data;
-    let changed = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (
-        Math.abs(pixels[i] - current[i]) +
-          Math.abs(pixels[i + 1] - current[i + 1]) +
-          Math.abs(pixels[i + 2] - current[i + 2]) >
-        45
-      )
-        changed++;
-    }
-    return changed;
-  });
+// Compare actual browser-composited screenshots, not a canvas's backing
+// store or step label. A frozen visible layer with changing pixels behind it
+// must fail this regression.
+async function screenshotMotion(page, before, after) {
+  return page.evaluate(
+    async ([before, after]) => {
+      const c = document.createElement('canvas');
+      c.width = 320;
+      c.height = 256;
+      const context = c.getContext('2d', { willReadFrequently: true });
+      const pixels = async (data) => {
+        const image = new Image();
+        image.src = 'data:image/png;base64,' + data;
+        await image.decode();
+        context.drawImage(image, 0, 0, 320, 256);
+        return context.getImageData(0, 0, 320, 256).data;
+      };
+      const a = await pixels(before),
+        b = await pixels(after);
+      let changed = 0;
+      for (let i = 0; i < a.length; i += 4)
+        if (
+          Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) >
+          45
+        )
+          changed++;
+      return changed;
+    },
+    [before.toString('base64'), after.toString('base64')],
+  );
 }
 
 for (const mode of ['desktop', 'touch phone']) {
@@ -65,6 +63,8 @@ for (const mode of ['desktop', 'touch phone']) {
       test.setTimeout(60000);
       const catalogue = await openCatalogue(page, baseURL);
       const canvas = catalogue.locator('#techniqueCanvas');
+      const sprite = catalogue.locator('#techniqueSprite');
+      const visual = mode === 'desktop' ? canvas : sprite;
       const play = catalogue.getByRole('button', { name: 'Play demo', exact: true });
       const stop = catalogue.getByRole('button', { name: 'Stop demo', exact: true });
       const stage = catalogue.locator('#techniqueStageLabel');
@@ -73,11 +73,23 @@ for (const mode of ['desktop', 'touch phone']) {
         await click(catalogue.locator('[data-technique="' + move + '"]'));
         await click(play);
         await expect(stop).toBeVisible();
-        await expect(canvas).toHaveAttribute('data-renderer', 'demo-frames');
+        await expect(visual).toBeVisible();
+        if (mode === 'desktop') {
+          await expect(canvas).toHaveAttribute('data-renderer', /webgl|canvas/);
+          await expect(sprite).toBeHidden();
+        } else {
+          await expect(sprite).toHaveAttribute('data-renderer', 'native-image');
+          await expect(canvas).toBeHidden();
+        }
+        // Capture setup, then real displayed movement while the lesson plays.
         await expect(stage).toHaveText('Step 1 of 3');
-        await rememberPixels(canvas);
+        const before = await visual.screenshot();
         await expect(stage).toHaveText('Step 2 of 3');
-        await expect.poll(() => changedPixels(canvas), { timeout: 2500 }).toBeGreaterThan(500);
+        await expect
+          .poll(async () => screenshotMotion(page, before, await visual.screenshot()), {
+            timeout: 2500,
+          })
+          .toBeGreaterThan(500);
         await expect(stage).toHaveText('Step 3 of 3');
         await expect(play).toBeVisible();
         await click(play);
@@ -105,32 +117,26 @@ test('all 24 published motion atlases have visibly different setup and movement 
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const moves = window.CornerworkTechniqueArtwork.moves;
     const result = [];
-    for (let group = 0; group < 4; group++) {
+    for (const move of moves) {
       const sheet = new Image();
-      sheet.src =
-        group === 0
-          ? 'assets/technique-demo-1-v2.webp'
-          : 'assets/technique-demo-' + (group + 1) + '.webp?v=1';
+      sheet.src = window.CornerworkTechniqueArtwork.demoImageUrl(move);
       await sheet.decode();
       const frame = (i) => {
-        ctx.drawImage(sheet, (i % 10) * 320, Math.floor(i / 10) * 256, 320, 256, 0, 0, 320, 256);
+        ctx.drawImage(sheet, (i % 5) * 320, Math.floor(i / 5) * 256, 320, 256, 0, 0, 320, 256);
         return ctx.getImageData(0, 0, 320, 256).data;
       };
-      for (let move = 0; move < 6; move++) {
-        const first = frame(move * 21);
-        const impact = frame(move * 21 + 10);
-        let changed = 0;
-        for (let i = 0; i < first.length; i += 4) {
-          if (
-            Math.abs(first[i] - impact[i]) +
-              Math.abs(first[i + 1] - impact[i + 1]) +
-              Math.abs(first[i + 2] - impact[i + 2]) >
-            45
-          )
-            changed++;
-        }
-        result.push({ move: moves[group * 6 + move], changed });
-      }
+      const first = frame(0),
+        impact = frame(10);
+      let changed = 0;
+      for (let i = 0; i < first.length; i += 4)
+        if (
+          Math.abs(first[i] - impact[i]) +
+            Math.abs(first[i + 1] - impact[i + 1]) +
+            Math.abs(first[i + 2] - impact[i + 2]) >
+          45
+        )
+          changed++;
+      result.push({ move, changed });
     }
     return result;
   });
