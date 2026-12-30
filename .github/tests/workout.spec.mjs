@@ -64,6 +64,334 @@ test('two rounds play rest cues and save the completed workout once', async ({ p
   ]);
 });
 
+async function setupDrillBriefing(page, warmupTime, briefingMs = 20000) {
+  await page.evaluate(
+    ({ warmupTime, briefingMs }) => {
+      const api = window.CornerworkApp;
+      api.applyConfig(
+        {
+          workout: { rounds: 2, warmupTime, roundTime: 60, restTime: 10 },
+          focusedDrill: {
+            id: 'jab-variations',
+            name: 'Jab variations',
+            instructions:
+              'Repeat each assignment at a controlled pace until the next callout. Return the lead hand to guard and keep moving between repetitions.',
+            shortInstruction: 'Repeat until the next callout',
+            minInterval: 27,
+            maxInterval: 35,
+            assignments: [{ display: '1 Head', speech: 'One to the head', moves: 1 }],
+          },
+          voiceSource: 'device',
+        },
+        { reload: false },
+      );
+      api.settings.voiceSource = 'device';
+      api.settings.resumeCountdown = false;
+      window.briefingSpeech = [];
+      let pending;
+      speechSynthesis.cancel = () => clearTimeout(pending);
+      speechSynthesis.speak = (utterance) => {
+        const entry = {
+          text: utterance.text,
+          at: performance.now(),
+          ...api.workoutState,
+        };
+        window.briefingSpeech.push(entry);
+        pending = setTimeout(
+          () => {
+            entry.endedAt = performance.now();
+            entry.endedSeconds = api.workoutState.seconds;
+            entry.endedPhase = api.workoutState.phase;
+            utterance.onend?.();
+          },
+          utterance.text.startsWith('Jab variations.') ? briefingMs : 250,
+        );
+      };
+      api.resetWorkout();
+    },
+    { warmupTime, briefingMs },
+  );
+  await page.keyboard.press('m');
+}
+
+test('focused drill briefing finishes in warmup with ten seconds to spare', async ({ page }) => {
+  await setupDrillBriefing(page, 60);
+  await page.locator('#start').click();
+  await page.clock.runFor(51000);
+  const speech = await page.evaluate(() => window.briefingSpeech);
+  const briefing = speech.find(({ text }) => text.startsWith('Jab variations.'));
+  expect(briefing).toMatchObject({ phase: 'warmup', endedPhase: 'warmup' });
+  expect(briefing.endedSeconds).toBeGreaterThanOrEqual(10);
+  expect(briefing.endedSeconds).toBeLessThanOrEqual(12);
+  await page.clock.runFor(11000);
+  expect(await state(page)).toMatchObject({ phase: 'work', comboVisible: true, comboCount: 1 });
+  const after = await page.evaluate(() => window.briefingSpeech);
+  expect(after.filter(({ text }) => text.startsWith('Jab variations.'))).toHaveLength(1);
+  expect(after.find(({ text }) => text === 'Round 1.')).toMatchObject({
+    phase: 'work',
+    seconds: 60,
+  });
+  expect(after.find(({ text }) => text === 'One to the head')).toMatchObject({
+    phase: 'work',
+    seconds: 60,
+  });
+});
+
+test('bundled drill instructions play as complete recorded clips, not device speech', async ({
+  page,
+}) => {
+  const phrases = [
+    ['warmup get ready', 0.5],
+    ['jab variations', 1],
+    [
+      'repeat each assignment at a controlled pace until the next callout return the lead hand to guard and keep moving between repetitions',
+      19,
+    ],
+    ['round 1', 0.5],
+    ['one to the head', 0.5],
+  ];
+  let offset = 0;
+  const lines = phrases.map(([key], index) => ({ id: 'clip' + index, key })),
+    clips = Object.fromEntries(
+      phrases.map(([, duration], index) => {
+        const clip = { start: offset, duration };
+        offset += duration;
+        return ['clip' + index, clip];
+      }),
+    );
+  await page.route('**/assets/voices/manifest.json', (route) =>
+    route.fulfill({
+      json: {
+        generationSpeed: 1.2,
+        lines,
+        voices: [{ id: 'bella', file: 'briefing-test.opus', clips }],
+      },
+    }),
+  );
+  await page.route('**/assets/voices/briefing-test.opus', (route) =>
+    route.fulfill({ body: Buffer.alloc(8) }),
+  );
+  await page.addInitScript(() => {
+    // Use a silent stand-in voice pack with the recorded clip offsets and
+    // simulated onended events. Browser audio clocks are not fake-clock aware.
+    window.recordedBriefing = [];
+    const decode = AudioContext.prototype.decodeAudioData,
+      start = AudioBufferSourceNode.prototype.start;
+    AudioContext.prototype.decodeAudioData = function (data, ...args) {
+      if (data.byteLength === 8) {
+        window.briefingPackLoaded = true;
+        return Promise.resolve(this.createBuffer(1, 24 * 24000, 24000));
+      }
+      return decode.call(this, data, ...args);
+    };
+    AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
+      if (duration !== undefined && this.buffer?.duration === 24) {
+        window.recordedBriefing.push({
+          offset,
+          duration,
+          ...window.CornerworkApp.workoutState,
+          at: performance.now(),
+        });
+        setTimeout(() => this.onended?.(), duration * 1000 + 15);
+        return;
+      }
+      return start.apply(this, arguments);
+    };
+  });
+  await page.reload();
+  await expect(page.locator('#endlessMode')).toBeAttached();
+  await setupDrillBriefing(page, 60);
+  await page.evaluate(() => {
+    // A real voice-source change also runs the bundled pack preparation.
+    const select = document.querySelector('#voiceSource');
+    select.value = 'bundled';
+    select.dispatchEvent(new Event('change'));
+  });
+  await expect.poll(() => page.evaluate(() => window.briefingPackLoaded)).toBe(true);
+  await page.locator('#start').click();
+  await page.clock.runFor(51000);
+  const recorded = await page.evaluate(() => window.recordedBriefing);
+  expect(recorded.find(({ duration }) => duration === 1)).toMatchObject({ phase: 'warmup' });
+  expect(recorded.find(({ duration }) => duration === 19)).toMatchObject({
+    phase: 'warmup',
+    seconds: 30,
+  });
+  expect(await page.evaluate(() => window.briefingSpeech)).toEqual([]);
+  await page.clock.runFor(11000);
+  expect(await state(page)).toMatchObject({ phase: 'work', comboCount: 1 });
+  expect(
+    (await page.evaluate(() => window.recordedBriefing)).filter(({ duration }) => duration === 19),
+  ).toHaveLength(1);
+});
+
+for (const warmupTime of [0, 15]) {
+  test(
+    'focused briefing holds the work timer with ' + warmupTime + ' seconds of warmup',
+    async ({ page }) => {
+      await setupDrillBriefing(page, warmupTime);
+      await page.locator('#start').click();
+      if (warmupTime) await page.clock.fastForward(warmupTime * 1000);
+      await page.clock.runFor(19000);
+      expect(await state(page)).toMatchObject({
+        phase: 'work',
+        seconds: 60,
+        workSeconds: 0,
+        comboVisible: false,
+      });
+      let entries = await page.evaluate(() => window.briefingSpeech);
+      expect(entries.find(({ text }) => text.startsWith('Jab variations.'))).toMatchObject({
+        phase: 'work',
+        seconds: 60,
+      });
+      expect(entries.some(({ text }) => text === 'Round 1.')).toBe(false);
+      await page.clock.runFor(3000);
+      expect(await state(page)).toMatchObject({ phase: 'work', comboVisible: true, comboCount: 1 });
+      entries = await page.evaluate(() => window.briefingSpeech);
+      expect(entries.filter(({ text }) => text.startsWith('Jab variations.'))).toHaveLength(1);
+    },
+  );
+}
+
+test('a paused warmup briefing is rescheduled and a slow one cannot consume work time', async ({
+  page,
+}) => {
+  await setupDrillBriefing(page, 60, 35000);
+  await page.locator('#start').click();
+  await page.clock.runFor(10000);
+  await page.locator('#start').click();
+  await page.clock.fastForward(40000);
+  expect(await state(page)).toMatchObject({ phase: 'warmup', seconds: 50, running: false });
+  expect(
+    (await page.evaluate(() => window.briefingSpeech)).filter(({ text }) =>
+      text.startsWith('Jab variations.'),
+    ),
+  ).toHaveLength(0);
+  await page.locator('#start').click();
+  await page.clock.runFor(51000);
+  expect(await state(page)).toMatchObject({
+    phase: 'work',
+    seconds: 60,
+    workSeconds: 0,
+    comboVisible: false,
+  });
+  await page.clock.runFor(8000);
+  expect(await state(page)).toMatchObject({ phase: 'work', comboVisible: true, comboCount: 1 });
+  const entries = await page.evaluate(() => window.briefingSpeech);
+  expect(entries.filter(({ text }) => text.startsWith('Jab variations.'))).toHaveLength(1);
+});
+
+async function recordWarningHits(page) {
+  await page.evaluate(() => {
+    window.warningHits = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.duration > 0.09 && this.buffer.duration < 0.4) {
+        const { phase, seconds, round } = window.CornerworkApp.workoutState;
+        window.warningHits.push({ phase, seconds, round, when: args[0] });
+      }
+      return start.apply(this, args);
+    };
+  });
+}
+
+test('the configured 10-second clapper plays once each round across pause and late ticks', async ({
+  page,
+}) => {
+  await configure(page, { warmupTime: 0, roundTime: 30, restTime: 10, rounds: 2 });
+  await page.evaluate(() => {
+    const { settings } = window.CornerworkApp;
+    Object.assign(settings, {
+      clapperEnabled: true,
+      clapperTime: '10',
+      warningHits: 2,
+      warningSpacing: 200,
+      resumeCountdown: false,
+    });
+  });
+  await recordWarningHits(page);
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  await page.clock.fastForward(19000);
+  expect(await page.evaluate(() => window.warningHits)).toHaveLength(0);
+  await page.clock.fastForward(1000);
+  expect(await state(page)).toMatchObject({ seconds: 10 });
+  let hits = await page.evaluate(() => window.warningHits);
+  expect(hits).toHaveLength(2);
+  expect(hits[0]).toMatchObject({ phase: 'work', seconds: 10, round: 1 });
+  expect(hits[1].when - hits[0].when).toBeCloseTo(0.2, 3);
+  await page.locator('#start').click();
+  await page.clock.fastForward(10000);
+  await page.locator('#start').click();
+  await page.clock.fastForward(10000);
+  expect(await state(page)).toMatchObject({ phase: 'rest' });
+  expect(await page.evaluate(() => window.warningHits)).toHaveLength(2);
+  await page.clock.fastForward(10000);
+  await page.clock.fastForward(1500);
+  // A delayed background tick crosses the warning boundary rather than landing on it.
+  await page.clock.fastForward(23000);
+  hits = await page.evaluate(() => window.warningHits);
+  expect(hits).toHaveLength(4);
+  expect(hits[2]).toMatchObject({ phase: 'work', seconds: 7, round: 2 });
+});
+
+test('a round as short as its warning threshold plays the warning even if the sample is unavailable', async ({
+  page,
+}) => {
+  await page.route('**/assets/sounds/clapper.wav', (route) => route.abort());
+  await configure(page, { warmupTime: 0, roundTime: 10, rounds: 1 });
+  await page.evaluate(() => {
+    Object.assign(window.CornerworkApp.settings, {
+      clapperEnabled: true,
+      clapperTime: '10',
+      warningHits: 2,
+    });
+  });
+  await recordWarningHits(page);
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  expect(await state(page)).toMatchObject({ phase: 'work', seconds: 10 });
+  expect(await page.evaluate(() => window.warningHits)).toHaveLength(2);
+  await page.clock.fastForward(5000);
+  expect(await page.evaluate(() => window.warningHits)).toHaveLength(2);
+});
+
+test('warning and bell volume sliders scale output after compression', async ({ page }) => {
+  await page.evaluate(() => {
+    const api = window.CornerworkApp,
+      connect = AudioNode.prototype.connect;
+    window.soundGains = [];
+    AudioNode.prototype.connect = function (destination, ...args) {
+      if (this instanceof GainNode && destination instanceof AudioDestinationNode)
+        window.soundGains.push(this.gain.value);
+      return connect.call(this, destination, ...args);
+    };
+    api.settings.volume = 100;
+    api.settings.warningVolume = 100;
+    document.querySelector('#testWarning').click();
+  });
+  await page.clock.runFor(500);
+  const warning100 = await page.evaluate(() => window.soundGains.at(-1));
+  await page.evaluate(() => {
+    window.CornerworkApp.settings.warningVolume = 220;
+    document.querySelector('#testWarning').click();
+  });
+  await page.clock.runFor(500);
+  const gain = await page.evaluate((warning100) => {
+    const api = window.CornerworkApp,
+      warning220 = window.soundGains.at(-1);
+    api.settings.roundStartVolume = 100;
+    document.querySelector('#testRoundStart').click();
+    const bell100 = window.soundGains.at(-1);
+    api.settings.roundStartVolume = 200;
+    document.querySelector('#testRoundStart').click();
+    return { warning100, warning220, bell100, bell200: window.soundGains.at(-1) };
+  }, warning100);
+  expect(gain.warning220 / gain.warning100).toBeGreaterThan(2.5);
+  expect(gain.bell200 / gain.bell100).toBeGreaterThan(2.2);
+  expect(gain.warning220).toBeLessThan(1);
+  expect(gain.bell200).toBeLessThan(1);
+});
+
 test('saving a preset preserves its timing across reload and later edits', async ({ page }) => {
   const original = { rounds: 4, warmupTime: 15, roundTime: 75, restTime: 25, pace: 5 };
   await configure(page, original);
@@ -312,6 +640,24 @@ test('arena effects keep cycling on the ready screen and during a round', async 
 
 test.describe('phone controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('a touch-phone drill briefs during warmup and plays the final warning', async ({ page }) => {
+    await setupDrillBriefing(page, 60);
+    await recordWarningHits(page);
+    await page.locator('#start').tap();
+    await page.clock.runFor(51000);
+    const briefing = (await page.evaluate(() => window.briefingSpeech)).find(({ text }) =>
+      text.startsWith('Jab variations.'),
+    );
+    expect(briefing.endedPhase).toBe('warmup');
+    expect(briefing.endedSeconds).toBeGreaterThanOrEqual(10);
+    await page.clock.runFor(11000);
+    expect(await state(page)).toMatchObject({ phase: 'work', comboVisible: true });
+    await page.clock.fastForward(50000);
+    const hits = await page.evaluate(() => window.warningHits);
+    expect(hits).toHaveLength(2);
+    expect(hits[0]).toMatchObject({ phase: 'work', seconds: 10, round: 1 });
+  });
 
   test('Glove mode blocks shortcuts during work and navigation stays paused', async ({ page }) => {
     await configure(page, { warmupTime: 0, rounds: 3, restTime: 25 });

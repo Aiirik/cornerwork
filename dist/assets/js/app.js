@@ -551,6 +551,10 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     comboTick = null,
     coachReminderTimer = null,
     coachReminderSpeaking = false,
+    drillIntroDone = false,
+    drillIntroSpeaking = false,
+    drillIntroTimer = null,
+    warningPlayed = false,
     primaryHoldTimer = null,
     primaryHoldTriggered = false,
     primaryTouchTap = false,
@@ -3084,6 +3088,9 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     clearTimeout(coachReminderTimer);
     coachReminderTimer = null;
     coachReminderSpeaking = false;
+    clearTimeout(drillIntroTimer);
+    drillIntroTimer = null;
+    drillIntroSpeaking = false;
     speechSequence++;
     speechTimers.forEach(clearTimeout);
     speechTimers = [];
@@ -3241,6 +3248,10 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     );
   }
   function resumeWorkoutAfterSpeechSettingChange() {
+    if (running && phase === 'warmup') {
+      scheduleWarmupIntro();
+      return;
+    }
     if (!running || phase !== 'work') return;
     if (roundAnnouncementActive) {
       announceRound();
@@ -3283,19 +3294,84 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       else deliverCombo(current, { cancel: false });
     });
   }
+  function drillIntroText() {
+    const drill = activeFocusedDrill();
+    return drill ? drill.name + '. ' + drill.instructions : '';
+  }
+  function drillIntroDuration(text) {
+    // The drill instructions are recorded as one multi-sentence clip. Resolve
+    // them separately from the drill name rather than falling back to device TTS.
+    const drill = activeFocusedDrill();
+    if (settings.voiceSource === 'bundled' && drill) {
+      const title = bundledSpeech.duration(drill.name),
+        instructions = bundledSpeech.duration(drill.instructions);
+      if (title !== null && instructions !== null) return (title + instructions) * 1000 + 350;
+    }
+    // Device voices vary considerably, particularly on mobile. Budget for a
+    // slower delivery than a typical combo readout rather than rushing the clock.
+    const rate = 0.95 * (appleMobile ? 0.82 : 1);
+    return (Math.max(text.trim().split(/\s+/).length / 1.35, text.length / 8) / rate + 0.8) * 1000;
+  }
+  function playDrillIntro() {
+    const text = drillIntroText();
+    if (!text || drillIntroDone || drillIntroSpeaking || !speechAvailable()) return;
+    cancelSpeech();
+    drillIntroSpeaking = true;
+    const finish = () => {
+      drillIntroSpeaking = false;
+      drillIntroDone = true;
+      // A slower device voice may carry into the transition. Finish it
+      // before the opening bell, without spending any of the work clock.
+      if (running && phase === 'work' && roundAnnouncementActive) announceRound();
+    };
+    if (settings.voiceSource === 'bundled') {
+      const drill = activeFocusedDrill();
+      speakUtterance(drill.name, () => speakUtterance(drill.instructions, finish));
+    } else speakUtterance(text, finish);
+  }
+  function scheduleWarmupIntro() {
+    clearTimeout(drillIntroTimer);
+    drillIntroTimer = null;
+    if (
+      !running ||
+      phase !== 'warmup' ||
+      tick === null ||
+      drillIntroDone ||
+      drillIntroSpeaking ||
+      !speechAvailable()
+    )
+      return;
+    const text = drillIntroText();
+    if (!text) return;
+    const remaining = () => (time - 1) * 1000 + nextTickAt - performance.now();
+    const budget = drillIntroDuration(text);
+    const wait = remaining() - budget - 10000;
+    // If it cannot fit with the quiet final ten seconds, announce before work.
+    if (wait < 0) return;
+    drillIntroTimer = setTimeout(() => {
+      drillIntroTimer = null;
+      if (running && phase === 'warmup' && remaining() >= budget) playDrillIntro();
+    }, wait);
+  }
+  function announceWarmup() {
+    say('Warmup. Get ready.', scheduleWarmupIntro);
+    beep(650, 0.2);
+  }
   function announceRound() {
     const drill = activeFocusedDrill(),
       focus = activeFocuses().map(focusName).join(' and '),
       message = settings.endlessMode
         ? 'Level ' + round + (focus ? '. ' + focus : '') + '.'
-        : drill && round === 1
-          ? 'Round 1. ' + drill.name + '. ' + drill.instructions
-          : 'Round ' + round + (drill ? '' : focus ? '. ' + focus : '') + '.';
+        : 'Round ' + round + (drill ? '' : focus ? '. ' + focus : '') + '.';
     roundAnnouncementActive = true;
     comboVisible = false;
     renderCombo();
     if (!speechAvailable()) {
       finishRoundAnnouncement();
+      return;
+    }
+    if (drill && round === 1 && !drillIntroDone) {
+      if (!drillIntroSpeaking) playDrillIntro();
       return;
     }
     say(message, finishRoundAnnouncement);
@@ -3308,6 +3384,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     }
     phase = 'work';
     time = val('roundTime');
+    warningPlayed = false;
     blockIndex = 0;
     addedRest = 0;
     running = !stayPaused;
@@ -3386,8 +3463,24 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       o.stop(a.currentTime + dur);
     } catch (e) {}
   }
-  function soundLevel(relative) {
-    return (settings.volume / 100) * (relative / 100);
+  function soundLevel(relative, maximum) {
+    const fraction = Math.max(0, Math.min(1, Number(relative) / maximum || 0));
+    return (settings.volume / 100) * Math.pow(fraction, 1.25);
+  }
+  // Shape the individual sound at a fixed level, then apply the user's gain.
+  // Putting the slider before a compressor makes higher settings sound alike.
+  function soundOutput(context, master, relative, maximum) {
+    const compressor = context.createDynamicsCompressor(),
+      output = context.createGain();
+    compressor.threshold.value = -12;
+    compressor.knee.value = 6;
+    compressor.ratio.value = 12;
+    compressor.attack.value = 0.001;
+    compressor.release.value = 0.07;
+    output.gain.value = soundLevel(relative, maximum) * 0.96;
+    master.connect(compressor);
+    compressor.connect(output);
+    output.connect(context.destination);
   }
   // Three equally spaced takes of a wooden slapstick. Decode once on the
   // unlocked audio context, without holding up the timer or the coach.
@@ -3406,7 +3499,10 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
           channel = audio.getChannelData(0);
         clapperSamples = [0, 1, 2].map((i) => {
           const hit = context.createBuffer(1, size, audio.sampleRate);
-          hit.getChannelData(0).set(channel.subarray(i * size, (i + 1) * size));
+          const samples = channel.subarray(i * size, (i + 1) * size);
+          if (!samples.some((sample) => Math.abs(sample) > 0.05))
+            throw new Error('Empty clapper sample');
+          hit.getChannelData(0).set(samples);
           return hit;
         });
       })
@@ -3433,34 +3529,49 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     return buffer;
   }
   function playWarning() {
-    if (settings.volume <= 0) return;
+    if (settings.volume <= 0) return false;
     const a = audioEngine();
-    if (!a) return;
-    const hits = clapperSamples || [fallbackKnock(a)],
-      master = a.createGain(),
-      compressor = a.createDynamicsCompressor(),
-      output = a.createGain(),
-      style =
-        settings.warningSound === 'sharp' ? 1.22 : settings.warningSound === 'deep' ? 0.76 : 1,
-      rate = style * (settings.warningPitch / 100),
-      start = a.currentTime;
-    master.gain.value = 0.76 * soundLevel(settings.warningVolume);
-    compressor.threshold.value = -6;
-    compressor.knee.value = 8;
-    compressor.ratio.value = 12;
-    compressor.attack.value = 0.001;
-    compressor.release.value = 0.07;
-    // Leave headroom for the fast transients, even with overlapping hits at 250%.
-    output.gain.value = 0.82;
-    master.connect(compressor);
-    compressor.connect(output);
-    output.connect(a.destination);
-    for (let i = 0; i < settings.warningHits; i++) {
-      const source = a.createBufferSource();
-      source.buffer = hits[i % hits.length];
-      source.playbackRate.value = rate;
-      source.connect(master);
-      source.start(start + (i * settings.warningSpacing) / 1000);
+    if (!a) return false;
+    try {
+      const hits = clapperSamples || [fallbackKnock(a)],
+        master = a.createGain(),
+        style =
+          settings.warningSound === 'sharp' ? 1.22 : settings.warningSound === 'deep' ? 0.76 : 1,
+        rate = style * (Math.max(60, Math.min(160, Number(settings.warningPitch) || 100)) / 100),
+        count = Math.max(1, Math.min(4, Math.round(Number(settings.warningHits) || 2))),
+        spacing = Math.max(80, Math.min(500, Number(settings.warningSpacing) || 200)),
+        start = a.currentTime + 0.015;
+      master.gain.value = 2.5;
+      soundOutput(a, master, settings.warningVolume || soundDefaults.warning.warningVolume, 250);
+      for (let i = 0; i < count; i++) {
+        const source = a.createBufferSource();
+        source.buffer = hits[i % hits.length];
+        source.playbackRate.value = rate;
+        source.connect(master);
+        source.start(start + (i * spacing) / 1000);
+      }
+      return true;
+    } catch (error) {
+      // If a browser cannot play the sample, use a short distinctive tone
+      // instead of throwing out of the phase tick or losing the warning.
+      console.warn('Clapper playback failed; using a tone.', error);
+      beep(1050, 0.22, 0.5);
+      return true;
+    }
+  }
+  function maybePlayWarning() {
+    const threshold = Number(settings.clapperTime) || 10;
+    if (
+      phase === 'work' &&
+      running &&
+      comboVisible &&
+      !warningPlayed &&
+      settings.clapperEnabled &&
+      val('roundTime') >= threshold &&
+      time > 0 &&
+      time <= threshold
+    ) {
+      warningPlayed = settings.volume <= 0 || playWarning();
     }
   }
   function buzzer(relative = settings.warningVolume, duration = 0.7, pitch = 100) {
@@ -3469,11 +3580,9 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       const a = audioEngine();
       if (!a) return;
       const master = a.createGain(),
-        compressor = a.createDynamicsCompressor(),
         now = a.currentTime;
-      master.gain.value = 0.38 * soundLevel(relative);
-      master.connect(compressor);
-      compressor.connect(a.destination);
+      master.gain.value = 0.8;
+      soundOutput(a, master, relative, 200);
       [185, 370, 555].forEach((freq, i) => {
         const o = a.createOscillator(),
           g = a.createGain();
@@ -3500,7 +3609,6 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       const a = audioEngine();
       if (!a) return;
       const master = a.createGain(),
-        compressor = a.createDynamicsCompressor(),
         now = a.currentTime,
         partials =
           style === 'classic'
@@ -3519,9 +3627,8 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
                 [3170, 0.11],
               ],
         duration = decay / 1000;
-      master.gain.value = 0.34 * soundLevel(relative);
-      master.connect(compressor);
-      compressor.connect(a.destination);
+      master.gain.value = 0.65;
+      soundOutput(a, master, relative, 200);
       partials.forEach(([freq, level], i) => {
         const o = a.createOscillator(),
           g = a.createGain();
@@ -3761,9 +3868,9 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
         running &&
         comboVisible &&
         settings.clapperEnabled &&
-        duration > +settings.clapperTime &&
+        duration >= (Number(settings.clapperTime) || 10) &&
         time > 0 &&
-        time <= +settings.clapperTime,
+        time <= (Number(settings.clapperTime) || 10),
     );
     const phaseTitle = $('#phase');
     const previousTitle = phaseTitle.textContent;
@@ -4071,12 +4178,15 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       tick = setTimeout(update, Math.max(1, Math.ceil(nextTickAt - performance.now())));
     };
     tick = setTimeout(update, Math.ceil(delay));
+    maybePlayWarning();
     syncPhaseProgress();
   }
   function clear() {
     cancelCountdown();
     clearTimeout(coachReminderTimer);
     coachReminderTimer = null;
+    clearTimeout(drillIntroTimer);
+    drillIntroTimer = null;
     if (coachReminderSpeaking) cancelSpeech();
     clearTimeout(tick);
     pausedDelay = 1000;
@@ -4117,6 +4227,8 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
           log: log.snapshot(),
           current,
           comboVisible,
+          drillIntroDone,
+          warningPlayed,
           focusedAssignment,
           focusedAssignmentIndex,
           focusedAssignmentDeck,
@@ -4197,6 +4309,8 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       endlessRepeatCombo,
       sessionRandomState,
     } = saved);
+    drillIntroDone = saved.drillIntroDone ?? (round > 1 || (phase === 'work' && comboVisible));
+    warningPlayed = !!saved.warningPlayed;
     // Older checkpoints may have stored coach text in the movement slot.
     if (!pendingMovement) betweenCue = '';
     roundUsed = new Set(saved.used);
@@ -4319,7 +4433,10 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       time = val('roundTime');
       newCombo(false);
     }
+    let startingWarmup = false;
     if (phase === 'ready') {
+      drillIntroDone = false;
+      warningPlayed = false;
       addedRest = 0;
       comboTotal = 0;
       moveTotal = 0;
@@ -4347,8 +4464,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       if (val('warmupTime') > 0) {
         phase = 'warmup';
         time = val('warmupTime');
-        say('Warmup. Get ready.');
-        beep(650, 0.2);
+        startingWarmup = true;
       } else {
         comboVisible = false;
         phase = 'work';
@@ -4369,7 +4485,11 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
           if (punchOutActive) comboTick = setInterval(() => newCombo(true), 2000);
           else beginComboCadence();
         } else if (!roundAnnouncementActive) announceRound();
-      } else startClock(delay);
+      } else {
+        startClock(delay);
+        if (startingWarmup) announceWarmup();
+        else if (phase === 'warmup') scheduleWarmupIntro();
+      }
     } else {
       pausedDelay = delay;
       cancelSpeech();
@@ -4409,9 +4529,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       if (speechAvailable()) say('Back to boxing', endBurst);
       else endBurst();
     }
-    if (phase === 'work' && time > 0 && settings.clapperEnabled && crossed(+settings.clapperTime)) {
-      playWarning();
-    }
+    maybePlayWarning();
     if (phase === 'warmup' && lessonRound() && settings.coachCues && time > 10) {
       // Use the same warmup prompts in both voice modes. Never replay missed cues.
       if (crossed(30)) say('Keep your guard up');
@@ -4498,11 +4616,12 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       running = !stayPaused;
       phase = 'warmup';
       time = val('warmupTime');
+      drillIntroDone = false;
+      warningPlayed = false;
       comboVisible = false;
       if (running) {
-        say('Warmup. Get ready.');
-        beep(650, 0.2);
         startClock();
+        announceWarmup();
       }
     } else if (phase === 'work' && round === 1) {
       running = false;
@@ -4546,6 +4665,8 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     pendingMovement = '';
     comboVisible = true;
     roundAnnouncementActive = false;
+    drillIntroDone = false;
+    warningPlayed = false;
     punchOutActive = false;
     workoutStartedAt = 0;
     log = createTrainingLog();
@@ -5387,7 +5508,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
             cancelSpeech();
             if (roundAnnouncementActive) finishRoundAnnouncement();
             else resumeWorkoutAfterSpeechSettingChange();
-          }
+          } else if (phase === 'warmup') scheduleWarmupIntro();
         }
         if (b.id === 'clapperEnabled') {
           settings.clapperEnabled = on;

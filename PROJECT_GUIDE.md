@@ -104,7 +104,7 @@ Use these labels consistently in the interface and documentation:
 - On mobile Big clock and Circle layouts, the summary pills, round or level pips, primary controls, and audio note form one shared bottom-anchored footer in every workout mode. The callout area flexes into the remaining middle space, so removing mode-specific text cannot lift the controls.
 - Endless keeps the normal workout geometry in each layout. It does not add a separate status board; only Points are added to the existing workout-stat line. Switching workout types also preserves the user's active display layout and sizing preferences.
 - Ready, warmup, work, rest, and complete phases
-- Spoken round announcements followed by the configured start sound
+- Spoken round announcements followed by the configured start sound. Focused-drill briefings play once during warmup, scheduled to finish ten seconds before its end using recorded clip durations or a conservative device-voice estimate. If warmup is absent or too short (or the voice overruns), finish the briefing before the opening bell and work countdown. Keep the briefings separate from round announcements and resume them only if unfinished.
 - First combo hidden until the round announcement and start sound finish
 - Randomized compatible combos with duplicate avoidance and optional repeats. Some repeats a newly selected combo once about 20% of the time; More repeats each selection twice.
 - Optional spoken coaching reminders are scheduled inside the normal gap after a combination, without overwriting either combo display line or extending the next-call deadline. Leave enough time to perform the combo before a reminder; defer cues that are too long for the gap. Explicit between-combo movement directions retain their own visual and spoken callout.
@@ -209,7 +209,8 @@ Marker pulse and round title fade are independent of the pip fill. The training 
 - iPhone and iPad speech rate is compensated so it better matches desktop playback.
 - Round announcements use normal announcement timing, not combo readout speed.
 - The three clapper styles share three recorded strikes in `assets/sounds/clapper.wav`. Warm the samples on audio unlock, use the audio clock for hit spacing, and keep a local fallback so a failed load cannot delay the warning. Keep the WAV in the offline cache.
-- Warning audio plays over an active callout near the end of the round without interrupting the coach or restarting cadence.
+- Warning audio plays once per round at the configured threshold (including a short round that starts at the threshold), even over an active callout, without interrupting the coach or restarting cadence. Persist that warning state across pause and recovery. Use a tone if clapper playback itself fails.
+- Apply the individual warning and round-bell volume curves after fixed dynamics processing, with output headroom at the top of each slider. This preserves an audible gain difference at high settings without increasing the voice level.
 - Custom workouts, Quick Start, Presets, and Programs all use the same configured round-start, final-warning, and round-end sound sequence. Starting a workout unlocks one reusable audio engine so delayed program instructions cannot prevent later bells on mobile.
 - Sound tests must use the currently selected fine-tuning values.
 

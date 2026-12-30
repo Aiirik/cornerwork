@@ -1,4 +1,4 @@
-const CACHE = 'cornerwork-v327';
+const CACHE = 'cornerwork-v328';
 const CORE = [
   './',
   './index.html',
