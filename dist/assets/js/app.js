@@ -2254,7 +2254,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
     flames: [
       'Bar flames',
       'timer',
-      'Flames cover the spent part of the Big clock bar as time runs down.',
+      'A glowing flame front burns through the Big clock bar as time runs down, leaving embers behind.',
     ],
     markerPop: [
       'Marker pulse',
@@ -2284,7 +2284,7 @@ import { createVoiceEngine } from './voice-engine.js?v=235';
       callout: '<strong class="demo-clock demo-callout">1 · 2 · 3</strong>',
       award: `<div class="demo-card demo-award">${uiIcon('check')}<strong>Round 2 complete</strong><div class="demo-bar"></div></div>`,
       action: `<span class="demo-action">${uiIcon('play')} Start workout</span>`,
-      timer: `${clock}<div class="demo-bar"><div class="bar-shimmer"></div><div class="round-fire"></div></div>`,
+      timer: `${clock}<div class="demo-bar"><div class="bar-shimmer"></div><div class="round-fire"></div><div class="burn-front"></div></div>`,
       arena: '<div class="ring-lights"></div>',
       timerToggle: `${clock}<div class="demo-bar"></div>${pips}`,
     };

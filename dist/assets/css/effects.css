@@ -551,80 +551,194 @@ body {
   }
 }
 
-/* The burnt section starts at the fill edge and covers the track to its end. */
+/* Keep the real time boundary intact; only the visible burn front overlaps it.
+   The flame field is layered over the spent section, with a hotter, softer
+   leading edge and glowing charcoal behind it. No additional timer loop. */
+.burn-front {
+  display: none;
+}
+
 body.fx-flames:not(.high-contrast) #stage .round-track,
 #effectDemo[data-demo='flames'] .demo-bar {
+  --burn-overlap: min(16px, calc(var(--progress) * 100%));
+  --burn-tail: min(29px, calc((1 - var(--progress)) * 100%));
+  --ignition: clamp(0, calc((1 - var(--progress)) * 38), 1);
+  --bar-ink: var(--phase-color, var(--sample-ink));
+  --heat: calc(var(--ignition) * 100%);
+  --cool-tip: calc((1 - var(--ignition)) * 99px);
   overflow: visible;
   background: transparent;
   &::before {
     inset: 0 auto 0 0;
     width: calc(var(--progress) * 100%);
     transform: none;
-    border-radius: 99px 0 0 99px;
+    border-radius: 99px var(--cool-tip) var(--cool-tip) 99px;
+    background: linear-gradient(
+      to left,
+      color-mix(in srgb, var(--bar-ink), #ffc081 var(--heat)) 0,
+      color-mix(in srgb, var(--bar-ink), #ff7d38 var(--heat)) 5px,
+      color-mix(in srgb, var(--bar-ink), #f86827 calc(var(--heat) * 0.25)) 14px,
+      var(--bar-ink) 28px
+    );
+  }
+  /* The optional shimmer must not paint a white cap over the burning edge. */
+  & .bar-shimmer {
+    mask-image: linear-gradient(to left, transparent, #000 24px);
+    &::before {
+      background: none;
+    }
+    &::after {
+      opacity: 0.48;
+    }
   }
   & .round-fire {
     display: block;
     position: absolute;
     pointer-events: none;
     inset: auto 0 0 calc(var(--progress) * 100%);
-    height: calc(clamp(12px, 2dvh, 19px) * (1 - 0.44 * var(--progress)));
+    height: calc(clamp(13px, 2.4dvh, 22px) * (1 - 0.32 * var(--progress)));
+    opacity: var(--ignition);
     overflow: hidden;
-    border-radius: 0 0 3px 0;
-    background: linear-gradient(
-      to top,
-      color-mix(in srgb, var(--red) 24%, #111) 0 4px,
-      transparent 5px
+    border-radius: 0 0 4px 0;
+    /* Dark, irregular char with little glowing coals instead of a solid stripe. */
+    background:
+      radial-gradient(ellipse at 35% 94%, #ff8137a8 0 10%, #a93a1d80 24%, transparent 54%) 0
+        bottom / 17px 7px repeat-x,
+      linear-gradient(to top, #38190f 0 2px, #9c291d 3px, #f25820a0 4px, transparent 6px);
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0 -18px;
+      transform-origin: bottom;
+      background: linear-gradient(
+        to top,
+        #7b210c 0,
+        #e24416 18%,
+        #ff772b 43%,
+        #e14719b8 73%,
+        #e96b2300 100%
+      );
+      mask: url('../flames.svg') 0 bottom / 101px 100% repeat-x;
+    }
+    &::after {
+      height: 76%;
+      top: auto;
+      mask-size: 67px 100%;
+      mask-position: 27px bottom;
+      background: linear-gradient(
+        to top,
+        #ff5726 0,
+        #ffbd60 25%,
+        #ffe2a1 43%,
+        #ff942f 64%,
+        #ff650900 100%
+      );
+      opacity: 0.82;
+    }
+  }
+  & .burn-front {
+    display: block;
+    pointer-events: none;
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--progress) * 100% - var(--burn-overlap));
+    width: calc(var(--burn-overlap) + var(--burn-tail));
+    height: clamp(18px, 3.1dvh, 29px);
+    opacity: var(--ignition);
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, #000 31%, #000 66%, transparent);
+    background: radial-gradient(
+      ellipse at 42% 96%,
+      #ffdd94 0,
+      #ff9b3cbb 15%,
+      #f6532090 34%,
+      #dc321d30 53%,
+      transparent 72%
     );
     &::before,
     &::after {
       content: '';
       position: absolute;
-      inset: 0 -16px;
+      inset: 0 -10px;
       transform-origin: bottom;
-      background: linear-gradient(transparent -10%, var(--red) 68%, var(--red) 86%, #21130e);
-      mask: url('../flames.svg') 0 bottom / 129px 100% repeat-x;
+      mask: url('../flames.svg') center bottom / 92px 100% repeat-x;
+      background: linear-gradient(to top, #f85019, #ffa83c 46%, #fa672aab 76%, transparent);
     }
     &::after {
-      height: 65%;
       top: auto;
-      mask-size: 81px 100%;
-      mask-position: 33px bottom;
-      background: linear-gradient(transparent, var(--effect-light) 68%, var(--red) 88%, #27100d);
-      opacity: 0.76;
+      height: 70%;
+      mask-size: 61px 100%;
+      mask-position: 11px bottom;
+      background: linear-gradient(to top, #ff923b, #fff0bf 36%, #ffd06a 57%, #ff8c2800);
+      opacity: 0.94;
     }
   }
 }
+
+/* Preview the same moving boundary rather than a static sample of fire. */
+@property --fire-demo-progress {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0.58;
+}
+#effectDemo[data-demo='flames'] .demo-bar {
+  --progress: var(--fire-demo-progress, 0.58);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  #effectDemo[open][data-demo='flames'] .demo-bar {
+    animation: cw-burn-demo 4.8s linear both;
+  }
   :is(body.fx-flames:not(.high-contrast), #effectDemo[data-demo='flames']) {
-    & .round-fire::before,
-    & .round-fire::after {
-      animation: cw-fire 1.55s ease-in-out infinite alternate paused;
+    & :is(.round-fire, .burn-front)::before,
+    & :is(.round-fire, .burn-front)::after {
+      animation: cw-fire 1.35s ease-in-out infinite alternate paused;
     }
     & .round-fire::after {
-      animation-duration: 1.08s;
+      animation-duration: 0.91s;
       animation-direction: alternate-reverse;
     }
-    & :is(.stage[data-lighting='live'], .effect-demo-scene) .round-fire::before,
-    & :is(.stage[data-lighting='live'], .effect-demo-scene) .round-fire::after {
+    & .burn-front::before {
+      animation-duration: 0.74s;
+      animation-delay: -0.24s;
+    }
+    & .burn-front::after {
+      animation-duration: 0.58s;
+      animation-direction: alternate-reverse;
+    }
+    & :is(.stage[data-lighting='live'], .effect-demo-scene) :is(.round-fire, .burn-front)::before,
+    & :is(.stage[data-lighting='live'], .effect-demo-scene) :is(.round-fire, .burn-front)::after {
       animation-play-state: running;
     }
   }
 }
+@keyframes cw-burn-demo {
+  from {
+    --fire-demo-progress: 0.92;
+  }
+  to {
+    --fire-demo-progress: 0.12;
+  }
+}
 @keyframes cw-fire {
   0% {
-    transform: translateX(-6px) skewX(-7deg) scaleY(0.88);
+    transform: translateX(-6px) skewX(-6deg) scaleY(0.85);
   }
-  22% {
-    transform: translateX(-3px) skewX(5deg) scaleY(1.04);
+  18% {
+    transform: translateX(-4px) skewX(3deg) scaleY(1.04);
   }
-  47% {
-    transform: translateX(1px) skewX(-4deg) scaleY(0.82);
+  39% {
+    transform: translateX(-1px) skewX(-5deg) scaleY(0.91);
   }
-  70% {
-    transform: translateX(4px) skewX(8deg) scaleY(1.04);
+  62% {
+    transform: translateX(3px) skewX(8deg) scaleY(1.06);
+  }
+  83% {
+    transform: translateX(5px) skewX(-2deg) scaleY(0.88);
   }
   100% {
-    transform: translateX(8px) skewX(-6deg) scaleY(0.86);
+    transform: translateX(8px) skewX(-6deg) scaleY(1);
   }
 }
 

@@ -822,6 +822,69 @@ test('arena effects keep cycling on the ready screen and during a round', async 
   expect(paused[3]).toEqual(['cw-button-light', '1']);
 });
 
+test('the burn front stays within the desktop bar at both ends without shimmer', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => {
+    const settings = window.CornerworkApp.settings;
+    localStorage.setItem(
+      'cornerwork-settings',
+      JSON.stringify({
+        ...settings,
+        enhancedEffects: true,
+        autoLayout: false,
+        displayMode: 'standard',
+        effectLayers: { flames: true, trace: false },
+        showTimerBar: true,
+      }),
+    );
+  });
+  await page.reload();
+  await expect(page.locator('#endlessMode')).toBeAttached();
+  await configure(page, { warmupTime: 0, roundTime: 20, restTime: 10, rounds: 2 });
+  await page.locator('#start').click();
+  await page.clock.fastForward(1500);
+  await page.clock.fastForward(5000);
+  const fire = page.locator('.dial .round-fire');
+  const front = page.locator('.dial .burn-front');
+  await expect(page.locator('.dial .bar-shimmer')).toBeHidden();
+  await expect(fire).toBeVisible();
+  const samples = await front.evaluate((element) => {
+    const dial = element.closest('.dial');
+    const track = element.parentElement;
+    const fire = element.previousElementSibling;
+    const previous = dial.style.getPropertyValue('--progress');
+    const results = [1, 0.99, 0.5, 0.01, 0].map((progress) => {
+      dial.style.setProperty('--progress', progress);
+      const bar = track.getBoundingClientRect();
+      const head = element.getBoundingClientRect();
+      const spent = fire.getBoundingClientRect();
+      const remaining = bar.left + bar.width * progress;
+      return {
+        progress,
+        ignition: Number(getComputedStyle(element).opacity),
+        motion: getComputedStyle(element, '::before').animationName,
+        seam: Math.abs(spent.left - remaining),
+        containsSeam: head.left <= remaining + 1 && head.right >= remaining - 1,
+        inside: head.left >= bar.left - 1 && head.right <= bar.right + 1,
+      };
+    });
+    dial.style.setProperty('--progress', previous);
+    return results;
+  });
+  expect(samples[0].ignition).toBe(0);
+  expect(samples[2].ignition).toBe(1);
+  for (const sample of samples) {
+    expect(sample.motion).toBe('none');
+    expect(sample.seam).toBeLessThan(1);
+    expect(sample.containsSeam).toBe(true);
+    expect(sample.inside).toBe(true);
+  }
+  await page.locator('#skip').click();
+  await expect(front).toBeHidden();
+});
+
 test.describe('phone controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -1273,16 +1336,36 @@ test.describe('phone controls', () => {
   }) => {
     const fire = page.locator('.dial .round-fire');
     const shimmer = page.locator('.dial .bar-shimmer');
+    const front = page.locator('.dial .burn-front');
     await configure(page, { warmupTime: 0, roundTime: 20, restTime: 10, rounds: 2 });
     await openDisplay(page);
     await page.locator('#openEffects').tap();
     await page.locator('#effectsMaster').tap();
     await page.getByRole('button', { name: 'Preview Bar flames', exact: true }).tap();
     await expect(page.locator('#effectDemo .round-fire')).toBeVisible();
+    const preview = await page.locator('#effectDemo .demo-bar').evaluate((bar) => {
+      const animation = bar.getAnimations().find((a) => a.animationName === 'cw-burn-demo');
+      animation.pause();
+      const measure = (at) => {
+        animation.currentTime = at;
+        return {
+          remaining: parseFloat(getComputedStyle(bar).getPropertyValue('--progress')),
+          front: bar.querySelector('.burn-front').getBoundingClientRect().left,
+          spent: bar.querySelector('.round-fire').getBoundingClientRect().width,
+        };
+      };
+      return { early: measure(600), late: measure(3600) };
+    });
+    expect(preview.late.remaining).toBeLessThan(preview.early.remaining);
+    expect(preview.late.front).toBeLessThan(preview.early.front);
+    expect(preview.late.spent).toBeGreaterThan(preview.early.spent);
+    await page.locator('#replayEffectDemo').tap();
+    await expect(page.locator('#effectDemo .burn-front')).toBeVisible();
     await page.locator('#closeEffectDemo').tap();
     await page.locator('#effectsDone').tap();
     await page.locator('#closePreferences').tap();
     await expect(fire).toBeHidden();
+    await expect(front).toBeHidden();
     await page.locator('#start').tap();
     await page.clock.fastForward(1500);
     await page.clock.fastForward(5000);
@@ -1291,11 +1374,17 @@ test.describe('phone controls', () => {
         const fire = el.getBoundingClientRect();
         const track = el.parentElement.getBoundingClientRect();
         const fill = el.previousElementSibling.getBoundingClientRect();
+        const front = el.nextElementSibling.getBoundingClientRect();
         return {
           spent: fire.width / track.width,
           height: el.offsetHeight,
           seam: fire.left - fill.right,
           end: track.right - fire.right,
+          overlap: fill.right - front.left,
+          tail: front.right - fire.left,
+          frontHeight: front.height,
+          frontWithinTrack: front.left >= track.left - 1 && front.right <= track.right + 1,
+          frontPosition: front.left,
         };
       });
     await expect(fire).toBeVisible();
@@ -1304,21 +1393,37 @@ test.describe('phone controls', () => {
     expect(early.spent).toBeLessThan(0.31);
     expect(Math.abs(early.seam)).toBeLessThan(1);
     expect(Math.abs(early.end)).toBeLessThan(1);
+    expect(early.overlap).toBeGreaterThan(4);
+    expect(early.tail).toBeGreaterThan(4);
+    expect(early.frontHeight).toBeGreaterThan(early.height);
+    expect(early.frontWithinTrack).toBe(true);
     await page.clock.fastForward(10000);
     const late = await coverage();
     expect(late.spent).toBeGreaterThan(0.69);
     expect(Math.abs(late.seam)).toBeLessThan(1);
     expect(Math.abs(late.end)).toBeLessThan(1);
     expect(late.height).toBeGreaterThan(early.height);
+    expect(late.frontPosition).toBeLessThan(early.frontPosition);
+    expect(late.overlap).toBeGreaterThan(4);
+    expect(late.tail).toBeGreaterThan(4);
+    expect(late.frontWithinTrack).toBe(true);
     const playState = () =>
       fire.evaluate((el) => getComputedStyle(el, '::before').animationPlayState);
+    const frontPlayState = () =>
+      front.evaluate((el) => getComputedStyle(el, '::before').animationPlayState);
     expect(await playState()).toBe('running');
+    expect(await frontPlayState()).toBe('running');
     await page.locator('#start').tap();
     expect(await playState()).toBe('paused');
+    expect(await frontPlayState()).toBe('paused');
+    const frozen = await coverage();
+    await page.clock.fastForward(3000);
+    expect((await coverage()).frontPosition).toBeCloseTo(frozen.frontPosition, 0);
     await expect(shimmer).toBeHidden();
     await page.locator('#skip').tap();
     expect((await state(page)).phase).toBe('rest');
     await expect(fire).toBeHidden();
+    await expect(front).toBeHidden();
   });
 
   test('enhanced effects migrate old preferences and honor reduced motion', async ({ page }) => {
